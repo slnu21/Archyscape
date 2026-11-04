@@ -280,6 +280,76 @@ const suites = [
     await key("Escape");
     check("Esc 로 모달 닫기", (await evaluate(`!!document.getElementById('modal')`)) === false);
   },
+
+  // anchor-snap — 아래 레이어를 보며 정확히 올려 그리기
+  async ({ send, evaluate }) => {
+    const { mouse, click, dragTo, key, center } = io(send, evaluate);
+    await evaluate(`${S}.set({ layer: 'L2', sel: null, ghost: true, refLayer: null, mode: 'edit' })`);
+    await sleep(80);
+    const links0 = await evaluate(`${S}.doc.links.length`);
+    const hist0 = await evaluate(`${S}.history.past.length`);
+
+    // 팔레트 VM 을 아래(L1) host-02 자리 근처에 놓으면 그 중심으로 맞춰지고 runs-on 이 생긴다
+    await evaluate(`(() => { const cv = document.getElementById('cv'); const r = cv.getBoundingClientRect(); const dt = new DataTransfer(); dt.setData('text/plain', 'vm');
+      const v = ${S}.view; const x = r.left + v.x + 765 * v.k, y = r.top + v.y + 445 * v.k;
+      cv.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: x, clientY: y, bubbles: true, cancelable: true })); })()`);
+    const dropped = await evaluate(`(() => { const s = ${S}; const n = s.doc.nodes.at(-1); const l = s.doc.links.at(-1); return n.x + ',' + n.y + ' ' + l.from + '>' + l.kind + '>' + l.to + ' ' + (n.id === l.from); })()`);
+    check("팔레트에서 아래 서버 위에 놓으면 중심 정렬 + runs-on", /^750,435 vm-\d+>runs-on>host-02 true$/.test(dropped), dropped);
+    check("관계 추가 알림", String(await evaluate(`document.getElementById('toast')?.textContent ?? ''`)).includes("runs-on"));
+    check("놓기와 관계 추가는 되돌릴 지점 하나", (await evaluate(`${S}.history.past.length`)) === hist0 + 1);
+    await key("z", CTRL);
+    check("Ctrl+Z 한 번에 요소와 관계가 함께 취소", (await evaluate(`${S}.doc.links.length`)) === links0);
+
+    // 끄는 동안 후보 강조 → 놓으면 다른 호스트로 옮겨 심기(runs-on 교체)
+    const k = await evaluate(`${S}.view.k`);
+    const vm = await center('#scene [data-id="vm-app"] .card');
+    await mouse("mousePressed", vm.x, vm.y);
+    for (let i = 1; i <= 8; i++) await mouse("mouseMoved", vm.x - (215 * k * i) / 8, vm.y + 3 * k);
+    await sleep(60);
+    check("끄는 동안 아래 후보(host-01)가 강조된다", (await evaluate(`document.querySelectorAll('#cv .anchor-hl').length`)) === 1);
+    await mouse("mouseReleased", vm.x - 215 * k, vm.y + 3 * k);
+    await sleep(80);
+    const mig = await evaluate(`(() => { const s = ${S}; const n = s.doc.nodes.find(n => n.id === 'vm-app'); return n.x + ',' + n.y + ' ' + s.doc.links.filter(l => l.from === 'vm-app').map(l => l.kind + '>' + l.to).join('|'); })()`);
+    check("다른 호스트에 놓으면 정렬되고 runs-on 이 바뀐다", mig === "530,435 runs-on>host-01", mig);
+    check("놓은 뒤 강조가 사라진다", (await evaluate(`document.querySelectorAll('#cv .anchor-hl').length`)) === 0);
+    await key("z", CTRL);
+
+    // Shift + 끌기 = 자유 배치(관계 없음)
+    const vm2 = await center('#scene [data-id="vm-app"] .card');
+    await mouse("mousePressed", vm2.x, vm2.y, { modifiers: SHIFT });
+    for (let i = 1; i <= 6; i++) await mouse("mouseMoved", vm2.x - (215 * k * i) / 6, vm2.y + 3 * k, { modifiers: SHIFT });
+    await mouse("mouseReleased", vm2.x - 215 * k, vm2.y + 3 * k, { modifiers: SHIFT });
+    await sleep(80);
+    const free = await evaluate(`(() => { const s = ${S}; const n = s.doc.nodes.find(n => n.id === 'vm-app'); return n.x + ' ' + s.doc.links.filter(l => l.from === 'vm-app').map(l => l.to).join('|'); })()`);
+    check("Shift+끌기는 자유 배치(정렬·관계 변경 없음)", free === "540 host-02", free);
+    await key("z", CTRL);
+
+    // 위 레이어에 만들기
+    await evaluate(`${S}.set({ layer: 'L1', sel: { type: 'node', id: 'host-01' } })`);
+    await sleep(60);
+    const up = await center("#pAbove");
+    await click(up.x, up.y);
+    const made = await evaluate(`(() => { const s = ${S}; const n = s.doc.nodes.find(x => x.id === s.sel.id); const l = s.doc.links.at(-1); return s.layer + ' ' + n.type + ' ' + n.x + ',' + n.y + ' ' + l.kind + '>' + l.to; })()`);
+    check("↑ 위 레이어에 만들기 → L2 같은 자리 VM + runs-on", made === "L2 vm 530,435 runs-on>host-01", made);
+    await key("z", CTRL);
+
+    // 참조 레이어 고르기·끄기, Alt 들여다보기
+    await evaluate(`${S}.set({ layer: 'L3', sel: null })`);
+    await sleep(60);
+    await evaluate(`(() => { const e = document.getElementById('refSel'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(e, 'L1'); e.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await sleep(60);
+    check("참조 레이어를 L1 로 고르면 L1 이 비친다", (await evaluate(`document.querySelectorAll('#ghost .node').length`)) === 9);
+    await evaluate(`(() => { const e = document.getElementById('refSel'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(e, 'off'); e.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await sleep(60);
+    check("끄기", (await evaluate(`!!document.getElementById('ghost')`)) === false);
+    await evaluate(`${S}.set({ ghost: true, refLayer: null })`);
+    await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Alt", code: "AltLeft", windowsVirtualKeyCode: 18, modifiers: 1 });
+    await sleep(40);
+    check("Alt 를 누르는 동안 들여다보기", (await evaluate(`document.body.classList.contains('peek')`)) === true);
+    await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Alt", code: "AltLeft", windowsVirtualKeyCode: 18, modifiers: 0 });
+    await sleep(40);
+    check("Alt 를 떼면 원래대로", (await evaluate(`document.body.classList.contains('peek')`)) === false);
+  },
 ];
 
 let app;

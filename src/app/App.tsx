@@ -94,7 +94,26 @@ export default function App() {
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // Alt 를 누르는 동안 참조 레이어를 진하게(들여다보기)
+    const peekOn = (ev: KeyboardEvent) => {
+      if (ev.key === "Alt") {
+        ev.preventDefault();
+        document.body.classList.add("peek");
+      }
+    };
+    const peekOff = (ev?: KeyboardEvent) => {
+      if (!ev || ev.key === "Alt") document.body.classList.remove("peek");
+    };
+    const blur = () => peekOff();
+    window.addEventListener("keydown", peekOn);
+    window.addEventListener("keyup", peekOff);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", peekOn);
+      window.removeEventListener("keyup", peekOff);
+      window.removeEventListener("blur", blur);
+    };
   }, [exporting]);
 
   // 창 제목 = 파일 이름 + 변경 표시
