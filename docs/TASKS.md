@@ -26,13 +26,20 @@ Atlas 프로젝트 #40 · GitHub `slnu21/Archyscape`(private).
 
 ## 진행 중
 
-- [ ] **release-build** — 2026-11-04 시작 · slug: `release-build`
-  - 다음: bundle.active=true(NSIS)·파일 연결(.archyscape) → npx tauri build → 설치 파일 경로 확인 → THIRD-PARTY-NOTICES → 수동 확인 항목 정리
+- [ ] **anchor-snap** — 2026-11-04 시작 · slug: `anchor-snap`(여유 범위)
+  - 다음: core/anchor.ts(아래 레이어 후보 찾기·관계 종류 제안) + 테스트 → Canvas 드래그 중 후보 강조·스냅 → 놓으면 관계 제안 토스트/패널 → 참조 레이어 선택·Alt 들여다보기 → "위 레이어에 만들기" → e2e
+
+## 아침 확인 (사용자)
+
+- 설치 파일: `release\Archyscape_0.1.0_x64-setup.exe` (또는 `release\Archyscape-portable.exe`)
+- 수동 확인 5항목: [데브로그 06](개발로그/2026-11-04-06-release-build.md#수동-확인-항목-아침)
 
 ## 백로그
 
 - 다중 선택·복사/붙여넣기·정렬 도구
 - 최근 파일 목록·자동 저장
+- 단일 인스턴스(이미 떠 있으면 그 창에서 열기) — tauri-plugin-single-instance, 새 의존성 확인
+- THIRD-PARTY-NOTICES 에 Rust 간접 의존 전체 목록(cargo about) — 공개 전
 - 단계 순서 바꾸기(드래그)
 - UI 문자열 영어(en) 사전 — 계정 규약상 ko/en 이중언어. 1차는 ko, 문자열을 `app/ui/strings.ts`로 모아 두고 en은 후속.
 - 인터랙티브 HTML 뷰어 내보내기(P3)

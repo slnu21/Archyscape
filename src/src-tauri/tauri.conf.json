@@ -27,8 +27,29 @@
     }
   },
   "bundle": {
-    "active": false,
+    "active": true,
     "targets": ["nsis"],
+    "publisher": "slnu21",
+    "copyright": "© 2026 slnu21 · MIT",
+    "category": "DeveloperTool",
+    "shortDescription": "레이어로 쌓아 보는 인프라 아키텍처 디자인 툴",
+    "longDescription": "건물·장비·가상화·서비스를 같은 좌표의 레이어로 겹쳐 그리고, 레이어 간 관계로 영향 분석·흐름 재생·AI용 내보내기를 하는 오프라인 데스크톱 앱.",
+    "fileAssociations": [
+      {
+        "ext": ["archyscape"],
+        "name": "Archyscape",
+        "description": "Archyscape 아키텍처 문서",
+        "role": "Editor",
+        "mimeType": "application/json"
+      }
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Korean", "English"],
+        "displayLanguageSelector": false
+      }
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
