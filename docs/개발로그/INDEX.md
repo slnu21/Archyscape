@@ -9,3 +9,6 @@
 ## 2026-07-05
 - [(01) export-html 복귀 카드 — .md/.html 내보내기 파이프라인 추가(MarkdownExporter/HtmlExporter). 검증 build 0/0](2026-07-05-01-export-html.md)
 -->
+
+## 2026-11-04
+- [(01) bootstrap — Tauri 2 + React 19 골격(Queuey 구조), ADR 0001 자체 SVG 렌더러 · 0002 스키마 archyscape/0.1, 아이콘, CDP e2e. 빌드 경고 0 · e2e OK](2026-11-04-01-bootstrap.md)

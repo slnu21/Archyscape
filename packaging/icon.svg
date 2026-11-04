@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Archyscape 앱 아이콘 원본. `npx tauri icon` 입력용 PNG 는 이 파일에서 렌더링한다. -->
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="#141a26"/>
+  <g fill-opacity=".9" stroke-width="22" stroke-linejoin="round">
+    <path d="M512 742L812 592 512 442 212 592z" fill="#c2862a" fill-opacity=".35" stroke="#e0a447"/>
+    <path d="M512 622L812 472 512 322 212 472z" fill="#2f7de1" fill-opacity=".45" stroke="#5aa0ff"/>
+    <path d="M512 502L812 352 512 202 212 352z" fill="#119e7a" fill-opacity=".55" stroke="#2fd3a6"/>
+  </g>
+  <circle cx="512" cy="352" r="34" fill="#ff7a1a"/>
+  <path d="M512 386V588" stroke="#ff7a1a" stroke-width="16" stroke-dasharray="26 18" stroke-linecap="round"/>
+</svg>
