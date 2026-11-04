@@ -1,0 +1,108 @@
+// 파일 입출력 브리지. Tauri 에서는 대화상자 + Rust 커맨드(파일 I/O 는 Rust 로 — CLAUDE.md),
+// 브라우저(dev 서버)에서는 파일 선택 input 과 다운로드로 대신한다.
+
+import { invoke } from "@tauri-apps/api/core";
+import { ask, open, save } from "@tauri-apps/plugin-dialog";
+import { DOC_EXT, ensureExt, safeFileStem } from "../core/filename";
+import { parseDoc, serializeDoc } from "../core/serialize";
+import type { ArchyDoc } from "../core/types";
+
+export const inTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
+const DOC_FILTER = [{ name: "Archyscape 문서", extensions: [DOC_EXT] }];
+
+export class DocError extends Error {
+  constructor(
+    message: string,
+    public details: string[] = [],
+  ) {
+    super(message);
+  }
+}
+
+function parseOrThrow(text: string, name: string): ArchyDoc {
+  const r = parseDoc(text);
+  if (!r.ok) throw new DocError(`${name} 을(를) 열 수 없어요`, r.errors);
+  return r.doc;
+}
+
+/** 열기 대화상자 → 문서. 취소면 null. */
+export async function openDocument(): Promise<{ doc: ArchyDoc; path: string | null } | null> {
+  if (inTauri()) {
+    const path = await open({ multiple: false, directory: false, filters: DOC_FILTER });
+    if (!path || Array.isArray(path)) return null;
+    return { doc: await readDocument(path), path };
+  }
+  const file = await pickBrowserFile(`.${DOC_EXT},application/json`);
+  if (!file) return null;
+  return { doc: parseOrThrow(await file.text(), file.name), path: null };
+}
+
+export async function readDocument(path: string): Promise<ArchyDoc> {
+  const text = await invoke<string>("read_text_file", { path });
+  return parseOrThrow(text, path);
+}
+
+/** 저장. path 가 없거나 saveAs 면 대화상자. 저장한 경로(브라우저는 파일 이름)를 돌려준다, 취소면 null. */
+export async function saveDocument(doc: ArchyDoc, path: string | null, saveAs = false): Promise<string | null> {
+  const text = serializeDoc(doc);
+  if (!inTauri()) {
+    const name = `${safeFileStem(doc.title)}.${DOC_EXT}`;
+    download(name, text, "application/json");
+    return name;
+  }
+  let target = path;
+  if (!target || saveAs) {
+    const picked = await save({ filters: DOC_FILTER, defaultPath: path ?? `${safeFileStem(doc.title)}.${DOC_EXT}` });
+    if (!picked) return null;
+    target = ensureExt(picked, DOC_EXT);
+  }
+  await invoke("write_text_file", { path: target, contents: text });
+  return target;
+}
+
+/** 내보내기(Markdown/JSON)를 파일로 */
+export async function exportText(text: string, stem: string, ext: "md" | "json"): Promise<string | null> {
+  const name = `${safeFileStem(stem)}.${ext}`;
+  if (!inTauri()) {
+    download(name, text, ext === "md" ? "text/markdown" : "application/json");
+    return name;
+  }
+  const picked = await save({ filters: [{ name: ext === "md" ? "Markdown" : "JSON", extensions: [ext] }], defaultPath: name });
+  if (!picked) return null;
+  const target = ensureExt(picked, ext);
+  await invoke("write_text_file", { path: target, contents: text });
+  return target;
+}
+
+/** 저장하지 않은 변경을 버려도 되는지 */
+export async function confirmDiscard(): Promise<boolean> {
+  const msg = "저장하지 않은 변경이 있어요. 버리고 계속할까요?";
+  if (inTauri()) return ask(msg, { title: "Archyscape", kind: "warning", okLabel: "버리기", cancelLabel: "취소" });
+  return window.confirm(msg);
+}
+
+export async function initialFile(): Promise<string | null> {
+  if (!inTauri()) return null;
+  return (await invoke<string | null>("initial_file")) ?? null;
+}
+
+function download(name: string, text: string, type: string) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function pickBrowserFile(accept: string): Promise<File | null> {
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = accept;
+    input.onchange = () => resolve(input.files?.[0] ?? null);
+    input.oncancel = () => resolve(null);
+    input.click();
+  });
+}

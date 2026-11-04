@@ -5,6 +5,7 @@
 // - Archyscape 가 이미 떠 있으면 먼저 끌 것.
 
 import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -13,6 +14,7 @@ const args = process.argv.slice(2);
 const exe = args.find((a) => a.endsWith(".exe")) ?? "D:/build/archyscape/release/archyscape.exe";
 const shotAt = args.includes("--shot") ? args[args.indexOf("--shot") + 1] : null;
 const PORT = 9334;
+const here = path.dirname(fileURLToPath(import.meta.url));
 let failures = 0;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -62,7 +64,8 @@ async function cdp() {
 const until = async (fn, ms = 6000) => {
   const end = Date.now() + ms;
   while (Date.now() < end) {
-    if (await fn()) return true;
+    // 페이지가 아직 안 떴으면 평가가 던진다 — 기다린다
+    if (await fn().catch(() => false)) return true;
     await sleep(150);
   }
   return false;
@@ -103,7 +106,9 @@ const CTRL = 2, SHIFT = 8;
 // 각 단계 작업이 여기에 시나리오를 더한다. ctx = { evaluate, send, tmp }
 const suites = [
   async ({ evaluate }) => {
-    check("창이 뜨고 제목이 Archyscape", await until(async () => (await evaluate("document.title")) === "Archyscape"));
+    // 파일 연결처럼 경로를 인자로 받아 연다(한글·공백 경로)
+    check("인자로 받은 문서 파일을 연다", await until(async () => String(await evaluate(`${S}.filePath`)).endsWith("본사 인프라.archyscape"), 8000));
+    check("창 제목에 파일 이름", String(await evaluate("document.title")) === "본사 인프라.archyscape — Archyscape", await evaluate("document.title"));
     check("예제 문서가 열려 있다(4레이어)", (await evaluate(`${S}.doc.layers.length`)) === 4);
   },
 
@@ -250,17 +255,44 @@ const suites = [
     await click(x.x, x.y);
     check("단계 삭제", (await evaluate(`(() => { const s = ${S}; return s.doc.scenarios.find(x => x.id === s.scenario).steps.length; })()`)) === 1);
   },
+
+  // file-io — 대화상자는 CDP 로 못 누르므로, 경로가 정해진 문서의 Ctrl+S 와 커맨드 오류 경로를 본다
+  async ({ send, evaluate, docPath }) => {
+    const { click, key, typeInto } = io(send, evaluate);
+    await click(10, 10);
+    await typeInto("#docTitle", "저장 테스트 문서");
+    check("고치면 창 제목에 변경 점", await until(async () => String(await evaluate("document.title")).startsWith("● ")));
+    await click(10, 10);
+    await key("s", CTRL);
+    check("Ctrl+S 로 같은 파일에 저장되고 변경 점이 사라진다", await until(async () => !String(await evaluate("document.title")).startsWith("● "), 4000), await evaluate("document.title"));
+    const saved = JSON.parse(fs.readFileSync(docPath, "utf8"));
+    check("디스크의 파일에 새 제목·스키마", saved.title === "저장 테스트 문서" && saved.schema === "archyscape/0.1", saved.title);
+    check("저장 알림", String(await evaluate(`document.getElementById('toast')?.textContent ?? ''`)).includes("저장했어요"));
+    const leftovers = fs.readdirSync(path.dirname(docPath)).filter((n) => n.includes(".tmp-"));
+    check("임시 파일이 남지 않는다", leftovers.length === 0, leftovers.join(","));
+    const err = await evaluate(`window.__TAURI_INTERNALS__.invoke('read_text_file', { path: 'C:/없는/폴더/x.archyscape' }).then(() => 'ok', (e) => 'err:' + e)`);
+    check("없는 파일 읽기는 한국어 오류", String(err).startsWith("err:파일을 열 수 없어요"), err);
+
+    // 내보내기 모달
+    const b = await evaluate(`(() => { const r = document.getElementById('bExport').getBoundingClientRect(); return { x: r.left + 5, y: r.top + 5 }; })()`);
+    await click(b.x, b.y);
+    check("내보내기 Markdown 에 문서 제목과 id", String(await evaluate(`document.getElementById('mBody')?.textContent ?? ''`)).includes("# 저장 테스트 문서 — Archyscape 아키텍처 컨텍스트"));
+    await key("Escape");
+    check("Esc 로 모달 닫기", (await evaluate(`!!document.getElementById('modal')`)) === false);
+  },
 ];
 
 let app;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "archyscape-e2e-"));
+const docPath = path.join(tmp, "본사 인프라.archyscape");
+fs.copyFileSync(path.join(here, "fixtures", "sample.archyscape"), docPath);
 try {
-  app = spawn(exe, [], {
+  app = spawn(exe, [docPath], {
     env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` },
     stdio: "ignore",
   });
   const { ws, send, evaluate } = await cdp();
-  for (const suite of suites) await suite({ evaluate, send, tmp });
+  for (const suite of suites) await suite({ evaluate, send, tmp, docPath });
   if (shotAt) {
     const r = await send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(shotAt, Buffer.from(r.result.data, "base64"));

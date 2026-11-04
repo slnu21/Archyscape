@@ -201,6 +201,14 @@ kbd { font: 11px ui-monospace, Consolas, monospace; border: 1px solid var(--line
 .mfoot { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); }
 .mfoot .meta { flex: 1; }
 
+/* 파일 메뉴 */
+.filemenu { position: relative; }
+.filemenu > .btn { padding: 5px 10px; font-size: 12.5px; }
+.dropdown { position: absolute; top: calc(100% + 6px); left: 0; z-index: 15; min-width: 230px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); padding: 5px; display: flex; flex-direction: column; }
+.dropdown button { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 0; background: none; text-align: left; padding: 7px 10px; border-radius: 7px; }
+.dropdown button:hover { background: var(--accent-soft); }
+.dropdown hr { border: 0; border-top: 1px solid var(--line); margin: 4px 2px; }
+
 /* 알림 */
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--nav-bg); color: var(--nav-text); padding: 8px 14px; border-radius: 10px; font-size: 12.5px; z-index: 20; box-shadow: var(--shadow); max-width: 70vw; }
 .toast.err { background: var(--danger); color: #fff; }

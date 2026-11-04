@@ -15,6 +15,7 @@ export function Timeline() {
   const apply = useEditor((s) => s.apply);
   const set = useEditor((s) => s.set);
   const [chainStart, setChainStart] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState(false);
   const chipsRef = useRef<HTMLDivElement>(null);
   const sc = doc.scenarios.find((s) => s.id === scenarioId) ?? null;
   const cur = sc?.steps[step];
@@ -65,24 +66,52 @@ export function Timeline() {
   return (
     <div id="tl">
       <div className="tlh">
-        <select
-          id="scSel"
-          value={scenarioId ?? ""}
-          onChange={(e) => {
-            set({ scenario: e.target.value || null });
-            resetPlayback();
-          }}
-        >
-          {!doc.scenarios.length && <option value="">시나리오 없음</option>}
-          {doc.scenarios.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
+        {renaming && sc ? (
+          <input
+            id="scName"
+            autoFocus
+            value={sc.name}
+            onChange={(e) => apply((d) => C.updateScenario(d, sc.id, { name: e.target.value }), `sc-name:${sc.id}`)}
+            onBlur={() => setRenaming(false)}
+            onKeyDown={(e) => e.key === "Enter" && setRenaming(false)}
+          />
+        ) : (
+          <select
+            id="scSel"
+            value={scenarioId ?? ""}
+            onChange={(e) => {
+              set({ scenario: e.target.value || null });
+              resetPlayback();
+            }}
+          >
+            {!doc.scenarios.length && <option value="">시나리오 없음</option>}
+            {doc.scenarios.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        )}
         <button id="bNewSc" title="새 시나리오" onClick={newScenario}>
           ＋
         </button>
+        {sc && (
+          <>
+            <button id="bRenameSc" title="시나리오 이름 바꾸기" onClick={() => setRenaming(true)}>
+              ✎
+            </button>
+            <button
+              id="bDelSc"
+              title="시나리오 삭제 (Ctrl+Z 로 되돌리기)"
+              onClick={() => {
+                apply((d) => C.deleteScenario(d, sc.id));
+                resetPlayback();
+              }}
+            >
+              🗑
+            </button>
+          </>
+        )}
         <button id="bPrev" title="이전 단계" disabled={!sc?.steps.length} onClick={() => stepBy(-1)}>
           ⏮
         </button>

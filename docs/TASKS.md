@@ -26,12 +26,14 @@ Atlas 프로젝트 #40 · GitHub `slnu21/Archyscape`(private).
 
 ## 진행 중
 
-- [ ] **file-io** — 2026-11-04 시작 · slug: `file-io`
-  - 다음: src-tauri fileio.rs(작성됨)·커맨드 연결 → platform/files.ts → 헤더 파일 메뉴(새로·열기·저장·다른 이름) → 닫기 전 확인 → 내보내기 파일 저장 → cargo test + e2e
+- [ ] **release-build** — 2026-11-04 시작 · slug: `release-build`
+  - 다음: bundle.active=true(NSIS)·파일 연결(.archyscape) → npx tauri build → 설치 파일 경로 확인 → THIRD-PARTY-NOTICES → 수동 확인 항목 정리
 
 ## 백로그
 
 - 다중 선택·복사/붙여넣기·정렬 도구
+- 최근 파일 목록·자동 저장
+- 단계 순서 바꾸기(드래그)
 - UI 문자열 영어(en) 사전 — 계정 규약상 ko/en 이중언어. 1차는 ko, 문자열을 `app/ui/strings.ts`로 모아 두고 en은 후속.
 - 인터랙티브 HTML 뷰어 내보내기(P3)
 - MCP 서버(AI 질의·편집)
