@@ -26,8 +26,8 @@ Atlas 프로젝트 #40 · GitHub `slnu21/Archyscape`(private).
 
 ## 진행 중
 
-- [ ] **layer-nav** — 2026-11-04 시작 · slug: `layer-nav`
-  - 다음: ui/Navigator·Explode(작성됨) App 에 연결 → e2e(네비게이터 클릭·분해도 평면 클릭·영향 배지)
+- [ ] **file-io** — 2026-11-04 시작 · slug: `file-io`
+  - 다음: src-tauri fileio.rs(작성됨)·커맨드 연결 → platform/files.ts → 헤더 파일 메뉴(새로·열기·저장·다른 이름) → 닫기 전 확인 → 내보내기 파일 저장 → cargo test + e2e
 
 ## 백로그
 

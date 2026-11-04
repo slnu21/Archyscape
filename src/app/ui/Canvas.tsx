@@ -6,6 +6,7 @@ import { layerIndex, nodeById } from "../core/query";
 import type { ArchyDoc } from "../core/types";
 import { fit, toWorld, zoomAt } from "../core/viewport";
 import { useEditor } from "../store/editor";
+import { FlowDot } from "./FlowDot";
 import { LayerScene } from "./LayerScene";
 
 /** 화면 맞춤 — 네비게이터(우하단)·타임라인(좌하단)을 피해 위쪽에 맞춘다 */
@@ -15,6 +16,8 @@ export function fitToStage(el: Element | null) {
   const view = fit({ x: 0, y: 0, w: FLOOR_W, h: FLOOR_H }, { w: r.width, h: r.height }, { left: 20, top: 64, right: r.width > 900 ? 150 : 20, bottom: 140 });
   useEditor.getState().set({ view });
 }
+
+let fitted = false;
 
 type Drag =
   | { kind: "move"; id: string; base: ArchyDoc; sx: number; sy: number }
@@ -42,7 +45,11 @@ export function Canvas() {
 
   useEffect(() => {
     const el = svgRef.current;
-    fitToStage(el);
+    // 처음 한 번만 화면 맞춤 — 분해도에서 돌아올 때는 보던 위치를 지킨다
+    if (!fitted) {
+      fitToStage(el);
+      fitted = true;
+    }
     const onWheel = (ev: WheelEvent) => {
       ev.preventDefault();
       const r = el!.getBoundingClientRect();
@@ -152,6 +159,7 @@ export function Canvas() {
         <g id="scene">
           <LayerScene doc={doc} layer={layer} flags={{ sel, pending, impact, flow, pulse }} />
         </g>
+        <FlowDot mode="edit" />
       </g>
     </svg>
   );
