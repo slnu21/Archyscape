@@ -68,10 +68,112 @@ const until = async (fn, ms = 6000) => {
   return false;
 };
 
+// ── 입력 도우미 ── (CDP 좌표 = CSS px)
+const S = "window.__archyscape.getState()";
+function io(send, evaluate) {
+  const mouse = (type, x, y, extra = {}) => send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1, ...extra });
+  const click = async (x, y) => {
+    await mouse("mousePressed", x, y);
+    await mouse("mouseReleased", x, y);
+    await sleep(60);
+  };
+  const dragTo = async (x0, y0, x1, y1, steps = 8) => {
+    await mouse("mousePressed", x0, y0);
+    for (let i = 1; i <= steps; i++) await mouse("mouseMoved", x0 + ((x1 - x0) * i) / steps, y0 + ((y1 - y0) * i) / steps);
+    await mouse("mouseReleased", x1, y1);
+    await sleep(80);
+  };
+  const key = async (key, mods = 0, code) => {
+    const text = key.length === 1 ? key : undefined;
+    const vk = { Delete: 46, PageUp: 33, PageDown: 34, Escape: 27, " ": 32 }[key] ?? (key.length === 1 ? key.toUpperCase().charCodeAt(0) : 0);
+    await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key, code: code ?? key, windowsVirtualKeyCode: vk, modifiers: mods });
+    if (text && !mods) await send("Input.dispatchKeyEvent", { type: "char", text, key });
+    await send("Input.dispatchKeyEvent", { type: "keyUp", key, code: code ?? key, windowsVirtualKeyCode: vk, modifiers: mods });
+    await sleep(60);
+  };
+  /** 화면에서 요소 중심(CSS px) */
+  const center = (sel) => evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  /** React 제어 입력에 값 넣기 */
+  const typeInto = (sel, value) =>
+    evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); const proto = e instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, 'value').set.call(e, ${JSON.stringify(value)}); e.dispatchEvent(new Event(e instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true })); })()`);
+  return { mouse, click, dragTo, key, center, typeInto };
+}
+const CTRL = 2, SHIFT = 8;
+
 // 각 단계 작업이 여기에 시나리오를 더한다. ctx = { evaluate, send, tmp }
 const suites = [
   async ({ evaluate }) => {
     check("창이 뜨고 제목이 Archyscape", await until(async () => (await evaluate("document.title")) === "Archyscape"));
+    check("예제 문서가 열려 있다(4레이어)", (await evaluate(`${S}.doc.layers.length`)) === 4);
+  },
+
+  // editor-canvas
+  async ({ send, evaluate }) => {
+    const { click, dragTo, key, center, typeInto } = io(send, evaluate);
+    check("L1 에 노드 카드 9 + 그룹 1", (await evaluate(`document.querySelectorAll('#scene .node').length + '/' + document.querySelectorAll('#scene .grp').length`)) === "9/1");
+    check("아래 레이어(L0)가 비춰 보인다", (await evaluate(`document.querySelectorAll('#ghost .grp').length`)) === 4);
+
+    // 드래그 → 이동, 랙 밖으로 빼면 소속 해제, undo 로 복구
+    const h = await center('#scene [data-id="host-01"] .card');
+    const k = await evaluate(`${S}.view.k`);
+    await dragTo(h.x, h.y, h.x - 360 * k, h.y);
+    const moved = await evaluate(`(() => { const n = ${S}.doc.nodes.find(n => n.id === 'host-01'); return { x: n.x, parent: n.parent ?? null }; })()`);
+    check("노드를 끌면 격자에 맞춰 이동하고 랙 밖이면 소속이 풀린다", moved.x === 170 && moved.parent === null, JSON.stringify(moved));
+    await key("z", CTRL);
+    const back = await evaluate(`(() => { const n = ${S}.doc.nodes.find(n => n.id === 'host-01'); return n.x + '/' + n.parent; })()`);
+    check("Ctrl+Z 로 되돌린다", back === "530/rack-a", back);
+    await key("y", CTRL);
+    check("Ctrl+Y 로 다시", (await evaluate(`${S}.doc.nodes.find(n => n.id === 'host-01').x`)) === 170);
+    await key("z", CTRL);
+
+    // 그룹을 끌면 자식도 함께
+    const rack = await center('#scene [data-id="rack-a"] .glabel');
+    await dragTo(rack.x, rack.y, rack.x, rack.y + 40 * k);
+    check("랙을 끌면 안의 서버도 함께", (await evaluate(`${S}.doc.nodes.find(n => n.id === 'host-02').y`)) === 475);
+    await key("z", CTRL);
+
+    // 팔레트 드롭(HTML5 DnD 는 CDP 로 흉내 — DataTransfer 이벤트)
+    const before = await evaluate(`${S}.doc.nodes.length`);
+    await evaluate(`(() => { const cv = document.getElementById('cv'); const r = cv.getBoundingClientRect(); const dt = new DataTransfer(); dt.setData('text/plain', 'server');
+      const v = ${S}.view; const x = r.left + v.x + 640 * v.k, y = r.top + v.y + 520 * v.k;
+      cv.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: x, clientY: y, bubbles: true, cancelable: true })); })()`);
+    const added = await evaluate(`(() => { const s = ${S}; const n = s.doc.nodes.at(-1); return { len: s.doc.nodes.length, layer: n.layer, parent: n.parent ?? null, sel: s.sel?.id }; })()`);
+    check("팔레트에서 놓으면 현재 레이어에 추가되고 놓인 그룹에 소속", added.len === before + 1 && added.layer === "L1" && added.parent === "rack-a" && added.sel === "server-1", JSON.stringify(added));
+
+    // 이름 바꾸기(패널) — 글자 입력은 되돌릴 지점 하나로
+    await typeInto("#pName", "백업 서버");
+    await typeInto("#pName", "백업 서버 B");
+    check("패널에서 이름을 바꾸면 캔버스에 반영", await until(async () => (await evaluate(`document.querySelector('#scene [data-id="server-1"] .nm').textContent`)) === "백업 서버 B"));
+
+    // 삭제
+    await click(10, 10); // 포커스를 입력란에서 빼기(헤더 빈 곳)
+    await evaluate(`${S}.select({ type: 'node', id: 'server-1' })`);
+    await key("Delete");
+    check("Delete 로 선택 노드 삭제", (await evaluate(`${S}.doc.nodes.some(n => n.id === 'server-1')`)) === false);
+
+    // 연결 도구
+    await key("c");
+    const a = await center('#scene [data-id="ws-01"] .card');
+    const b = await center('#scene [data-id="rtr"] .card');
+    await click(a.x, a.y);
+    await click(b.x, b.y);
+    const edge = await evaluate(`(() => { const e = ${S}.doc.edges.at(-1); return e.from + '>' + e.to + ':' + e.kind; })()`);
+    check("연결 도구로 두 노드를 이으면 레이어 기본 종류(network)", edge === "ws-01>rtr:network", edge);
+    await key("v");
+    await key("z", CTRL);
+
+    // 레이어 전환
+    await key("PageUp");
+    check("PageUp 으로 위 레이어", (await evaluate(`${S}.layer`)) === "L2" && (await evaluate(`document.getElementById('badgeLayer').textContent`)).includes("가상화"));
+    await key("PageDown");
+
+    // 영향 분석
+    await evaluate(`${S}.select({ type: 'node', id: 'ups-1' })`);
+    await sleep(50);
+    const imp = await center("#pImpact");
+    await click(imp.x, imp.y);
+    check("UPS-1 영향 분석 → L1 에 영향 카드 4(호스트 2·스토리지·UPS)", (await evaluate(`document.querySelectorAll('#scene .node.imp').length`)) === 4);
+    await key("Escape");
   },
 ];
 
