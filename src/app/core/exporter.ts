@@ -1,0 +1,52 @@
+import { EDGE_KINDS, LAYER_KINDS, LINK_KINDS, typeInfo } from "./catalog";
+import { impactOf } from "./impact";
+import { edgesOfLayer, nodeById, nodesOfLayer } from "./query";
+import type { ArchyDoc } from "./types";
+
+/**
+ * AI 에이전트 프롬프트에 그대로 붙이는 Markdown 컨텍스트.
+ * 원본 JSON 과 같은 id 체계를 쓰므로 에이전트가 id 로 되짚어 편집을 제안할 수 있다.
+ */
+export function toMarkdown(doc: ArchyDoc, opts: { impactOf?: string } = {}): string {
+  const name = (id: string) => nodeById(doc, id)?.name ?? id;
+  const out: string[] = [];
+  out.push(`# ${doc.title} — Archyscape 아키텍처 컨텍스트`, "");
+  out.push(
+    "> 레이어는 아래(L0·물리)에서 위(서비스)로 쌓인다. 레이어 간 관계는 위 요소(from)가 아래 요소(to)에 의존함을 뜻한다.",
+    `> 원본 모델: ${doc.schema} JSON (같은 id 체계)`,
+    "",
+  );
+  doc.layers.forEach((L, i) => {
+    out.push(`## L${i} · ${L.name} (${LAYER_KINDS[L.kind] ?? L.kind})`);
+    const nodes = nodesOfLayer(doc, L.id);
+    if (!nodes.length) out.push("- (비어 있음)");
+    for (const n of nodes) {
+      const extra = [n.sub, n.parent ? `포함: ${name(n.parent)}` : ""].filter(Boolean).join(" · ");
+      out.push(`- **${n.name}** \`${n.id}\` — ${typeInfo(n.type).label}${extra ? ` · ${extra}` : ""}`);
+    }
+    const es = edgesOfLayer(doc, L.id);
+    if (es.length) {
+      out.push(`- 연결: ${es.map((e) => `\`${e.from}\` →(${EDGE_KINDS[e.kind] ?? e.kind}) \`${e.to}\``).join(", ")}`);
+    }
+    out.push("");
+  });
+  out.push("## 레이어 간 관계");
+  if (!doc.links.length) out.push("- (없음)");
+  for (const l of doc.links) {
+    out.push(`- \`${l.from}\` **${l.kind}** \`${l.to}\` — ${name(l.from)} → ${name(l.to)} (${LINK_KINDS[l.kind] ?? l.kind})`);
+  }
+  out.push("");
+  for (const s of doc.scenarios) {
+    out.push(`## 시나리오: ${s.name}`);
+    s.steps.forEach((st, i) => out.push(`${i + 1}. ${name(st.from)} → ${name(st.to)} : ${st.label}`));
+    out.push("");
+  }
+  if (opts.impactOf && nodeById(doc, opts.impactOf)) {
+    const set = impactOf(doc, opts.impactOf);
+    set.delete(opts.impactOf);
+    out.push(`## 영향 분석: ${name(opts.impactOf)}`, `- 함께 멈추는 요소(${set.size}): ${[...set].map(name).join(", ")}`, "");
+  }
+  return out.join("\n");
+}
+
+export const toJson = (doc: ArchyDoc) => JSON.stringify(doc, null, 2);
