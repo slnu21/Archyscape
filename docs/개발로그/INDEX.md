@@ -11,6 +11,7 @@
 -->
 
 ## 2026-11-04
+- [(07) anchor-snap — 아래 요소 위에 놓으면 스냅+관계(옮겨 심기·중복 방지), 참조 레이어 선택, Alt 들여다보기, 위 레이어에 만들기, Shift 자유 배치. vitest 85 · e2e 50 PASS](2026-11-04-07-anchor-snap.md)
 - [(06) release-build — NSIS 설치 파일(사용자 단위·ko/en)·.archyscape 파일 연결·THIRD-PARTY-NOTICES·README 시작하기. 1.22 MiB, e2e 37 PASS, 수동 확인 5항목](2026-11-04-06-release-build.md)
 - [(05) file-io — Rust 원자적 쓰기·BOM 처리, 파일 메뉴(새로·예제·열기·저장·다른 이름), 닫기 전 확인, 창 제목 변경 점, 내보내기 파일. cargo test 4 · vitest 71 · e2e 37 PASS](2026-11-04-05-file-io.md)
 - [(04) layer-nav — 지도형 네비게이터·아이소 분해도·흐름 재생(편집/분해도)·타임라인 단계 기록. e2e 28 PASS](2026-11-04-04-layer-nav.md)

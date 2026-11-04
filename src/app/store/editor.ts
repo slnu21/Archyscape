@@ -27,6 +27,8 @@ export interface EditorState {
   /** 연결 도구에서 고른 출발 노드 */
   pending: string | null;
   ghost: boolean;
+  /** 비춰 볼 참조 레이어 — null 이면 바로 아래 */
+  refLayer: string | null;
   impact: string | null;
   view: View;
 
@@ -88,6 +90,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   sel: null,
   pending: null,
   ghost: true,
+  refLayer: null,
   impact: null,
   view: { x: 0, y: 0, k: 1 },
 
@@ -147,3 +150,11 @@ export const useEditor = create<EditorState>((set, get) => ({
 }));
 
 export const isDirty = (s: EditorState) => s.history.present !== s.saved;
+
+/** 지금 비춰 볼 레이어 — 꺼져 있으면 null, 고른 게 없거나 사라졌으면 바로 아래 */
+export function refLayerOf(s: Pick<EditorState, "doc" | "layer" | "ghost" | "refLayer">): string | null {
+  if (!s.ghost) return null;
+  if (s.refLayer && s.refLayer !== s.layer && layerById(s.doc, s.refLayer)) return s.refLayer;
+  const i = s.doc.layers.findIndex((l) => l.id === s.layer);
+  return i > 0 ? s.doc.layers[i - 1].id : null;
+}

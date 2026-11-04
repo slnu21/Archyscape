@@ -16,7 +16,7 @@ export function Toast() {
   }, [seq, text, err]);
   if (!text) return null;
   return (
-    <div id="toast" className={`toast ${err ? "err" : ""}`} role="status" onClick={() => useToast.setState({ text: null })}>
+    <div id="toast" className={`toast ${err ? "err" : ""}`} role="status">
       {text}
     </div>
   );

@@ -26,8 +26,7 @@ Atlas 프로젝트 #40 · GitHub `slnu21/Archyscape`(private).
 
 ## 진행 중
 
-- [ ] **anchor-snap** — 2026-11-04 시작 · slug: `anchor-snap`(여유 범위)
-  - 다음: core/anchor.ts(아래 레이어 후보 찾기·관계 종류 제안) + 테스트 → Canvas 드래그 중 후보 강조·스냅 → 놓으면 관계 제안 토스트/패널 → 참조 레이어 선택·Alt 들여다보기 → "위 레이어에 만들기" → e2e
+(없음 — 밤샘 계획 0–7 모두 완료. 다음 작업은 아래 백로그에서 사용자와 고른다)
 
 ## 아침 확인 (사용자)
 
@@ -41,6 +40,7 @@ Atlas 프로젝트 #40 · GitHub `slnu21/Archyscape`(private).
 - 단일 인스턴스(이미 떠 있으면 그 창에서 열기) — tauri-plugin-single-instance, 새 의존성 확인
 - THIRD-PARTY-NOTICES 에 Rust 간접 의존 전체 목록(cargo about) — 공개 전
 - 단계 순서 바꾸기(드래그)
+- 어긋남 경고(관계는 있는데 위치가 먼 요소)·"앵커에 정렬" 일괄 명령
 - UI 문자열 영어(en) 사전 — 계정 규약상 ko/en 이중언어. 1차는 ko, 문자열을 `app/ui/strings.ts`로 모아 두고 en은 후속.
 - 인터랙티브 HTML 뷰어 내보내기(P3)
 - MCP 서버(AI 질의·편집)

@@ -67,6 +67,7 @@ body[data-tool="connect"] #cv { cursor: crosshair; }
 .badge .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .badge b { font-weight: 700; white-space: nowrap; }
 .badge label { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; padding-left: 10px; border-left: 1px solid var(--line); white-space: nowrap; }
+.badge select { border: 1px solid var(--line); background: var(--panel-2); border-radius: 6px; padding: 1px 4px; font-size: 12px; }
 .badge .tip { color: var(--muted); font-size: 12px; padding-left: 10px; border-left: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .zoom { position: absolute; right: 16px; top: 14px; display: flex; gap: 4px; }
 .zoom button { width: 30px; height: 30px; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; box-shadow: var(--shadow); }
@@ -99,7 +100,9 @@ body[data-tool="connect"] #cv { cursor: crosshair; }
 .edge.sel { stroke: var(--accent); stroke-width: 3.5; }
 .edge.flowing { stroke: var(--pulse); stroke-width: 3; stroke-dasharray: none; }
 .edge-hit { fill: none; stroke: transparent; stroke-width: 14; cursor: pointer; pointer-events: stroke; }
-#ghost { opacity: .17; pointer-events: none; }
+#ghost { opacity: .17; pointer-events: none; transition: opacity .12s; }
+body.peek #ghost { opacity: .6; } /* Alt 를 누르는 동안 들여다보기 */
+.anchor-hl { fill: var(--accent); fill-opacity: .08; stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 6 4; pointer-events: none; }
 .dot { fill: var(--pulse); }
 .dot-glow { fill: var(--pulse); opacity: .25; }
 
@@ -177,6 +180,7 @@ body[data-tool="connect"] #cv { cursor: crosshair; }
 .lkrow .x { border: 1px solid var(--line); background: var(--panel-2); border-radius: 7px; color: var(--muted); width: 26px; }
 .lkrow .x:hover { color: var(--danger); border-color: var(--danger); }
 .row { display: flex; gap: 6px; margin-top: 10px; }
+.btn.wide { width: 100%; margin-top: 12px; font-size: 12px; color: var(--accent); }
 .row .btn { flex: 1; font-size: 12px; }
 .addl { display: grid; grid-template-columns: 1fr 1fr auto; gap: 4px; margin-top: 6px; }
 .addl button { border: 1px solid var(--line); background: var(--panel-2); border-radius: 7px; padding: 4px 8px; }
@@ -210,5 +214,5 @@ kbd { font: 11px ui-monospace, Consolas, monospace; border: 1px solid var(--line
 .dropdown hr { border: 0; border-top: 1px solid var(--line); margin: 4px 2px; }
 
 /* 알림 */
-.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--nav-bg); color: var(--nav-text); padding: 8px 14px; border-radius: 10px; font-size: 12.5px; z-index: 20; box-shadow: var(--shadow); max-width: 70vw; }
+.toast { position: fixed; left: 50%; top: 62px; transform: translateX(-50%); pointer-events: none; /* 캔버스·타임라인 조작을 가리지 않게 */ background: var(--nav-bg); color: var(--nav-text); padding: 8px 14px; border-radius: 10px; font-size: 12.5px; z-index: 20; box-shadow: var(--shadow); max-width: 70vw; }
 .toast.err { background: var(--danger); color: #fff; }

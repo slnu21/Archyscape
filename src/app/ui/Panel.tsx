@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { aboveType, createAbove } from "../core/anchor";
 import * as C from "../core/commands";
 import { EDGE_KINDS, LAYER_KINDS, LINK_KINDS, typeInfo } from "../core/catalog";
 import { isGroup } from "../core/geometry";
@@ -83,6 +84,7 @@ function NodeSection({ id }: { id: string }) {
   const up = doc.links.filter((l) => l.to === n.id);
   const es = doc.edges.filter((e) => e.from === n.id || e.to === n.id);
   const below = nli > 0 ? nodesOfLayer(doc, doc.layers[nli - 1].id) : [];
+  const above = doc.layers[nli + 1];
   const [linkTo, setLinkTo] = useState("");
   const [linkKind, setLinkKind] = useState<LinkKind>("runs-on");
   const target = below.some((m) => m.id === linkTo) ? linkTo : below[0]?.id ?? "";
@@ -168,6 +170,24 @@ function NodeSection({ id }: { id: string }) {
       ))}
       {!es.length && <div className="meta">없음 — 연결선 도구(C)로 잇기</div>}
 
+      {above && (
+        <button
+          className="btn wide"
+          id="pAbove"
+          title="바로 위 레이어의 같은 자리에 만들고 관계로 잇기"
+          onClick={() => {
+            let id: string | null = null;
+            apply((d) => {
+              const r = createAbove(d, n.id);
+              id = r.id;
+              return r.doc;
+            });
+            if (id) set({ layer: above.id, sel: { type: "node", id } });
+          }}
+        >
+          ↑ 위 레이어(L{nli + 1})에 {typeInfo(aboveType(n.type)).label} 만들기
+        </button>
+      )}
       <div className="row">
         <button className="btn" id="pImpact" onClick={() => set({ impact: n.id })}>
           영향 분석

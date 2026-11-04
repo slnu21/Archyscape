@@ -1,13 +1,16 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { anchorAt, anchorDrop } from "../core/anchor";
 import * as C from "../core/commands";
-import { FLOOR_H, FLOOR_W, NODE_TYPES } from "../core/catalog";
+import { FLOOR_H, FLOOR_W, LINK_KINDS, NODE_TYPES } from "../core/catalog";
+import { box } from "../core/geometry";
 import { impactOf } from "../core/impact";
 import { layerIndex, nodeById } from "../core/query";
 import type { ArchyDoc } from "../core/types";
 import { fit, toWorld, zoomAt } from "../core/viewport";
-import { useEditor } from "../store/editor";
+import { refLayerOf, useEditor } from "../store/editor";
 import { FlowDot } from "./FlowDot";
 import { LayerScene } from "./LayerScene";
+import { showToast } from "./Toast";
 
 /** 화면 맞춤 — 네비게이터(우하단)·타임라인(좌하단)을 피해 위쪽에 맞춘다 */
 export function fitToStage(el: Element | null) {
@@ -20,7 +23,7 @@ export function fitToStage(el: Element | null) {
 let fitted = false;
 
 type Drag =
-  | { kind: "move"; id: string; base: ArchyDoc; sx: number; sy: number }
+  | { kind: "move"; id: string; base: ArchyDoc; sx: number; sy: number; free: boolean }
   | { kind: "resize"; id: string; base: ArchyDoc; sx: number; sy: number; w: number; h: number }
   | { kind: "pan"; cx: number; cy: number; vx: number; vy: number };
 
@@ -28,7 +31,6 @@ export function Canvas() {
   const doc = useEditor((s) => s.doc);
   const layer = useEditor((s) => s.layer);
   const view = useEditor((s) => s.view);
-  const ghost = useEditor((s) => s.ghost);
   const sel = useEditor((s) => s.sel);
   const pending = useEditor((s) => s.pending);
   const impactId = useEditor((s) => s.impact);
@@ -37,11 +39,16 @@ export function Canvas() {
   const pulse = useEditor((s) => s.pulse);
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<Drag | null>(null);
+  const ref = useEditor(refLayerOf);
+  /** 드래그 중 아래에 걸린 앵커 후보 */
+  const [anchorId, setAnchorId] = useState<string | null>(null);
 
   const impact = useMemo(() => (impactId ? impactOf(doc, impactId) : null), [doc, impactId]);
   const flow = doc.scenarios.find((s) => s.id === scenario)?.steps[step] ?? null;
   const li = layerIndex(doc, layer);
-  const below = ghost && li > 0 ? doc.layers[li - 1].id : null;
+  // 앵커는 참조 레이어가 아래일 때만(관계는 위 → 아래)
+  const anchorRef = ref && layerIndex(doc, ref) < li ? ref : null;
+  const anchorNode = anchorId ? nodeById(doc, anchorId) : undefined;
 
   useEffect(() => {
     const el = svgRef.current;
@@ -91,7 +98,7 @@ export function Canvas() {
         return;
       }
       st.select({ type: "node", id: nodeId });
-      drag.current = { kind: "move", id: nodeId, base: st.history.present, sx: p.x, sy: p.y };
+      drag.current = { kind: "move", id: nodeId, base: st.history.present, sx: p.x, sy: p.y, free: ev.shiftKey };
     } else if (edgeId) {
       st.select({ type: "edge", id: edgeId });
       return;
@@ -112,14 +119,30 @@ export function Canvas() {
     }
     const p = world(ev);
     const dx = Math.round((p.x - d.sx) / 10) * 10, dy = Math.round((p.y - d.sy) / 10) * 10;
-    if (d.kind === "move") st.preview(dx || dy ? C.moveBy(d.base, d.id, dx, dy) : d.base);
-    else st.preview(C.resizeGroup(d.base, d.id, d.w + dx, d.h + dy));
+    if (d.kind === "resize") {
+      st.preview(C.resizeGroup(d.base, d.id, d.w + dx, d.h + dy));
+      return;
+    }
+    d.free = ev.shiftKey; // Shift = 자유 배치(앵커 스냅 끔)
+    const moved = dx || dy ? C.moveBy(d.base, d.id, dx, dy) : d.base;
+    st.preview(moved);
+    const n = nodeById(moved, d.id);
+    const a = anchorRef && n && !d.free && (dx || dy) ? anchorAt(moved, anchorRef, box(n).cx, box(n).cy) : undefined;
+    setAnchorId(a?.id ?? null);
   };
 
   const onPointerUp = () => {
     const d = drag.current;
     drag.current = null;
-    if (d && d.kind !== "pan") useEditor.getState().commitPreview();
+    const st = useEditor.getState();
+    if (d?.kind === "move" && anchorId && anchorRef && !d.free) {
+      // 놓은 자리의 아래 요소에 맞추고 관계를 만든다 — 이동과 함께 되돌릴 지점 하나
+      const r = anchorDrop(st.doc, d.id, anchorRef);
+      st.preview(r.doc);
+      if (r.kind && r.anchor) showToast(`관계 추가: ${r.kind}(${LINK_KINDS[r.kind]}) → ${r.anchor.name} · Ctrl+Z 로 취소, Shift+끌기는 자유 배치`);
+    }
+    setAnchorId(null);
+    if (d && d.kind !== "pan") st.commitPreview();
   };
 
   const onDrop = (ev: React.DragEvent) => {
@@ -129,12 +152,17 @@ export function Canvas() {
     const st = useEditor.getState();
     const p = world(ev);
     let id = "";
+    let linkMsg = "";
     st.apply((d) => {
       const r = C.addNode(d, type, st.layer, p);
       id = r.id;
-      return r.doc;
+      if (!anchorRef || ev.shiftKey) return r.doc;
+      const a = anchorDrop(r.doc, r.id, anchorRef);
+      if (a.kind && a.anchor) linkMsg = `관계 추가: ${a.kind}(${LINK_KINDS[a.kind]}) → ${a.anchor.name}`;
+      return a.doc;
     });
     st.select({ type: "node", id });
+    if (linkMsg) showToast(`${linkMsg} · Ctrl+Z 로 취소`);
   };
 
   return (
@@ -151,10 +179,20 @@ export function Canvas() {
     >
       <g transform={`translate(${view.x},${view.y}) scale(${view.k})`}>
         <rect x={-6000} y={-6000} width={12000} height={12000} fill="url(#grid)" />
-        {below && (
+        {ref && (
           <g id="ghost">
-            <LayerScene doc={doc} layer={below} ghost />
+            <LayerScene doc={doc} layer={ref} ghost />
           </g>
+        )}
+        {anchorNode && (
+          <rect
+            className="anchor-hl"
+            x={box(anchorNode).x0 - 4}
+            y={box(anchorNode).y0 - 4}
+            width={box(anchorNode).x1 - box(anchorNode).x0 + 8}
+            height={box(anchorNode).y1 - box(anchorNode).y0 + 8}
+            rx={12}
+          />
         )}
         <g id="scene">
           <LayerScene doc={doc} layer={layer} flags={{ sel, pending, impact, flow, pulse }} />
