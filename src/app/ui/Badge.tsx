@@ -14,7 +14,7 @@ export function Badge() {
   const L = layerById(doc, layer);
   const tip =
     mode === "explode"
-      ? "평면을 클릭하면 그 레이어 편집으로"
+      ? "평면 이름을 누르면 그 레이어 편집으로 · 요소를 두 번 누르면 그 자리로"
       : tool === "connect"
         ? pending
           ? "연결할 대상 요소를 클릭"

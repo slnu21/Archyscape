@@ -175,6 +175,81 @@ const suites = [
     check("UPS-1 영향 분석 → L1 에 영향 카드 4(호스트 2·스토리지·UPS)", (await evaluate(`document.querySelectorAll('#scene .node.imp').length`)) === 4);
     await key("Escape");
   },
+
+  // layer-nav + flow-playback
+  async ({ send, evaluate }) => {
+    const { click, key, center } = io(send, evaluate);
+    // 네비게이터 판 클릭
+    const plane = await center('#navsvg [data-layer="L3"] .npl');
+    await click(plane.x, plane.y);
+    check("네비게이터 판을 누르면 그 레이어로", (await evaluate(`${S}.layer`)) === "L3");
+
+    // 영향 배지
+    await evaluate(`${S}.set({ impact: 'ups-1' })`);
+    await sleep(80);
+    check("영향 분석 중 네비게이터에 레이어별 개수 배지(3장)", (await evaluate(`document.querySelectorAll('#navsvg .ib').length`)) === 3);
+    await evaluate(`${S}.set({ impact: null })`);
+
+    // 분해도 ↔ 편집
+    await key("e");
+    check("E 로 분해도(4평면·관계선 16)", (await evaluate(`document.querySelectorAll('#ex .eplane').length + '/' + document.querySelectorAll('#ex .elink').length`)) === "4/16");
+    const tile = await center('#ex [data-id="vm-db"] .etile');
+    await click(tile.x, tile.y);
+    check("분해도에서 요소를 누르면 선택되고 그 레이어가 강조", (await evaluate(`${S}.sel?.id + '/' + ${S}.layer`)) === "vm-db/L2");
+    const lbl = await center('#ex [data-layer="L0"] .elabel');
+    await click(lbl.x, lbl.y);
+    check("평면 이름을 누르면 그 레이어 편집으로", (await evaluate(`${S}.mode + '/' + ${S}.layer`)) === "edit/L0");
+
+    // 단계 하나: 레이어 간 이동(host-01 → vm-web) 은 도착 레이어로 넘어가고 도착 표시
+    await evaluate(`${S}.set({ scenario: 's1', step: -1, playing: false })`);
+    const chip = await center('#chips [data-step="4"]');
+    await click(chip.x, chip.y);
+    check("레이어 간 단계를 고르면 도착 레이어(L2)로", (await evaluate(`${S}.layer`)) === "L2");
+    check("잠시 뒤 도착 노드에 도착 표시", await until(async () => (await evaluate(`${S}.pulse`)) === "vm-web", 2000));
+
+    // 같은 레이어 단계는 점이 경로를 따라 움직인다
+    const chip2 = await center('#chips [data-step="1"]');
+    await click(chip2.x, chip2.y);
+    await sleep(250);
+    check("같은 레이어 단계에서 흐름 점이 보인다", (await evaluate(`getComputedStyle(document.querySelector('#cv .flowdot')).display`)) !== "none");
+    check("지나는 연결이 강조된다", (await evaluate(`document.querySelectorAll('#scene .edge.flowing').length`)) === 1);
+
+    // 전체 재생(Space) — 끝까지 가면 멈춘다
+    await evaluate(`${S}.set({ step: -1 })`);
+    await key(" ");
+    check("Space 로 재생 시작", (await evaluate(`${S}.playing`)) === true);
+    check("끝까지 재생하면 마지막 단계에서 멈춘다", await until(async () => (await evaluate(`${S}.playing + '/' + ${S}.step`)) === "false/9", 20000), await evaluate(`${S}.playing + '/' + ${S}.step`));
+
+    // 분해도에서도 재생
+    await key("e");
+    const c0 = await center('#chips [data-step="0"]');
+    await click(c0.x, c0.y);
+    await sleep(250);
+    check("분해도에서 흐름 점이 움직인다", (await evaluate(`getComputedStyle(document.querySelector('#ex .flowdot')).display`)) !== "none");
+    await key("e");
+
+    // 시나리오 만들기: 요소를 차례로 골라 단계 추가(레이어 넘나듦), 연결을 골라 추가
+    const nb = await center("#bNewSc");
+    await click(nb.x, nb.y);
+    const add = async () => {
+      const b = await center("#bAddStep");
+      await click(b.x, b.y);
+    };
+    await evaluate(`${S}.set({ layer: 'L3', sel: { type: 'node', id: 'user' } })`);
+    await sleep(50);
+    await add();
+    await evaluate(`${S}.set({ layer: 'L1', sel: { type: 'node', id: 'ws-01' } })`);
+    await sleep(50);
+    await add();
+    await evaluate(`${S}.set({ sel: { type: 'edge', id: 'e2' } })`);
+    await sleep(50);
+    await add();
+    const steps = await evaluate(`(() => { const s = ${S}; return s.doc.scenarios.find(x => x.id === s.scenario).steps.map(t => t.from + '>' + t.to).join(','); })()`);
+    check("요소·연결을 골라 단계를 기록(레이어 간 포함)", steps === "user>ws-01,sw-acc>sw-core", steps);
+    const x = await center('#chips [data-step="0"] .cx');
+    await click(x.x, x.y);
+    check("단계 삭제", (await evaluate(`(() => { const s = ${S}; return s.doc.scenarios.find(x => x.id === s.scenario).steps.length; })()`)) === 1);
+  },
 ];
 
 let app;

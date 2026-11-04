@@ -104,9 +104,9 @@ body[data-tool="connect"] #cv { cursor: crosshair; }
 .dot-glow { fill: var(--pulse); opacity: .25; }
 
 /* 분해도 */
-.pl { fill: currentColor; fill-opacity: .06; stroke: currentColor; stroke-opacity: .4; stroke-width: 1.2; cursor: pointer; }
+.pl { fill: currentColor; fill-opacity: .06; stroke: currentColor; stroke-opacity: .4; stroke-width: 1.2; pointer-events: none; } /* 위 평면이 아래 요소 클릭을 가리지 않게 */
 .eplane.on .pl { fill-opacity: .13; stroke-opacity: .95; stroke-width: 2; }
-.eplane:hover .pl { fill-opacity: .11; }
+.eplane:has(.elabel:hover) .pl { fill-opacity: .11; }
 .elabel { font-size: 16px; font-weight: 750; fill: currentColor; cursor: pointer; }
 .egrp { fill: none; stroke: currentColor; stroke-opacity: .6; stroke-width: 1; pointer-events: none; }
 .egrp.dash { stroke-dasharray: 5 4; }

@@ -7,15 +7,20 @@ import { useEditor } from "./store/editor";
 import { Badge } from "./ui/Badge";
 import { Canvas, fitToStage } from "./ui/Canvas";
 import { ExportModal } from "./ui/ExportModal";
+import { Explode } from "./ui/Explode";
 import { Header } from "./ui/Header";
 import { IconSprite } from "./ui/icons";
 import { Palette } from "./ui/Palette";
+import { Navigator } from "./ui/Navigator";
 import { Panel } from "./ui/Panel";
+import { togglePlay } from "./ui/playback";
+import { Timeline } from "./ui/Timeline";
 import "./styles.css";
 
 export default function App() {
   const [exporting, setExporting] = useState(false);
   const tool = useEditor((s) => s.tool);
+  const mode = useEditor((s) => s.mode);
   useEffect(() => {
     document.body.dataset.tool = tool;
   }, [tool]);
@@ -61,6 +66,9 @@ export default function App() {
           if (st.sel?.type === "node") st.apply((d) => C.deleteNode(d, st.sel!.id));
           else if (st.sel?.type === "edge") st.apply((d) => C.deleteEdge(d, st.sel!.id));
           break;
+        case "togglePlay":
+          togglePlay();
+          break;
         case "escape":
           if (typing) t.blur();
           else st.set({ sel: null, pending: null, impact: null });
@@ -84,9 +92,11 @@ export default function App() {
       <div className="app">
         <Palette />
         <main id="stage">
-          <Canvas />
+          {mode === "edit" ? <Canvas /> : <Explode />}
           <Badge />
-          <ZoomButtons />
+          {mode === "edit" && <ZoomButtons />}
+          <Timeline />
+          {mode === "edit" && <Navigator />}
         </main>
         <Panel />
       </div>

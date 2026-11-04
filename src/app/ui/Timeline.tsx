@@ -1,0 +1,147 @@
+import { useEffect, useRef, useState } from "react";
+import * as C from "../core/commands";
+import { nodeById } from "../core/query";
+import { resolveStep } from "../core/scenario";
+import { useEditor } from "../store/editor";
+import { playStep, resetPlayback, stepBy, togglePlay } from "./playback";
+
+/** 시나리오 타임라인 — 고르기·재생·단계 편집 */
+export function Timeline() {
+  const doc = useEditor((s) => s.doc);
+  const scenarioId = useEditor((s) => s.scenario);
+  const step = useEditor((s) => s.step);
+  const playing = useEditor((s) => s.playing);
+  const sel = useEditor((s) => s.sel);
+  const apply = useEditor((s) => s.apply);
+  const set = useEditor((s) => s.set);
+  const [chainStart, setChainStart] = useState<string | null>(null);
+  const chipsRef = useRef<HTMLDivElement>(null);
+  const sc = doc.scenarios.find((s) => s.id === scenarioId) ?? null;
+  const cur = sc?.steps[step];
+
+  useEffect(() => {
+    chipsRef.current?.querySelector(".chip.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [step]);
+
+  const newScenario = () => {
+    let id = "";
+    apply((d) => {
+      const r = C.addScenario(d);
+      id = r.id;
+      return r.doc;
+    });
+    set({ scenario: id, step: -1, playing: false, pulse: null });
+  };
+
+  /** 선택한 연결 → 그 연결을 단계로. 선택한 노드 → 마지막 도착지(또는 시작점)에서 그 노드까지. */
+  const addFromSelection = () => {
+    if (!sc || !sel) return;
+    if (sel.type === "edge") {
+      const e = doc.edges.find((x) => x.id === sel.id);
+      if (e) apply((d) => C.addStep(d, sc.id, { from: e.from, to: e.to, label: "" }));
+      return;
+    }
+    if (sel.type !== "node") return;
+    const from = sc.steps.at(-1)?.to ?? chainStart;
+    if (!from) {
+      setChainStart(sel.id);
+      return;
+    }
+    if (from === sel.id) return;
+    apply((d) => C.addStep(d, sc.id, { from, to: sel.id, label: "" }));
+    setChainStart(null);
+  };
+
+  const name = (id: string) => nodeById(doc, id)?.name ?? "(삭제됨)";
+  const startName = chainStart && name(chainStart);
+  const addHint = !sel
+    ? "요소나 연결을 선택하면 단계로 추가할 수 있어요"
+    : sel.type === "edge"
+      ? "선택한 연결을 단계로"
+      : sc?.steps.length || chainStart
+        ? `${startName ?? name(sc!.steps.at(-1)!.to)} → ${name(sel.id)}`
+        : `시작점으로 ${name(sel.id)}`;
+
+  return (
+    <div id="tl">
+      <div className="tlh">
+        <select
+          id="scSel"
+          value={scenarioId ?? ""}
+          onChange={(e) => {
+            set({ scenario: e.target.value || null });
+            resetPlayback();
+          }}
+        >
+          {!doc.scenarios.length && <option value="">시나리오 없음</option>}
+          {doc.scenarios.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+        <button id="bNewSc" title="새 시나리오" onClick={newScenario}>
+          ＋
+        </button>
+        <button id="bPrev" title="이전 단계" disabled={!sc?.steps.length} onClick={() => stepBy(-1)}>
+          ⏮
+        </button>
+        <button id="bPlay" className="play" disabled={!sc?.steps.length} onClick={togglePlay} title="재생/정지 (Space)">
+          {playing ? "⏸ 정지" : "▶ 재생"}
+        </button>
+        <button id="bNext" title="다음 단계" disabled={!sc?.steps.length} onClick={() => stepBy(1)}>
+          ⏭
+        </button>
+        {cur && !playing ? (
+          <input
+            id="stepLabel"
+            value={cur.label}
+            placeholder={`${name(cur.from)} → ${name(cur.to)} 설명`}
+            onChange={(e) => apply((d) => C.updateStep(d, sc!.id, step, { label: e.target.value }), `step-label:${sc!.id}:${step}`)}
+            style={{ flex: 1 }}
+          />
+        ) : (
+          <span id="tlCap">{cur ? `${step + 1}/${sc!.steps.length} · ${cur.label || `${name(cur.from)} → ${name(cur.to)}`}` : sc ? `${sc.steps.length}단계 · 재생하면 흐름을 따라 레이어를 오갑니다` : "시나리오를 만들어 흐름을 기록하세요"}</span>
+        )}
+      </div>
+      {sc && (
+        <>
+          <div id="chips" ref={chipsRef}>
+            {sc.steps.map((st, i) => {
+              const bad = resolveStep(doc, st).kind === "invalid";
+              return (
+                <span
+                  key={i}
+                  className={`chip ${i === step ? "on" : i < step ? "done" : ""} ${bad ? "bad" : ""}`}
+                  data-step={i}
+                  title={st.label}
+                  onClick={() => {
+                    set({ playing: false });
+                    playStep(i);
+                  }}
+                >
+                  {i + 1}. {name(st.to)}
+                  <button
+                    className="cx"
+                    title="단계 삭제"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      apply((d) => C.removeStep(d, sc.id, i));
+                      resetPlayback();
+                    }}
+                  >
+                    ✕
+                  </button>
+                </span>
+              );
+            })}
+            <button className="chip" id="bAddStep" title={addHint} disabled={!sel} onClick={addFromSelection}>
+              ＋ 단계 {sel ? `(${addHint})` : ""}
+            </button>
+          </div>
+          {!sc.steps.length && <div className="tlempty">{chainStart ? `시작: ${startName} — 다음 요소를 선택하고 ＋ 단계` : "요소를 차례로 선택하며 ＋ 단계를 누르면 흐름이 기록됩니다(레이어를 넘나들어도 됩니다)."}</div>}
+        </>
+      )}
+    </div>
+  );
+}
