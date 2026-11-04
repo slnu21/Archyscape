@@ -1,13 +1,18 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useState } from "react";
 import * as C from "./core/commands";
 import { keyAction } from "./core/keymap";
 import { layerIndex } from "./core/query";
+import { windowTitle } from "./core/filename";
 import { zoomAt } from "./core/viewport";
-import { useEditor } from "./store/editor";
+import { confirmDiscard, inTauri } from "./platform/docio";
+import { isDirty, useEditor } from "./store/editor";
 import { Badge } from "./ui/Badge";
 import { Canvas, fitToStage } from "./ui/Canvas";
 import { ExportModal } from "./ui/ExportModal";
 import { Explode } from "./ui/Explode";
+import { exportFile, newDocument, openFile, openInitial, saveFile } from "./ui/fileActions";
+import { FileMenu } from "./ui/FileMenu";
 import { Header } from "./ui/Header";
 import { IconSprite } from "./ui/icons";
 import { Palette } from "./ui/Palette";
@@ -15,6 +20,7 @@ import { Navigator } from "./ui/Navigator";
 import { Panel } from "./ui/Panel";
 import { togglePlay } from "./ui/playback";
 import { Timeline } from "./ui/Timeline";
+import { Toast } from "./ui/Toast";
 import "./styles.css";
 
 export default function App() {
@@ -38,6 +44,18 @@ export default function App() {
       }
       ev.preventDefault();
       switch (action) {
+        case "save":
+          saveFile(false);
+          break;
+        case "saveAs":
+          saveFile(true);
+          break;
+        case "open":
+          openFile();
+          break;
+        case "new":
+          newDocument(false);
+          break;
         case "undo":
           st.undo();
           break;
@@ -79,6 +97,28 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [exporting]);
 
+  // 창 제목 = 파일 이름 + 변경 표시
+  const title = useEditor((s) => windowTitle(s.filePath, s.doc.title, isDirty(s)));
+  useEffect(() => {
+    document.title = title;
+    if (inTauri()) getCurrentWindow().setTitle(title).catch(() => {});
+  }, [title]);
+
+  // 시작: 파일 연결로 받은 문서 · 닫기 전에 저장 안 한 변경 확인
+  useEffect(() => {
+    openInitial();
+    if (!inTauri()) return;
+    const win = getCurrentWindow();
+    const off = win.onCloseRequested(async (ev) => {
+      if (!isDirty(useEditor.getState())) return;
+      ev.preventDefault();
+      if (await confirmDiscard()) await win.destroy();
+    });
+    return () => {
+      off.then((f) => f());
+    };
+  }, []);
+
   useEffect(() => {
     const onResize = () => fitToStage(document.getElementById("cv"));
     window.addEventListener("resize", onResize);
@@ -88,7 +128,7 @@ export default function App() {
   return (
     <>
       <IconSprite />
-      <Header onExport={() => setExporting(true)} />
+      <Header onExport={() => setExporting(true)} fileMenu={<FileMenu />} />
       <div className="app">
         <Palette />
         <main id="stage">
@@ -100,7 +140,8 @@ export default function App() {
         </main>
         <Panel />
       </div>
-      {exporting && <ExportModal onClose={() => setExporting(false)} />}
+      {exporting && <ExportModal onClose={() => setExporting(false)} onSaveFile={(tab, text) => exportFile(tab, text)} />}
+      <Toast />
     </>
   );
 }

@@ -46,7 +46,8 @@ export interface EditorState {
   undo: () => void;
   redo: () => void;
   load: (d: ArchyDoc, filePath: string | null) => void;
-  markSaved: (filePath: string) => void;
+  /** doc = 실제로 저장한 문서(저장 중에 더 고쳤을 수 있다) */
+  markSaved: (filePath: string, doc: ArchyDoc) => void;
 
   set: (patch: Partial<EditorState>) => void;
   setLayer: (id: string) => void;
@@ -138,7 +139,7 @@ export const useEditor = create<EditorState>((set, get) => ({
       playing: false,
       pulse: null,
     }),
-  markSaved: (filePath) => set((s) => ({ saved: s.history.present, filePath })),
+  markSaved: (filePath, doc) => set({ saved: doc, filePath }),
 
   set: (patch) => set(patch),
   setLayer: (id) => set({ layer: id, pending: null }),
