@@ -22,7 +22,20 @@
 
 ## 시작하기
 
-개발 중(v0.1 이전). 빌드는 아래 "개발"을 참고하세요.
+- Windows 10/11 (WebView2). 설치 파일 `Archyscape_0.1.0_x64-setup.exe`(사용자 단위 설치, `.archyscape` 파일 연결) 또는 단일 실행 파일.
+- 처음 켜면 예제 문서 "본사 IT 인프라"가 열립니다. **파일 ▾ → 새 문서**로 빈 4레이어 문서를 시작하세요.
+- 문서는 로컬 `.archyscape`(JSON) 파일입니다. 네트워크를 쓰지 않습니다.
+
+| 하고 싶은 것 | 방법 |
+|---|---|
+| 장비 놓기 | 왼쪽 팔레트에서 캔버스로 끌어다 놓기(랙·구역 안에 놓으면 소속) |
+| 잇기 | `C`(연결 도구) → 출발 요소 → 도착 요소 |
+| 레이어 이동 | 오른쪽 아래 레이어 판 클릭, `PgUp`/`PgDn` |
+| 위·아래 레이어 관계 | 요소 선택 → 오른쪽 패널 "레이어 간 관계"에서 아래 요소와 종류 고르고 추가 |
+| 전체 보기 | `E`(분해도) |
+| 영향 분석 | 요소 선택 → 영향 분석 |
+| 흐름 기록·재생 | 아래 타임라인 ＋(새 시나리오) → 요소를 차례로 골라 ＋ 단계 → `Space` |
+| AI에게 넘기기 | 내보내기 → AI 컨텍스트(Markdown) 복사 또는 파일로 저장 |
 
 ## 개발
 
@@ -63,7 +76,11 @@ Infrastructure diagrams are usually a single picture, so it's hard to trace whic
 
 ## Getting started
 
-Pre-release. See Development.
+- Windows 10/11 (WebView2). Use the installer `Archyscape_0.1.0_x64-setup.exe` (per-user, registers `.archyscape`) or the single executable.
+- The sample "본사 IT 인프라" (HQ IT infrastructure) opens on first launch. Start a blank 4-layer document with **파일 ▾ → 새 문서** (File → New).
+- Documents are local `.archyscape` (JSON) files. No network access.
+
+Keys: `C` connect · `V` select · `PgUp`/`PgDn` layer · `E` exploded view · `Space` play scenario · `Ctrl+Z`/`Ctrl+Y` undo/redo · `Ctrl+S` save.
 
 ## Development
 

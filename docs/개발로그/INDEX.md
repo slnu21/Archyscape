@@ -11,6 +11,7 @@
 -->
 
 ## 2026-11-04
+- [(06) release-build — NSIS 설치 파일(사용자 단위·ko/en)·.archyscape 파일 연결·THIRD-PARTY-NOTICES·README 시작하기. 1.22 MiB, e2e 37 PASS, 수동 확인 5항목](2026-11-04-06-release-build.md)
 - [(05) file-io — Rust 원자적 쓰기·BOM 처리, 파일 메뉴(새로·예제·열기·저장·다른 이름), 닫기 전 확인, 창 제목 변경 점, 내보내기 파일. cargo test 4 · vitest 71 · e2e 37 PASS](2026-11-04-05-file-io.md)
 - [(04) layer-nav — 지도형 네비게이터·아이소 분해도·흐름 재생(편집/분해도)·타임라인 단계 기록. e2e 28 PASS](2026-11-04-04-layer-nav.md)
 - [(03) editor-canvas — 자체 SVG 편집기(팬/줌·드래그+자동 소속·드롭·연결·크기 조절)·패널·zustand 스토어·undo/redo(입력 묶음)·키맵. vitest 65 · e2e 14 PASS](2026-11-04-03-editor-canvas.md)
