@@ -1,0 +1,67 @@
+// 키 입력 → 명령 이름. 입력란에 있을 때는 아무것도 하지 않는다(글자 입력 우선).
+
+export type KeyAction =
+  | "undo"
+  | "redo"
+  | "save"
+  | "saveAs"
+  | "open"
+  | "new"
+  | "toolSelect"
+  | "toolConnect"
+  | "toggleMode"
+  | "layerUp"
+  | "layerDown"
+  | "togglePlay"
+  | "delete"
+  | "escape"
+  | "fit";
+
+export interface KeyInput {
+  key: string;
+  ctrl: boolean;
+  shift: boolean;
+  alt: boolean;
+  /** 포커스가 input/select/textarea 에 있는가 */
+  typing: boolean;
+}
+
+export function keyAction(k: KeyInput): KeyAction | null {
+  const key = k.key.length === 1 ? k.key.toLowerCase() : k.key;
+  if (k.ctrl) {
+    // 저장·열기는 입력 중에도 동작
+    if (key === "s") return k.shift ? "saveAs" : "save";
+    if (key === "o") return "open";
+    if (key === "n") return "new";
+    if (k.typing) return null;
+    if (key === "z") return k.shift ? "redo" : "undo";
+    if (key === "y") return "redo";
+    return null;
+  }
+  if (k.typing) return key === "Escape" ? "escape" : null;
+  if (k.alt) return null;
+  switch (key) {
+    case "v":
+      return "toolSelect";
+    case "c":
+      return "toolConnect";
+    case "e":
+      return "toggleMode";
+    case "f":
+      return "fit";
+    case "PageUp":
+    case "]":
+      return "layerUp";
+    case "PageDown":
+    case "[":
+      return "layerDown";
+    case " ":
+      return "togglePlay";
+    case "Delete":
+    case "Backspace":
+      return "delete";
+    case "Escape":
+      return "escape";
+  }
+  return null;
+}

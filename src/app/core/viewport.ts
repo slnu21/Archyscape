@@ -1,0 +1,33 @@
+// 무한 캔버스 뷰포트 계산 — 화면 좌표 ↔ 월드 좌표. view = translate(x,y) scale(k).
+
+export interface View {
+  x: number;
+  y: number;
+  k: number;
+}
+
+export const MIN_ZOOM = 0.2;
+export const MAX_ZOOM = 3;
+
+export const toWorld = (v: View, sx: number, sy: number) => ({ x: (sx - v.x) / v.k, y: (sy - v.y) / v.k });
+
+/** 화면 점(mx,my)을 고정한 채 배율을 k2 로 */
+export function zoomAt(v: View, mx: number, my: number, k2: number): View {
+  const k = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, k2));
+  return { k, x: mx - ((mx - v.x) * k) / v.k, y: my - ((my - v.y) * k) / v.k };
+}
+
+/**
+ * 월드 사각형이 화면(w×h)에 들어오도록. pad = {left,top,right,bottom} 화면 여백
+ * (오버레이 — 네비게이터·타임라인 — 를 피한다).
+ */
+export function fit(
+  rect: { x: number; y: number; w: number; h: number },
+  screen: { w: number; h: number },
+  pad = { left: 16, top: 60, right: 16, bottom: 16 },
+): View {
+  const aw = Math.max(1, screen.w - pad.left - pad.right);
+  const ah = Math.max(1, screen.h - pad.top - pad.bottom);
+  const k = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.min(aw / rect.w, ah / rect.h)));
+  return { k, x: pad.left + (aw - rect.w * k) / 2 - rect.x * k, y: pad.top + (ah - rect.h * k) / 2 - rect.y * k };
+}

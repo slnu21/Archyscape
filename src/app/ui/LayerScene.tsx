@@ -1,0 +1,83 @@
+import { NODE_H, NODE_W, typeInfo } from "../core/catalog";
+import { box, groupsBySize, isGroup, pathD, route } from "../core/geometry";
+import { edgesOfLayer, nodeById, nodesOfLayer } from "../core/query";
+import { stepTouches } from "../core/scenario";
+import { clipText as clip } from "../core/text";
+import type { ArchyDoc, ArchyNode, Step } from "../core/types";
+import type { Selection } from "../store/editor";
+import { layerColor } from "./theme";
+
+export interface SceneFlags {
+  sel: Selection;
+  pending: string | null;
+  impact: Set<string> | null;
+  flow: Step | null;
+  pulse: string | null;
+}
+
+const NONE: SceneFlags = { sel: null, pending: null, impact: null, flow: null, pulse: null };
+
+/** 편집 캔버스의 한 레이어. ghost 면 상태 표시 없이 흐리게(아래 레이어 비춰 보기). */
+export function LayerScene({ doc, layer, ghost, flags = NONE }: { doc: ArchyDoc; layer: string; ghost?: boolean; flags?: SceneFlags }) {
+  const nodes = nodesOfLayer(doc, layer);
+  const color = layerColor(doc, layer);
+  const f = ghost ? NONE : flags;
+  const cls = (n: ArchyNode) =>
+    [
+      f.sel?.type === "node" && f.sel.id === n.id ? "sel" : "",
+      f.pending === n.id ? "pend" : "",
+      f.impact?.has(n.id) ? "imp" : "",
+      f.pulse === n.id ? "pulse" : "",
+    ].join(" ");
+
+  return (
+    <g style={{ color }}>
+      {groupsBySize(nodes).map((n) => {
+        const t = typeInfo(n.type), b = box(n);
+        const selected = f.sel?.type === "node" && f.sel.id === n.id;
+        return (
+          <g key={n.id} className={`grp ${cls(n)}`} data-id={ghost ? undefined : n.id}>
+            <rect className={`gbox ${t.dashed ? "dash" : ""}`} x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} rx={14} />
+            <use href={`#i-${t.icon}`} x={b.x0 + 12} y={b.y0 + 10} width={17} height={17} />
+            <text className="glabel" x={b.x0 + 35} y={b.y0 + 23}>
+              {n.name}
+            </text>
+            {selected && <rect className="resize" data-resize={n.id} x={b.x1 - 9} y={b.y1 - 9} width={14} height={14} rx={3} />}
+          </g>
+        );
+      })}
+      {edgesOfLayer(doc, layer).map((e) => {
+        const a = nodeById(doc, e.from), b = nodeById(doc, e.to);
+        if (!a || !b) return null;
+        const d = pathD(route(a, b));
+        const hot = stepTouches(f.flow, e.from, e.to);
+        const selected = f.sel?.type === "edge" && f.sel.id === e.id;
+        const mk = e.kind === "data" ? `url(#${hot ? "arrHot" : "arr"})` : undefined;
+        return (
+          <g key={e.id} data-edge={ghost ? undefined : e.id}>
+            <path className={`edge k-${e.kind} ${hot ? "flowing" : ""} ${selected ? "sel" : ""}`} d={d} markerEnd={mk} />
+            {!ghost && <path className="edge-hit" d={d} />}
+          </g>
+        );
+      })}
+      {nodes
+        .filter((n) => !isGroup(n))
+        .map((n) => {
+          const t = typeInfo(n.type);
+          return (
+            <g key={n.id} className={`node ${cls(n)}`} data-id={ghost ? undefined : n.id} transform={`translate(${n.x - NODE_W / 2},${n.y - NODE_H / 2})`}>
+              <rect className="card" width={NODE_W} height={NODE_H} rx={10} />
+              <rect className="ibg" x={10} y={12} width={28} height={28} rx={8} />
+              <use href={`#i-${t.icon}`} x={14} y={16} width={20} height={20} />
+              <text className="nm" x={46} y={24}>
+                {clip(n.name, 13)}
+              </text>
+              <text className="sb" x={46} y={40}>
+                {clip(n.sub || t.label, 15)}
+              </text>
+            </g>
+          );
+        })}
+    </g>
+  );
+}

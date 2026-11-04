@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { toJson, toMarkdown } from "./exporter";
-import { createHistory, push, redo, undo, LIMIT } from "./history";
+import { createHistory, push, redo, replace, undo, LIMIT } from "./history";
 import { newId } from "./query";
 import { blankDoc, sampleDoc } from "./sample";
-import { flatPath, isoPath, resolveStep, stepTouches } from "./scenario";
+import { flatPath, isoPath, nextStep, resolveStep, stepLayer, stepTouches } from "./scenario";
 
 describe("history", () => {
   it("push·undo·redo", () => {
@@ -25,6 +25,14 @@ describe("history", () => {
     expect(h.future).toEqual([]);
     expect(redo(h)).toBe(h);
     expect(push(h, h.present)).toBe(h);
+  });
+  it("replace 는 되돌릴 지점을 늘리지 않는다", () => {
+    let h = push(createHistory("a"), "b");
+    h = replace(h, "bc");
+    h = replace(h, "bcd");
+    expect(h.past).toEqual(["a"]);
+    expect(undo(h).present).toBe("a");
+    expect(replace(h, h.present)).toBe(h);
   });
   it("한도를 넘으면 가장 오래된 것을 버린다", () => {
     let h = createHistory(0);
@@ -51,6 +59,14 @@ describe("scenario", () => {
     expect(isoPath(doc, { from: "user", to: "ws-01", label: "" }, iso)).toHaveLength(2);
     expect(isoPath(doc, { from: "sw-acc", to: "sw-core", label: "" }, iso)).toHaveLength(4);
     expect(isoPath(doc, { from: "ghost", to: "ws-01", label: "" }, iso)).toBeNull();
+  });
+  it("stepLayer·nextStep", () => {
+    expect(stepLayer(doc, { from: "ws-01", to: "sw-acc", label: "" })).toBe("L1");
+    expect(stepLayer(doc, { from: "host-01", to: "vm-web", label: "" })).toBe("L2");
+    expect(stepLayer(doc, { from: "ghost", to: "vm-web", label: "" })).toBeNull();
+    expect(nextStep(3, 0)).toBe(1);
+    expect(nextStep(3, 2)).toBeNull();
+    expect(nextStep(0, -1)).toBeNull();
   });
   it("stepTouches 는 방향 무관", () => {
     const st = { from: "a", to: "b", label: "" };

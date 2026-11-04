@@ -26,11 +26,12 @@ Atlas 프로젝트 #40 · GitHub `slnu21/Archyscape`(private).
 
 ## 진행 중
 
-- [ ] **doc-model** — 2026-11-04 시작 · slug: `doc-model`
-  - 다음: `app/core/*.test.ts` 작성(geometry·impact·serialize·commands·history·scenario·exporter) → `npm test` 통과 → 데브로그·머지
+- [ ] **layer-nav** — 2026-11-04 시작 · slug: `layer-nav`
+  - 다음: ui/Navigator·Explode(작성됨) App 에 연결 → e2e(네비게이터 클릭·분해도 평면 클릭·영향 배지)
 
 ## 백로그
 
+- 다중 선택·복사/붙여넣기·정렬 도구
 - UI 문자열 영어(en) 사전 — 계정 규약상 ko/en 이중언어. 1차는 ko, 문자열을 `app/ui/strings.ts`로 모아 두고 en은 후속.
 - 인터랙티브 HTML 뷰어 내보내기(P3)
 - MCP 서버(AI 질의·편집)

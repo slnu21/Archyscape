@@ -11,4 +11,6 @@
 -->
 
 ## 2026-11-04
+- [(03) editor-canvas — 자체 SVG 편집기(팬/줌·드래그+자동 소속·드롭·연결·크기 조절)·패널·zustand 스토어·undo/redo(입력 묶음)·키맵. vitest 65 · e2e 14 PASS](2026-11-04-03-editor-canvas.md)
+- [(02) doc-model — app/core 순수 로직(스키마 타입·라우팅·투영·영향 분석·시나리오·검증/파싱·편집 명령·undo) + vitest 53건](2026-11-04-02-doc-model.md)
 - [(01) bootstrap — Tauri 2 + React 19 골격(Queuey 구조), ADR 0001 자체 SVG 렌더러 · 0002 스키마 archyscape/0.1, 아이콘, CDP e2e. 빌드 경고 0 · e2e OK](2026-11-04-01-bootstrap.md)

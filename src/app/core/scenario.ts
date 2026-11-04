@@ -41,6 +41,16 @@ export function centerIso(doc: ArchyDoc, id: string, iso: Iso): Pt {
   return project(b.cx, b.cy, layerIndex(doc, n.layer), iso);
 }
 
+/** 재생할 때 보여 줄 레이어 — 같은 레이어 이동이면 그 레이어, 레이어 간 이동이면 도착 레이어 */
+export function stepLayer(doc: ArchyDoc, step: Step): string | null {
+  const r = resolveStep(doc, step);
+  if (r.kind === "invalid") return null;
+  return r.kind === "same" ? r.layer : r.toLayer;
+}
+
+/** 다음 재생 단계 — 끝이면 null */
+export const nextStep = (count: number, current: number) => (current + 1 < count ? current + 1 : null);
+
 /** 단계가 지금 어떤 edge/link 를 따라가는지(강조용) — 방향 무관 */
 export const stepTouches = (step: Step | null | undefined, a: string, b: string) =>
   !!step && ((step.from === a && step.to === b) || (step.from === b && step.to === a));

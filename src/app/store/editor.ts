@@ -1,0 +1,148 @@
+// 편집기 상태 — 문서(히스토리) + 화면 상태. 문서 변경은 반드시 apply(명령) 로만 → undo 가능.
+
+import { create } from "zustand";
+import { createHistory, push, redo, replace, undo, type History } from "../core/history";
+import { layerById, nodeById } from "../core/query";
+import { sampleDoc } from "../core/sample";
+import type { ArchyDoc } from "../core/types";
+import type { View } from "../core/viewport";
+
+export type Mode = "edit" | "explode";
+export type Tool = "select" | "connect";
+export type Selection = { type: "node" | "edge" | "link"; id: string } | null;
+export type { View };
+
+export interface EditorState {
+  history: History<ArchyDoc>;
+  /** 화면에 그리는 문서 — 보통 history.present, 드래그 중엔 미리보기 */
+  doc: ArchyDoc;
+  /** 마지막으로 저장·연 문서(변경 표시용) */
+  saved: ArchyDoc;
+  filePath: string | null;
+
+  layer: string;
+  mode: Mode;
+  tool: Tool;
+  sel: Selection;
+  /** 연결 도구에서 고른 출발 노드 */
+  pending: string | null;
+  ghost: boolean;
+  impact: string | null;
+  view: View;
+
+  scenario: string | null;
+  step: number;
+  playing: boolean;
+  /** 재생 중 방금 도착한 노드 */
+  pulse: string | null;
+  /** 같은 단계를 다시 재생할 때도 애니메이션을 새로 시작시키는 표 */
+  runToken: number;
+
+  /** coalesce: 같은 키의 잇단 편집(글자 입력)을 되돌릴 지점 하나로 묶는다 */
+  apply: (fn: (d: ArchyDoc) => ArchyDoc, coalesce?: string) => void;
+  preview: (d: ArchyDoc) => void;
+  commitPreview: () => void;
+  cancelPreview: () => void;
+  undo: () => void;
+  redo: () => void;
+  load: (d: ArchyDoc, filePath: string | null) => void;
+  markSaved: (filePath: string) => void;
+
+  set: (patch: Partial<EditorState>) => void;
+  setLayer: (id: string) => void;
+  select: (sel: Selection) => void;
+}
+
+/** 문서가 바뀌어도 화면 상태가 없는 대상을 가리키지 않게 다듬는다 */
+function reconcile(s: EditorState, doc: ArchyDoc): Partial<EditorState> {
+  const patch: Partial<EditorState> = { doc };
+  if (!layerById(doc, s.layer)) patch.layer = doc.layers[Math.min(doc.layers.length - 1, 0)].id;
+  if (s.sel) {
+    const alive =
+      s.sel.type === "node" ? !!nodeById(doc, s.sel.id) : s.sel.type === "edge" ? doc.edges.some((e) => e.id === s.sel!.id) : doc.links.some((l) => l.id === s.sel!.id);
+    if (!alive) patch.sel = null;
+  }
+  if (s.pending && !nodeById(doc, s.pending)) patch.pending = null;
+  if (s.impact && !nodeById(doc, s.impact)) patch.impact = null;
+  if (s.scenario && !doc.scenarios.some((x) => x.id === s.scenario)) {
+    patch.scenario = doc.scenarios[0]?.id ?? null;
+    patch.step = -1;
+    patch.playing = false;
+  }
+  return patch;
+}
+
+const initial = sampleDoc();
+let lastEdit: { key: string | null; at: number } = { key: null, at: 0 };
+
+export const useEditor = create<EditorState>((set, get) => ({
+  history: createHistory(initial),
+  doc: initial,
+  saved: initial,
+  filePath: null,
+
+  layer: "L1",
+  mode: "edit",
+  tool: "select",
+  sel: null,
+  pending: null,
+  ghost: true,
+  impact: null,
+  view: { x: 0, y: 0, k: 1 },
+
+  scenario: initial.scenarios[0]?.id ?? null,
+  step: -1,
+  playing: false,
+  pulse: null,
+  runToken: 0,
+
+  apply: (fn, coalesce) => {
+    const s = get();
+    const next = fn(s.history.present);
+    if (next === s.history.present) return;
+    // 같은 키의 편집이 1.5초 안에 이어지면(글자 입력) 되돌릴 지점 하나로 묶는다
+    const now = Date.now();
+    const merge = !!coalesce && lastEdit.key === coalesce && now - lastEdit.at < 1500 && s.history.past.length > 0;
+    lastEdit = { key: coalesce ?? null, at: now };
+    set({ history: merge ? replace(s.history, next) : push(s.history, next), ...reconcile(s, next) });
+  },
+  preview: (d) => set({ doc: d }),
+  commitPreview: () => {
+    const s = get();
+    if (s.doc === s.history.present) return;
+    set({ history: push(s.history, s.doc) });
+  },
+  cancelPreview: () => set((s) => ({ doc: s.history.present })),
+  undo: () => {
+    const s = get();
+    const h = undo(s.history);
+    if (h !== s.history) set({ history: h, ...reconcile(s, h.present) });
+  },
+  redo: () => {
+    const s = get();
+    const h = redo(s.history);
+    if (h !== s.history) set({ history: h, ...reconcile(s, h.present) });
+  },
+  load: (d, filePath) =>
+    set({
+      history: createHistory(d),
+      doc: d,
+      saved: d,
+      filePath,
+      layer: d.layers[Math.min(1, d.layers.length - 1)].id,
+      sel: null,
+      pending: null,
+      impact: null,
+      scenario: d.scenarios[0]?.id ?? null,
+      step: -1,
+      playing: false,
+      pulse: null,
+    }),
+  markSaved: (filePath) => set((s) => ({ saved: s.history.present, filePath })),
+
+  set: (patch) => set(patch),
+  setLayer: (id) => set({ layer: id, pending: null }),
+  select: (sel) => set({ sel }),
+}));
+
+export const isDirty = (s: EditorState) => s.history.present !== s.saved;

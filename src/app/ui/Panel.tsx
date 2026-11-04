@@ -1,0 +1,297 @@
+import { useMemo, useState } from "react";
+import * as C from "../core/commands";
+import { EDGE_KINDS, LAYER_KINDS, LINK_KINDS, typeInfo } from "../core/catalog";
+import { isGroup } from "../core/geometry";
+import { impactOf } from "../core/impact";
+import { edgesOfLayer, layerById, layerIndex, nodeById, nodesOfLayer } from "../core/query";
+import type { ArchyDoc, EdgeKind, LayerKind, LinkKind } from "../core/types";
+import { useEditor } from "../store/editor";
+import { layerColor } from "./theme";
+
+function jump(id: string) {
+  const st = useEditor.getState();
+  const n = nodeById(st.doc, id);
+  if (n) st.set({ layer: n.layer, sel: { type: "node", id }, pending: null });
+}
+
+function NodeRef({ doc, id, rel, dir }: { doc: ArchyDoc; id: string; rel: string; dir: string }) {
+  const m = nodeById(doc, id);
+  if (!m) return null;
+  return (
+    <button className="lk" onClick={() => jump(id)}>
+      {dir} <span className="rel">{rel}</span> {m.name}
+      <em>L{layerIndex(doc, m.layer)}</em>
+    </button>
+  );
+}
+
+function LayerSection() {
+  const doc = useEditor((s) => s.doc);
+  const layerId = useEditor((s) => s.layer);
+  const apply = useEditor((s) => s.apply);
+  const L = layerById(doc, layerId);
+  if (!L) return null;
+  const li = layerIndex(doc, layerId);
+  return (
+    <section>
+      <h3>현재 레이어</h3>
+      <label className="fld">
+        <span>이름</span>
+        <input id="pLName" value={L.name} onChange={(e) => apply((d) => C.updateLayer(d, L.id, { name: e.target.value }), `layer-name:${L.id}`)} />
+      </label>
+      <label className="fld">
+        <span>종류</span>
+        <select value={L.kind} onChange={(e) => apply((d) => C.updateLayer(d, L.id, { kind: e.target.value as LayerKind }))}>
+          {Object.entries(LAYER_KINDS).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="meta">
+        L{li} · 요소 {nodesOfLayer(doc, L.id).length}개 · 연결 {edgesOfLayer(doc, L.id).length}개
+      </div>
+      <div className="row">
+        <button className="btn" title="한 칸 위로" disabled={li === doc.layers.length - 1} onClick={() => apply((d) => C.moveLayer(d, L.id, 1))}>
+          ▲ 위로
+        </button>
+        <button className="btn" title="한 칸 아래로" disabled={li === 0} onClick={() => apply((d) => C.moveLayer(d, L.id, -1))}>
+          ▼ 아래로
+        </button>
+        <button
+          className="btn danger"
+          title="레이어와 안의 요소 삭제 (Ctrl+Z 로 되돌리기)"
+          disabled={doc.layers.length <= 1}
+          onClick={() => apply((d) => C.deleteLayer(d, L.id))}
+        >
+          삭제
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function NodeSection({ id }: { id: string }) {
+  const doc = useEditor((s) => s.doc);
+  const apply = useEditor((s) => s.apply);
+  const set = useEditor((s) => s.set);
+  const n = nodeById(doc, id)!;
+  const t = typeInfo(n.type);
+  const nli = layerIndex(doc, n.layer);
+  const down = doc.links.filter((l) => l.from === n.id);
+  const up = doc.links.filter((l) => l.to === n.id);
+  const es = doc.edges.filter((e) => e.from === n.id || e.to === n.id);
+  const below = nli > 0 ? nodesOfLayer(doc, doc.layers[nli - 1].id) : [];
+  const [linkTo, setLinkTo] = useState("");
+  const [linkKind, setLinkKind] = useState<LinkKind>("runs-on");
+  const target = below.some((m) => m.id === linkTo) ? linkTo : below[0]?.id ?? "";
+
+  return (
+    <section>
+      <h3>선택 요소</h3>
+      <label className="fld">
+        <span>이름</span>
+        <input id="pName" value={n.name} onChange={(e) => apply((d) => C.updateNode(d, n.id, { name: e.target.value }), `node-name:${n.id}`)} />
+      </label>
+      {!isGroup(n) && (
+        <label className="fld">
+          <span>설명</span>
+          <input id="pSub" value={n.sub ?? ""} placeholder={t.label} onChange={(e) => apply((d) => C.updateNode(d, n.id, { sub: e.target.value || undefined }), `node-sub:${n.id}`)} />
+        </label>
+      )}
+      <dl className="kv">
+        <dt>종류</dt>
+        <dd>{t.label}</dd>
+        <dt>레이어</dt>
+        <dd>
+          L{nli} · {layerById(doc, n.layer)?.name}
+        </dd>
+        {n.parent && (
+          <>
+            <dt>포함</dt>
+            <dd>{nodeById(doc, n.parent)?.name}</dd>
+          </>
+        )}
+        <dt>ID</dt>
+        <dd>
+          <code>{n.id}</code>
+        </dd>
+      </dl>
+
+      <div className="sub">레이어 간 관계</div>
+      {down.map((l) => (
+        <div className="lkrow" key={l.id}>
+          <NodeRef doc={doc} id={l.to} rel={l.kind} dir="↓" />
+          <button className="x" title="관계 삭제" onClick={() => apply((d) => C.deleteLink(d, l.id))}>
+            ✕
+          </button>
+        </div>
+      ))}
+      {up.map((l) => (
+        <div className="lkrow" key={l.id}>
+          <NodeRef doc={doc} id={l.from} rel={l.kind} dir="↑" />
+          <button className="x" title="관계 삭제" onClick={() => apply((d) => C.deleteLink(d, l.id))}>
+            ✕
+          </button>
+        </div>
+      ))}
+      {!down.length && !up.length && <div className="meta">아직 없음</div>}
+      {below.length > 0 && (
+        <div className="addl">
+          <select id="pLinkTo" value={target} onChange={(e) => setLinkTo(e.target.value)} title="아래 레이어 요소">
+            {below.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+          <select value={linkKind} onChange={(e) => setLinkKind(e.target.value as LinkKind)} title={LINK_KINDS[linkKind]}>
+            {Object.keys(LINK_KINDS).map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+          <button id="pLinkAdd" onClick={() => target && apply((d) => C.addLink(d, n.id, target, linkKind).doc)}>
+            ↓ 추가
+          </button>
+        </div>
+      )}
+
+      <div className="sub">같은 레이어 연결 ({es.length})</div>
+      {es.map((e) => (
+        <div className="lkrow" key={e.id}>
+          <NodeRef doc={doc} id={e.from === n.id ? e.to : e.from} rel={e.kind} dir={e.from === n.id ? "→" : "←"} />
+          <button className="x" title="연결 삭제" onClick={() => apply((d) => C.deleteEdge(d, e.id))}>
+            ✕
+          </button>
+        </div>
+      ))}
+      {!es.length && <div className="meta">없음 — 연결선 도구(C)로 잇기</div>}
+
+      <div className="row">
+        <button className="btn" id="pImpact" onClick={() => set({ impact: n.id })}>
+          영향 분석
+        </button>
+        <button className="btn danger" id="pDel" onClick={() => apply((d) => C.deleteNode(d, n.id))}>
+          삭제
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function EdgeSection({ id }: { id: string }) {
+  const doc = useEditor((s) => s.doc);
+  const apply = useEditor((s) => s.apply);
+  const e = doc.edges.find((x) => x.id === id)!;
+  return (
+    <section>
+      <h3>선택 연결</h3>
+      <div className="meta" style={{ marginBottom: 8 }}>
+        {nodeById(doc, e.from)?.name} → {nodeById(doc, e.to)?.name}
+      </div>
+      <label className="fld">
+        <span>종류</span>
+        <select id="pEdgeKind" value={e.kind} onChange={(ev) => apply((d) => C.updateEdge(d, e.id, { kind: ev.target.value as EdgeKind }))}>
+          {Object.entries(EDGE_KINDS).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="fld">
+        <span>라벨</span>
+        <input value={e.label ?? ""} placeholder="예: 10G 업링크" onChange={(ev) => apply((d) => C.updateEdge(d, e.id, { label: ev.target.value || undefined }), `edge-label:${e.id}`)} />
+      </label>
+      <div className="row">
+        <button className="btn danger" onClick={() => apply((d) => C.deleteEdge(d, e.id))}>
+          연결 삭제
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function ImpactSection() {
+  const doc = useEditor((s) => s.doc);
+  const src = useEditor((s) => s.impact);
+  const set = useEditor((s) => s.set);
+  const impact = useMemo(() => (src ? impactOf(doc, src) : null), [doc, src]);
+  if (!src || !impact) return null;
+  return (
+    <section className="impact">
+      <h3>영향 분석 · {nodeById(doc, src)?.name}</h3>
+      <div className="meta">
+        이 요소가 멈추면 <b>{impact.size - 1}개</b> 요소가 함께 영향을 받습니다.
+      </div>
+      {[...doc.layers].reverse().map((L) => {
+        const ms = nodesOfLayer(doc, L.id).filter((m) => impact.has(m.id));
+        if (!ms.length) return null;
+        return (
+          <div className="ilay" key={L.id}>
+            <b style={{ color: layerColor(doc, L.id) }}>
+              L{layerIndex(doc, L.id)} · {L.name}
+            </b>
+            {ms.map((m) => (
+              <span className="tag" key={m.id} onClick={() => jump(m.id)}>
+                {m.name}
+              </span>
+            ))}
+          </div>
+        );
+      })}
+      <div className="row">
+        <button className="btn" id="pImpClear" onClick={() => set({ impact: null })}>
+          해제
+        </button>
+        <button className="btn" onClick={() => set({ mode: "explode" })}>
+          분해도로 보기
+        </button>
+      </div>
+    </section>
+  );
+}
+
+export function Panel() {
+  const sel = useEditor((s) => s.sel);
+  const doc = useEditor((s) => s.doc);
+  const node = sel?.type === "node" && nodeById(doc, sel.id);
+  const edge = sel?.type === "edge" && doc.edges.some((e) => e.id === sel.id);
+  return (
+    <aside id="panel">
+      <LayerSection />
+      {node && <NodeSection key={sel!.id} id={sel!.id} />}
+      {edge && <EdgeSection key={sel!.id} id={sel!.id} />}
+      <ImpactSection />
+      {!sel && (
+        <section>
+          <h3>단축키</h3>
+          <ul className="keys">
+            <li>
+              <kbd>V</kbd> 선택 · <kbd>C</kbd> 연결선
+            </li>
+            <li>
+              <kbd>PgUp</kbd>/<kbd>PgDn</kbd> 위·아래 레이어
+            </li>
+            <li>
+              <kbd>E</kbd> 편집 ↔ 분해도
+            </li>
+            <li>
+              <kbd>Space</kbd> 시나리오 재생/정지
+            </li>
+            <li>
+              <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd> 되돌리기·다시
+            </li>
+            <li>
+              <kbd>Del</kbd> 선택 삭제 · <kbd>Esc</kbd> 해제
+            </li>
+          </ul>
+          <p className="meta" style={{ margin: "10px 0 0" }}>
+            예: <b>UPS-1</b>을 선택하고 <b>영향 분석</b>을 눌러 보세요.
+          </p>
+        </section>
+      )}
+    </aside>
+  );
+}
