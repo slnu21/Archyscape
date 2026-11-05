@@ -126,3 +126,23 @@ describe("기타", () => {
     expect(C.setTitle(g, "새 이름").title).toBe("새 이름");
   });
 });
+
+describe("moveStep", () => {
+  const d0 = sampleDoc();
+  const sc = d0.scenarios[0];
+  const tos = (d: typeof d0) => d.scenarios[0].steps.map((s) => s.to);
+  it("앞으로·뒤로 옮기면 나머지가 밀린다", () => {
+    const before = tos(d0);
+    const back = C.moveStep(d0, sc.id, 0, 2);
+    expect(tos(back)).toEqual([before[1], before[2], before[0], ...before.slice(3)]);
+    const front = C.moveStep(d0, sc.id, 3, 1);
+    expect(tos(front)).toEqual([before[0], before[3], before[1], before[2], ...before.slice(4)]);
+    expect(tos(C.moveStep(back, sc.id, 2, 0))).toEqual(before);
+  });
+  it("같은 자리·범위 밖·없는 시나리오는 무변경", () => {
+    expect(C.moveStep(d0, sc.id, 1, 1)).toBe(d0);
+    expect(C.moveStep(d0, sc.id, -1, 0)).toBe(d0);
+    expect(C.moveStep(d0, sc.id, 0, sc.steps.length)).toBe(d0);
+    expect(C.moveStep(d0, "nope", 0, 1)).toBe(d0);
+  });
+});
