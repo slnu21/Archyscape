@@ -42,13 +42,18 @@ MCP 서버는 사용자 제안에 따라 **에이전트 매뉴얼 + CLI + 앱 �
 마지막: 설치 파일·포터블 갱신(`release\`), 인수인계(다음 세션 시작 메시지).
 ## 진행 중
 
-- 2026-11-05 agent-guide — 밤샘 2차 7번. 다음: CLI(core 재사용, vite node 번들) → docs/agent-guide.md → 앱 외부 변경 감지·다시 불러오기
+(없음 — 밤샘 2차 계획 1–7 모두 완료. 다음 작업은 아래 백로그에서 사용자와 고른다)
 
 ## 아침 확인 (사용자)
 
-- 설치 파일: `release\Archyscape_0.1.0_x64-setup.exe` (또는 `release\Archyscape-portable.exe`)
-- 수동 확인 5항목: [데브로그 06](개발로그/2026-11-04-06-release-build.md#수동-확인-항목-아침)
-
+- 설치 파일: `release\Archyscape_0.1.0_x64-setup.exe`(또는 `release\Archyscape-portable.exe`), CLI: `release\archyscape.mjs` — 2차 밤샘 기능 포함
+- 1차 수동 확인 5항목: [데브로그 06](개발로그/2026-11-04-06-release-build.md#수동-확인-항목-아침) — 결과 대기
+- 2차 수동 확인:
+  1. 내보내기 › 이미지 → PNG 복사 → 파워포인트 붙여넣기 / SVG 저장 → 삽입
+  2. 내보내기 › 뷰어 → HTML 저장 → 다른 PC·브라우저에서 열기
+  3. 내보내기 › 에이전트 → 매뉴얼을 Claude Code 에 주고 파일 고치게 → 앱이 다시 불러오기 제안
+  4. 랙 선택 → 정면도 자동 배치, 장비 U 입력
+  5. 단계 칩 끌어 순서 바꾸기(실제 마우스)
 ## 백로그
 
 - 끌 때 위 레이어 요소가 따라오기(follow) — 지금은 '앵커에 맞추기'에서만 따라옴. 끌기에도 넣을지 결정 필요

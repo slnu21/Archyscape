@@ -19,6 +19,8 @@ import { Palette } from "./ui/Palette";
 import { Navigator } from "./ui/Navigator";
 import { Panel } from "./ui/Panel";
 import { RecoveryBar } from "./ui/RecoveryBar";
+import { ExternalBar } from "./ui/ExternalBar";
+import { checkExternal, WATCH_MS } from "./ui/watch";
 import { AUTOSAVE_MS, autosaveNow, clearRecovery, initSession, useSession } from "./ui/session";
 import { togglePlay } from "./ui/playback";
 import { copySelection, cutSelection, deleteSelection, duplicate, nudge, paste, selectAll } from "./ui/selectionActions";
@@ -158,6 +160,10 @@ export default function App() {
     initSession().then(openInitial);
     const timer = window.setInterval(() => void autosaveNow(), AUTOSAVE_MS);
     if (!inTauri()) return () => window.clearInterval(timer);
+    // 에이전트가 파일을 고쳤는지 — 창에 돌아올 때와 주기적으로
+    const watch = window.setInterval(() => void checkExternal(), WATCH_MS);
+    const onFocus = () => void checkExternal();
+    window.addEventListener("focus", onFocus);
     const win = getCurrentWindow();
     const off = win.onCloseRequested(async (ev) => {
       ev.preventDefault();
@@ -168,6 +174,8 @@ export default function App() {
     });
     return () => {
       window.clearInterval(timer);
+      window.clearInterval(watch);
+      window.removeEventListener("focus", onFocus);
       off.then((f) => f());
     };
   }, []);
@@ -195,6 +203,7 @@ export default function App() {
       </div>
       {exporting && <ExportModal onClose={() => setExporting(false)} onSaveFile={(tab, text) => exportFile(tab, text)} />}
       <RecoveryBar />
+      <ExternalBar />
       <Toast />
     </>
   );

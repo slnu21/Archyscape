@@ -76,8 +76,11 @@ export async function exportText(text: string, stem: string, ext: "md" | "json")
 }
 
 /** 이미지 등 내보내기를 파일로 — name 은 제안 파일 이름. 텍스트(SVG)는 그대로, 바이너리(PNG)는 base64 로 Rust 에 넘긴다 */
-export async function exportData(data: string | Uint8Array, name: string, ext: "svg" | "png" | "html"): Promise<string | null> {
-  const type = { svg: "image/svg+xml", png: "image/png", html: "text/html" }[ext];
+export type ExportExt = "svg" | "png" | "html" | "md" | "mjs";
+const MIME: Record<ExportExt, string> = { svg: "image/svg+xml", png: "image/png", html: "text/html", md: "text/markdown", mjs: "text/javascript" };
+
+export async function exportData(data: string | Uint8Array, name: string, ext: ExportExt): Promise<string | null> {
+  const type = MIME[ext];
   if (!inTauri()) {
     downloadBlob(name, new Blob([data as BlobPart], { type }));
     return name;
@@ -101,6 +104,16 @@ export async function confirmDiscard(): Promise<boolean> {
   const msg = "저장하지 않은 변경이 있어요. 버리고 계속할까요?";
   if (inTauri()) return ask(msg, { title: "Archyscape", kind: "warning", okLabel: "버리기", cancelLabel: "취소" });
   return window.confirm(msg);
+}
+
+/** 파일을 마지막으로 고친 시각(ms) — 브라우저에선 알 수 없어 null */
+export async function fileMtime(path: string): Promise<number | null> {
+  if (!inTauri()) return null;
+  try {
+    return (await invoke<number | null>("file_mtime", { path })) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function initialFile(): Promise<string | null> {

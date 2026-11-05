@@ -68,6 +68,12 @@ pub fn write_bytes_atomic(path: &Path, contents: &[u8]) -> Result<(), String> {
     result
 }
 
+/// 파일을 마지막으로 고친 시각(ms) — 밖에서 바뀌었는지(에이전트가 고쳤는지) 보려고. 없으면 None.
+pub fn mtime_ms(path: &Path) -> Option<u64> {
+    let t = fs::metadata(path).ok()?.modified().ok()?;
+    Some(t.duration_since(std::time::UNIX_EPOCH).ok()?.as_millis() as u64)
+}
+
 /// 명령줄로 받은 문서 경로(파일 연결로 열 때). 실제 파일이 있을 때만.
 pub fn initial_file(args: &[String]) -> Option<String> {
     args.iter()
@@ -142,6 +148,19 @@ mod tests {
         let data = [0x89u8, 0x50, 0x4E, 0x47, 0x00, 0xFF];
         write_bytes_atomic(&p, &data).unwrap();
         assert_eq!(fs::read(&p).unwrap(), data);
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn mtime_changes_when_rewritten() {
+        let d = temp_dir("mtime");
+        let p = d.join("a.archyscape");
+        assert_eq!(mtime_ms(&p), None);
+        write_text_atomic(&p, "1").unwrap();
+        let a = mtime_ms(&p).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        write_text_atomic(&p, "2").unwrap();
+        assert!(mtime_ms(&p).unwrap() > a);
         fs::remove_dir_all(&d).unwrap();
     }
 

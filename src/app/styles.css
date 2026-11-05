@@ -277,3 +277,7 @@ select.inl { border: 1px solid var(--line); background: var(--panel-2); border-r
 .libcat { margin: 8px 0 5px; font-size: 10.5px; font-weight: 700; color: var(--muted); }
 .item.lib { border-style: dashed; background: none; }
 .ctlib { display: flex; align-items: center; gap: 5px; margin-top: 3px; color: var(--text); }
+#external { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 12; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); background: var(--panel); border: 1px solid var(--warn); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); padding: 8px 10px 8px 14px; font-size: 13px; }
+#external .btn { padding: 5px 12px; font-size: 12.5px; flex: none; }
+.warnText { color: var(--warn); }
+.guidepeek { margin: 12px 0 0; max-height: 180px; overflow: auto; font-size: 11.5px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px; white-space: pre-wrap; }

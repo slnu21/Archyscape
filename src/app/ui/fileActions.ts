@@ -3,10 +3,11 @@
 import { baseName } from "../core/filename";
 import { blankDoc, sampleDoc } from "../core/sample";
 import type { ArchyDoc } from "../core/types";
-import { confirmDiscard, DocError, exportData, exportText, initialFile, openDocument, readDocument, saveDocument } from "../platform/docio";
+import { confirmDiscard, DocError, exportData, type ExportExt, exportText, initialFile, openDocument, readDocument, saveDocument } from "../platform/docio";
 import { isDirty, useEditor } from "../store/editor";
 import { fitToStage } from "./Canvas";
 import { clearRecovery, forgetRecent, rememberRecent } from "./session";
+import { rememberMtime } from "./watch";
 import { showToast } from "./Toast";
 
 function fail(e: unknown) {
@@ -23,6 +24,7 @@ function loadInto(doc: ArchyDoc, path: string | null) {
   requestAnimationFrame(() => fitToStage(document.getElementById("cv")));
   void clearRecovery();
   void rememberRecent(path);
+  void rememberMtime(path);
 }
 
 export async function newDocument(sample = false) {
@@ -53,6 +55,7 @@ export async function saveFile(saveAs = false) {
     useEditor.getState().markSaved(path, doc);
     showToast(`저장했어요: ${baseName(path)}`);
     void rememberRecent(path);
+    await rememberMtime(path);
     if (!isDirty(useEditor.getState())) void clearRecovery();
     return true;
   } catch (e) {
@@ -70,8 +73,8 @@ export async function exportFile(kind: "md" | "json", text: string) {
   }
 }
 
-/** 이미지(SVG/PNG)·뷰어(HTML)를 파일로 */
-export async function exportImage(data: string | Uint8Array, name: string, ext: "svg" | "png" | "html") {
+/** 이미지(SVG/PNG)·뷰어(HTML)·에이전트 매뉴얼(MD)·CLI(MJS)를 파일로 */
+export async function exportImage(data: string | Uint8Array, name: string, ext: ExportExt) {
   try {
     const path = await exportData(data, name, ext);
     if (path) showToast(`내보냈어요: ${baseName(path)}`);
