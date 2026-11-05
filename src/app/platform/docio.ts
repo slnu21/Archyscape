@@ -75,6 +75,27 @@ export async function exportText(text: string, stem: string, ext: "md" | "json")
   return target;
 }
 
+/** 이미지 등 내보내기를 파일로 — name 은 제안 파일 이름. 텍스트(SVG)는 그대로, 바이너리(PNG)는 base64 로 Rust 에 넘긴다 */
+export async function exportData(data: string | Uint8Array, name: string, ext: "svg" | "png"): Promise<string | null> {
+  const type = ext === "svg" ? "image/svg+xml" : "image/png";
+  if (!inTauri()) {
+    downloadBlob(name, new Blob([data as BlobPart], { type }));
+    return name;
+  }
+  const picked = await save({ filters: [{ name: ext.toUpperCase(), extensions: [ext] }], defaultPath: name });
+  if (!picked) return null;
+  const target = ensureExt(picked, ext);
+  if (typeof data === "string") await invoke("write_text_file", { path: target, contents: data });
+  else await invoke("write_binary_file", { path: target, dataBase64: toBase64(data) });
+  return target;
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
 /** 저장하지 않은 변경을 버려도 되는지 */
 export async function confirmDiscard(): Promise<boolean> {
   const msg = "저장하지 않은 변경이 있어요. 버리고 계속할까요?";
@@ -88,7 +109,11 @@ export async function initialFile(): Promise<string | null> {
 }
 
 function download(name: string, text: string, type: string) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
+  downloadBlob(name, new Blob([text], { type }));
+}
+
+function downloadBlob(name: string, blob: Blob) {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = name;

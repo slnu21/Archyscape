@@ -3,7 +3,7 @@
 import { baseName } from "../core/filename";
 import { blankDoc, sampleDoc } from "../core/sample";
 import type { ArchyDoc } from "../core/types";
-import { confirmDiscard, DocError, exportText, initialFile, openDocument, readDocument, saveDocument } from "../platform/docio";
+import { confirmDiscard, DocError, exportData, exportText, initialFile, openDocument, readDocument, saveDocument } from "../platform/docio";
 import { isDirty, useEditor } from "../store/editor";
 import { fitToStage } from "./Canvas";
 import { clearRecovery, forgetRecent, rememberRecent } from "./session";
@@ -64,6 +64,16 @@ export async function saveFile(saveAs = false) {
 export async function exportFile(kind: "md" | "json", text: string) {
   try {
     const path = await exportText(text, useEditor.getState().doc.title, kind);
+    if (path) showToast(`내보냈어요: ${baseName(path)}`);
+  } catch (e) {
+    fail(e);
+  }
+}
+
+/** 이미지(SVG/PNG)를 파일로 */
+export async function exportImage(data: string | Uint8Array, name: string, ext: "svg" | "png") {
+  try {
+    const path = await exportData(data, name, ext);
     if (path) showToast(`내보냈어요: ${baseName(path)}`);
   } catch (e) {
     fail(e);

@@ -24,9 +24,25 @@ Atlas 프로젝트 #40 · GitHub `slnu21/Archyscape`(private).
 | 6 | `release-build` | 릴리스 빌드·설치 파일, e2e 스모크 일괄, 인수인계 | 클린 빌드 경고 0 |
 | 7 | `anchor-snap` | 참조 레이어 선택·Alt 들여다보기·앵커 스냅+관계 제안·"위 레이어에 만들기" | vitest + CDP |
 
+## 밤샘 2차 계획 (2026-11-05 밤 → 11-06 아침)
+
+사용자 확인: 위 순서대로 진행, **머지마다 `origin main` push 허용**(태그·릴리스·force push 금지). 새 의존성 없이 — 필요하면 추가하지 말고 여기에 기록.
+MCP 서버는 사용자 제안에 따라 **에이전트 매뉴얼 + CLI + 앱 다시 불러오기**로 바꿈(의존성 0, 나중에 MCP 는 이 CLI 를 감싸면 됨).
+
+| # | slug | 내용 | 검증 |
+|---|---|---|---|
+| 1 | `image-export` | 현재 레이어·분해도 → SVG/PNG 파일, PNG 클립보드 복사(파워포인트 붙여넣기). 항상 밝은 테마, 배경 흰색/투명 | vitest + cargo + e2e |
+| 2 | `anchor-drift` | 관계는 있는데 아래 요소와 위치가 어긋난 요소 표시·"앵커에 정렬"(하나/레이어 전체) | vitest + e2e |
+| 3 | `step-reorder` | 시나리오 단계 순서 바꾸기 | vitest + e2e |
+| 4 | `rack-units` | 랙 U 슬롯(스키마 선택 필드) | vitest + e2e |
+| 5 | `html-viewer` | 파일 하나짜리 인터랙티브 뷰어 내보내기(레이어·분해도·흐름·영향) | e2e |
+| 6 | `custom-library` | 내 개체 공용 라이브러리(앱 상태 폴더, 문서로 가져오기/내보내기) | vitest + e2e |
+| 7 | `agent-guide` | 에이전트 매뉴얼 + `archyscape` CLI(validate·summary·impact) + 외부 변경 다시 불러오기 | vitest + e2e |
+
+마지막: 설치 파일·포터블 갱신(`release\`), 인수인계(다음 세션 시작 메시지).
 ## 진행 중
 
-(없음 — 밤샘 계획 0–7 모두 완료. 다음 작업은 아래 백로그에서 사용자와 고른다)
+- 2026-11-05 anchor-drift — 밤샘 2차 2번. 다음: core 어긋남 판정(관계 to 의 중심과 거리) → 표시·패널 → 앵커에 정렬
 
 ## 아침 확인 (사용자)
 
@@ -35,16 +51,11 @@ Atlas 프로젝트 #40 · GitHub `slnu21/Archyscape`(private).
 
 ## 백로그
 
-- 내 개체 앱 전역 라이브러리(문서 간 공유·가져오기/내보내기). 지금은 문서마다 저장
 - 단일 인스턴스(이미 떠 있으면 그 창에서 열기) — tauri-plugin-single-instance, 새 의존성 확인
 - THIRD-PARTY-NOTICES 에 Rust 간접 의존 전체 목록(cargo about) — 공개 전
-- 단계 순서 바꾸기(드래그)
-- 어긋남 경고(관계는 있는데 위치가 먼 요소)·"앵커에 정렬" 일괄 명령
 - UI 문자열 영어(en) 사전 — 계정 규약상 ko/en 이중언어. 1차는 ko, 문자열을 `app/ui/strings.ts`로 모아 두고 en은 후속.
-- 인터랙티브 HTML 뷰어 내보내기(P3)
-- MCP 서버(AI 질의·편집)
+- MCP 서버(AI 질의·편집) — 2차 계획 7번 CLI 를 감싸는 얇은 층으로 후속 검토(SDK 는 새 의존성)
 - ELK 자동 정렬, 직교 라우팅 장애물 회피(libavoid) — 새 의존성, 확인 필요
-- 랙 U 슬롯 배치
 - 클라우드 리소스 팔레트(확장 구조 검토)
 
 ---

@@ -1,53 +1,33 @@
 import { useMemo } from "react";
-import { FLOOR_H, FLOOR_W, typeInfo } from "../core/catalog";
+import { typeInfo } from "../core/catalog";
+import { explodeBounds, viewBoxAttr } from "../core/bounds";
+import { nodeInfo } from "../core/custom";
 import { box, groupsBySize, isGroup, pointsAttr, project, projectBox, route } from "../core/geometry";
+import { FLOOR_H, FLOOR_W } from "../core/catalog";
 import { impactOf } from "../core/impact";
 import { edgesOfLayer, nodeById, nodesOfLayer } from "../core/query";
 import { centerIso, stepTouches } from "../core/scenario";
+import type { ArchyDoc, Step } from "../core/types";
+import type { Selection } from "../store/editor";
 import { useEditor } from "../store/editor";
-import { nodeInfo } from "../core/custom";
 import { FlowDot } from "./FlowDot";
 import { NodeIcon } from "./LayerScene";
 import { EXPLODE_ISO, layerColor } from "./theme";
 
-/** 분해도 — 모든 레이어를 아이소메트릭으로 띄우고 레이어 간 관계를 수직선으로 */
-export function Explode() {
-  const doc = useEditor((s) => s.doc);
-  const layer = useEditor((s) => s.layer);
-  const sel = useEditor((s) => s.sel);
-  const impactId = useEditor((s) => s.impact);
-  const scenario = useEditor((s) => s.scenario);
-  const step = useEditor((s) => s.step);
-  const pulse = useEditor((s) => s.pulse);
-  const set = useEditor((s) => s.set);
-  const impact = useMemo(() => (impactId ? impactOf(doc, impactId) : null), [doc, impactId]);
-  const flow = doc.scenarios.find((s) => s.id === scenario)?.steps[step] ?? null;
+export interface ExplodeFlags {
+  layer?: string;
+  sel?: Selection;
+  impact?: Set<string> | null;
+  flow?: Step | null;
+  pulse?: string | null;
+}
+
+/** 분해도 그림 — 상태 표시는 flags 로만. 편집 화면·이미지 내보내기 공용. */
+export function ExplodeScene({ doc, flags = {} }: { doc: ArchyDoc; flags?: ExplodeFlags }) {
+  const { layer, sel, impact, flow = null, pulse } = flags;
   const iso = EXPLODE_ISO;
-  const n = doc.layers.length;
-  const x0 = -FLOOR_H * 0.866 * iso.scale - 190, x1 = FLOOR_W * 0.866 * iso.scale + 20;
-  const y0 = -(n - 1) * iso.gap - 50, y1 = (FLOOR_W + FLOOR_H) * 0.5 * iso.scale + 90;
-
-  const onClick = (ev: React.MouseEvent) => {
-    const t = ev.target as Element;
-    const id = t.closest("[data-id]")?.getAttribute("data-id");
-    if (id) {
-      const node = nodeById(doc, id);
-      if (node) set({ sel: { type: "node", id }, layer: node.layer });
-      return;
-    }
-    const lid = t.closest("[data-layer]")?.getAttribute("data-layer");
-    if (lid) set({ layer: lid, sel: null, mode: "edit" });
-  };
-
-  /** 요소를 두 번 누르면 그 레이어 편집 화면으로 */
-  const onDoubleClick = (ev: React.MouseEvent) => {
-    const id = (ev.target as Element).closest("[data-id]")?.getAttribute("data-id");
-    const node = id ? nodeById(doc, id) : undefined;
-    if (node) set({ sel: { type: "node", id: node.id }, layer: node.layer, mode: "edit" });
-  };
-
   return (
-    <svg id="ex" viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} preserveAspectRatio="xMidYMid meet" onClick={onClick} onDoubleClick={onDoubleClick}>
+    <>
       {doc.layers.map((L, i) => {
         const lc = project(0, FLOOR_H, i, iso);
         const nodes = nodesOfLayer(doc, L.id);
@@ -94,6 +74,51 @@ export function Explode() {
           return <line key={l.id} className={`elink ${cls}`} x1={ax} y1={ay} x2={bx} y2={by} />;
         })}
       </g>
+    </>
+  );
+}
+
+/** 분해도 — 모든 레이어를 아이소메트릭으로 띄우고 레이어 간 관계를 수직선으로 */
+export function Explode() {
+  const doc = useEditor((s) => s.doc);
+  const layer = useEditor((s) => s.layer);
+  const sel = useEditor((s) => s.sel);
+  const impactId = useEditor((s) => s.impact);
+  const scenario = useEditor((s) => s.scenario);
+  const step = useEditor((s) => s.step);
+  const pulse = useEditor((s) => s.pulse);
+  const set = useEditor((s) => s.set);
+  const impact = useMemo(() => (impactId ? impactOf(doc, impactId) : null), [doc, impactId]);
+  const flow = doc.scenarios.find((s) => s.id === scenario)?.steps[step] ?? null;
+
+  const onClick = (ev: React.MouseEvent) => {
+    const t = ev.target as Element;
+    const id = t.closest("[data-id]")?.getAttribute("data-id");
+    if (id) {
+      const node = nodeById(doc, id);
+      if (node) set({ sel: { type: "node", id }, layer: node.layer });
+      return;
+    }
+    const lid = t.closest("[data-layer]")?.getAttribute("data-layer");
+    if (lid) set({ layer: lid, sel: null, mode: "edit" });
+  };
+
+  /** 요소를 두 번 누르면 그 레이어 편집 화면으로 */
+  const onDoubleClick = (ev: React.MouseEvent) => {
+    const id = (ev.target as Element).closest("[data-id]")?.getAttribute("data-id");
+    const node = id ? nodeById(doc, id) : undefined;
+    if (node) set({ sel: { type: "node", id: node.id }, layer: node.layer, mode: "edit" });
+  };
+
+  return (
+    <svg
+      id="ex"
+      viewBox={viewBoxAttr(explodeBounds(doc.layers.length, EXPLODE_ISO))}
+      preserveAspectRatio="xMidYMid meet"
+      onClick={onClick}
+      onDoubleClick={onDoubleClick}
+    >
+      <ExplodeScene doc={doc} flags={{ layer, sel, impact, flow, pulse }} />
       <FlowDot mode="explode" />
     </svg>
   );

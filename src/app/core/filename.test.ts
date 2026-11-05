@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baseName, ensureExt, safeFileStem, windowTitle } from "./filename";
+import { baseName, ensureExt, imageFileName, safeFileStem, windowTitle } from "./filename";
 
 describe("filename", () => {
   it("baseName 은 / 와 \\ 둘 다", () => {
@@ -22,5 +22,12 @@ describe("filename", () => {
     expect(windowTitle(null, "본사 IT 인프라", false)).toBe("본사 IT 인프라 — Archyscape");
     expect(windowTitle("D:\\x\\a.archyscape", "무시", true)).toBe("● a.archyscape — Archyscape");
     expect(windowTitle(null, "", false)).toBe("새 아키텍처 — Archyscape");
+  });
+});
+
+describe("imageFileName", () => {
+  it("제목과 무엇을 잇고 금지 문자를 지운다", () => {
+    expect(imageFileName("본사 IT 인프라", "L1 인프라 장비", "png")).toBe("본사 IT 인프라 - L1 인프라 장비.png");
+    expect(imageFileName("a/b:c", "분해도", "svg")).toBe("a b c - 분해도.svg");
   });
 });

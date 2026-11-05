@@ -15,6 +15,9 @@ export function safeFileStem(title: string): string {
   return s.slice(0, 80) || "architecture";
 }
 
+/** 이미지 내보내기 파일 이름: "<문서 제목> - <무엇>.<ext>" */
+export const imageFileName = (title: string, part: string, ext: string) => `${safeFileStem(`${title} - ${part}`)}.${ext}`;
+
 /** 확장자가 없으면 붙인다(대소문자 무시) */
 export function ensureExt(path: string, ext: string): string {
   return path.toLowerCase().endsWith(`.${ext.toLowerCase()}`) ? path : `${path}.${ext}`;
