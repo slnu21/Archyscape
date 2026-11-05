@@ -1,12 +1,17 @@
 import { useState } from "react";
 import { CATEGORIES, NODE_TYPES } from "../core/catalog";
+import { typeInfo } from "../core/catalog";
 import { customTypes, nodeInfo } from "../core/custom";
+import { libraryOnly } from "../core/library";
 import { useEditor } from "../store/editor";
 import { CustomTypeEditor } from "./CustomTypeEditor";
 import { Icon } from "./icons";
+import { dropFromLibrary, useSession } from "./session";
 
 /** 끌어 놓기 데이터 — 사용자 개체는 "custom:<id>" */
 export const CUSTOM_DRAG = "custom:";
+/** 라이브러리 항목은 "lib:<이름>" */
+export const LIB_DRAG = "lib:";
 
 export function Palette() {
   const tool = useEditor((s) => s.tool);
@@ -15,6 +20,8 @@ export function Palette() {
   /** 열린 편집기: undefined = 닫힘, null = 새로 만들기, 문자열 = 그 종류 고치기 */
   const [editing, setEditing] = useState<string | null | undefined>(undefined);
   const mine = customTypes(doc);
+  const library = useSession((s) => s.library);
+  const libOnly = libraryOnly(library, doc);
   return (
     <aside id="palette">
       <div className="tools">
@@ -55,7 +62,32 @@ export function Palette() {
           })}
         </div>
       ) : (
-        <div className="meta mineEmpty">CCTV·PLC 처럼 기본 목록에 없는 것은 ＋ 새 개체로 만들어 쓰세요.</div>
+        !libOnly.length && <div className="meta mineEmpty">CCTV·PLC 처럼 기본 목록에 없는 것은 ＋ 새 개체로 만들어 쓰세요.</div>
+      )}
+      {libOnly.length > 0 && (
+        <>
+          <div className="libcat" title="다른 문서에서 저장해 둔 내 개체 — 끌어다 놓으면 이 문서에도 추가됩니다">
+            라이브러리
+          </div>
+          <div className="items" id="lib">
+            {libOnly.map((d) => (
+              <div
+                key={d.label}
+                className="item mine lib"
+                draggable
+                data-lib={d.label}
+                title={`${d.label} (라이브러리) — 끌어다 놓으면 이 문서에 추가`}
+                onDragStart={(e) => e.dataTransfer.setData("text/plain", LIB_DRAG + d.label)}
+              >
+                <button className="edit" title="라이브러리에서 빼기" onClick={() => void dropFromLibrary(d.label)}>
+                  ✕
+                </button>
+                <Icon name={d.icon ?? typeInfo(d.base).icon} size={22} glyph={d.glyph} />
+                {d.label}
+              </div>
+            ))}
+          </div>
+        </>
       )}
       {CATEGORIES.map((c) => (
         <div key={c}>

@@ -42,7 +42,7 @@ MCP 서버는 사용자 제안에 따라 **에이전트 매뉴얼 + CLI + 앱 �
 마지막: 설치 파일·포터블 갱신(`release\`), 인수인계(다음 세션 시작 메시지).
 ## 진행 중
 
-- 2026-11-05 custom-library — 밤샘 2차 6번. 다음: 앱 상태 library.json → 팔레트 '라이브러리에 저장/가져오기' → 문서에 없는 종류 자동 추가
+- 2026-11-05 agent-guide — 밤샘 2차 7번. 다음: CLI(core 재사용, vite node 번들) → docs/agent-guide.md → 앱 외부 변경 감지·다시 불러오기
 
 ## 아침 확인 (사용자)
 
@@ -52,6 +52,7 @@ MCP 서버는 사용자 제안에 따라 **에이전트 매뉴얼 + CLI + 앱 �
 ## 백로그
 
 - 끌 때 위 레이어 요소가 따라오기(follow) — 지금은 '앵커에 맞추기'에서만 따라옴. 끌기에도 넣을지 결정 필요
+- 내 개체 라이브러리 파일 가져오기/내보내기(다른 PC 와 공유) — 지금은 앱 상태 폴더 library.json 복사
 - 단일 인스턴스(이미 떠 있으면 그 창에서 열기) — tauri-plugin-single-instance, 새 의존성 확인
 - THIRD-PARTY-NOTICES 에 Rust 간접 의존 전체 목록(cargo about) — 공개 전
 - UI 문자열 영어(en) 사전 — 계정 규약상 ko/en 이중언어. 1차는 ko, 문자열을 `app/ui/strings.ts`로 모아 두고 en은 후속.
