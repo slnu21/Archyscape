@@ -1,5 +1,6 @@
 import { NODE_H, NODE_W } from "../core/catalog";
 import { nodeInfo, type NodeLook } from "../core/custom";
+import { uLabel } from "../core/rack";
 import { box, groupsBySize, isGroup, pathD, route } from "../core/geometry";
 import { edgesOfLayer, nodeById, nodesOfLayer } from "../core/query";
 import { stepTouches } from "../core/scenario";
@@ -89,8 +90,13 @@ export function LayerScene({ doc, layer, ghost, flags = NONE }: { doc: ArchyDoc;
                 {clip(n.name, 13)}
               </text>
               <text className="sb" x={46} y={40}>
-                {clip(n.sub || t.label, 15)}
+                {clip(n.sub || t.label, n.u ? 10 : 15)}
               </text>
+              {n.u && (
+                <text className="ubadge" x={NODE_W - 8} y={40}>
+                  {uLabel(n.u)}
+                </text>
+              )}
             </g>
           );
         })}

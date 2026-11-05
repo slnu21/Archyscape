@@ -2,6 +2,7 @@ import { EDGE_KINDS, LAYER_KINDS, LINK_KINDS, typeInfo } from "./catalog";
 import { customTypeById } from "./custom";
 import { drifts } from "./drift";
 import { impactOf } from "./impact";
+import { rackUnits, uLabel } from "./rack";
 import { edgesOfLayer, nodeById, nodesOfLayer } from "./query";
 import type { ArchyDoc } from "./types";
 
@@ -23,7 +24,7 @@ export function toMarkdown(doc: ArchyDoc, opts: { impactOf?: string } = {}): str
     const nodes = nodesOfLayer(doc, L.id);
     if (!nodes.length) out.push("- (비어 있음)");
     for (const n of nodes) {
-      const extra = [n.sub, n.parent ? `포함: ${name(n.parent)}` : ""].filter(Boolean).join(" · ");
+      const extra = [n.sub, n.parent ? `포함: ${name(n.parent)}` : "", n.u ? uLabel(n.u) : "", n.type === "rack" ? `${rackUnits(n)}U` : ""].filter(Boolean).join(" · ");
       // 사용자 개체는 이름과 동작 기준(기본 종류)을 함께 — 에이전트가 성격을 짐작할 수 있게
       const c = customTypeById(doc, n.custom);
       const kind = c ? `${c.label} (사용자 개체 · ${typeInfo(n.type).label} 기준)` : typeInfo(n.type).label;

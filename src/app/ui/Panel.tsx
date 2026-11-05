@@ -3,6 +3,8 @@ import { aboveType, createAbove } from "../core/anchor";
 import * as C from "../core/commands";
 import { customTypes, nodeInfo, setNodeCustom } from "../core/custom";
 import { alignAllDrifts, alignToAnchor, drifts } from "../core/drift";
+import { isRack, rackOf } from "../core/rack";
+import { RackSection, UField } from "./RackPanel";
 import { EDGE_KINDS, LAYER_KINDS, LINK_KINDS, typeInfo } from "../core/catalog";
 import { isGroup } from "../core/geometry";
 import { impactOf } from "../core/impact";
@@ -155,6 +157,8 @@ function NodeSection({ id }: { id: string }) {
           <code>{n.id}</code>
         </dd>
       </dl>
+      {isRack(n) && <RackSection id={n.id} />}
+      {rackOf(doc, n.id) && <UField key={n.id} id={n.id} />}
 
       <div className="sub">레이어 간 관계</div>
       {down.map((l) => (
