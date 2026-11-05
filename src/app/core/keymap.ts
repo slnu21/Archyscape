@@ -15,7 +15,16 @@ export type KeyAction =
   | "togglePlay"
   | "delete"
   | "escape"
-  | "fit";
+  | "fit"
+  | "selectAll"
+  | "copy"
+  | "cut"
+  | "paste"
+  | "duplicate"
+  | "nudgeLeft"
+  | "nudgeRight"
+  | "nudgeUp"
+  | "nudgeDown";
 
 export interface KeyInput {
   key: string;
@@ -36,6 +45,11 @@ export function keyAction(k: KeyInput): KeyAction | null {
     if (k.typing) return null;
     if (key === "z") return k.shift ? "redo" : "undo";
     if (key === "y") return "redo";
+    if (key === "a") return "selectAll";
+    if (key === "c") return "copy";
+    if (key === "x") return "cut";
+    if (key === "v") return "paste";
+    if (key === "d") return "duplicate";
     return null;
   }
   if (k.typing) return key === "Escape" ? "escape" : null;
@@ -62,6 +76,14 @@ export function keyAction(k: KeyInput): KeyAction | null {
       return "delete";
     case "Escape":
       return "escape";
+    case "ArrowLeft":
+      return "nudgeLeft";
+    case "ArrowRight":
+      return "nudgeRight";
+    case "ArrowUp":
+      return "nudgeUp";
+    case "ArrowDown":
+      return "nudgeDown";
   }
   return null;
 }

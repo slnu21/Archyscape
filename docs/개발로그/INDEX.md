@@ -10,6 +10,9 @@
 - [(01) export-html 복귀 카드 — .md/.html 내보내기 파이프라인 추가(MarkdownExporter/HtmlExporter). 검증 build 0/0](2026-07-05-01-export-html.md)
 -->
 
+## 2026-11-05
+- [(01) multi-select — Ctrl+클릭·Shift 사각형 고르기, 묶음 이동, 복사/잘라내기/붙여넣기/복제(다른 레이어엔 같은 자리), 방향키, 정렬·분배, Ctrl+A. vitest 100 · e2e 62 PASS](2026-11-05-01-multi-select.md)
+
 ## 2026-11-04
 - [(07) anchor-snap — 아래 요소 위에 놓으면 스냅+관계(옮겨 심기·중복 방지), 참조 레이어 선택, Alt 들여다보기, 위 레이어에 만들기, Shift 자유 배치. vitest 85 · e2e 50 PASS](2026-11-04-07-anchor-snap.md)
 - [(06) release-build — NSIS 설치 파일(사용자 단위·ko/en)·.archyscape 파일 연결·THIRD-PARTY-NOTICES·README 시작하기. 1.22 MiB, e2e 37 PASS, 수동 확인 5항목](2026-11-04-06-release-build.md)

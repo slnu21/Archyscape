@@ -88,7 +88,7 @@ function io(send, evaluate) {
   };
   const key = async (key, mods = 0, code) => {
     const text = key.length === 1 ? key : undefined;
-    const vk = { Delete: 46, PageUp: 33, PageDown: 34, Escape: 27, " ": 32 }[key] ?? (key.length === 1 ? key.toUpperCase().charCodeAt(0) : 0);
+    const vk = { Delete: 46, PageUp: 33, PageDown: 34, Escape: 27, " ": 32, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 }[key] ?? (key.length === 1 ? key.toUpperCase().charCodeAt(0) : 0);
     await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key, code: code ?? key, windowsVirtualKeyCode: vk, modifiers: mods });
     if (text && !mods) await send("Input.dispatchKeyEvent", { type: "char", text, key });
     await send("Input.dispatchKeyEvent", { type: "keyUp", key, code: code ?? key, windowsVirtualKeyCode: vk, modifiers: mods });
@@ -349,6 +349,75 @@ const suites = [
     await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Alt", code: "AltLeft", windowsVirtualKeyCode: 18, modifiers: 0 });
     await sleep(40);
     check("Alt 를 떼면 원래대로", (await evaluate(`document.body.classList.contains('peek')`)) === false);
+  },
+
+  // multi-select
+  async ({ send, evaluate }) => {
+    const { mouse, click, dragTo, key, center } = io(send, evaluate);
+    const SEL = `(() => { const s = ${S}; return s.sel?.type === "node" ? [s.sel.id, ...s.multi] : []; })()`;
+    const node = (id) => evaluate(`(() => { const n = ${S}.doc.nodes.find(n => n.id === ${JSON.stringify(id)}); return n ? n.x + "," + n.y : null; })()`);
+    /** 월드 좌표 → 화면 좌표 */
+    const scr = (x, y) => evaluate(`(() => { const r = document.getElementById("cv").getBoundingClientRect(); const v = ${S}.view; return { x: r.left + v.x + ${x} * v.k, y: r.top + v.y + ${y} * v.k }; })()`);
+    await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: null, ghost: false, impact: null })`);
+    await sleep(80);
+
+    const rtr = await center('#scene [data-id="rtr"] .card'), fw = await center('#scene [data-id="fw"] .card');
+    await mouse("mousePressed", rtr.x, rtr.y, { modifiers: CTRL });
+    await mouse("mouseReleased", rtr.x, rtr.y, { modifiers: CTRL });
+    await mouse("mousePressed", fw.x, fw.y, { modifiers: CTRL });
+    await mouse("mouseReleased", fw.x, fw.y, { modifiers: CTRL });
+    await sleep(80);
+    check("Ctrl+클릭으로 여러 개 고르기", JSON.stringify(await evaluate(SEL)) === '["rtr","fw"]' && (await evaluate(`document.querySelectorAll("#scene .node.sel").length`)) === 2);
+    check("여러 개면 패널에 묶음 섹션", (await evaluate(`document.querySelector("#pMulti h3")?.textContent`)) === "2개 선택");
+
+    const k = await evaluate(`${S}.view.k`);
+    await dragTo(rtr.x, rtr.y, rtr.x + 100 * k, rtr.y);
+    check("묶음 안의 요소를 끌면 함께 움직인다", (await node("rtr")) === "600,150" && (await node("fw")) === "860,150", (await node("rtr")) + " " + (await node("fw")));
+    await key("z", CTRL);
+    check("묶음 이동은 되돌릴 지점 하나", (await node("rtr")) === "500,150" && (await node("fw")) === "760,150");
+
+    await key("Escape");
+    const a = await scr(400, 100), b = await scr(900, 200);
+    await mouse("mousePressed", a.x, a.y, { modifiers: SHIFT });
+    for (let i = 1; i <= 6; i++) await mouse("mouseMoved", a.x + ((b.x - a.x) * i) / 6, a.y + ((b.y - a.y) * i) / 6, { modifiers: SHIFT });
+    await sleep(40);
+    check("Shift+빈 곳 끌기 중 사각형이 보인다", (await evaluate(`document.querySelectorAll("#cv .marquee").length`)) === 1);
+    await mouse("mouseReleased", b.x, b.y, { modifiers: SHIFT });
+    await sleep(80);
+    check("사각형 안의 요소가 골라진다", JSON.stringify((await evaluate(SEL)).sort()) === '["fw","rtr"]' && (await evaluate(`document.querySelectorAll("#cv .marquee").length`)) === 0);
+
+    const n0 = await evaluate(`${S}.doc.nodes.length`), e0 = await evaluate(`${S}.doc.edges.length`);
+    await key("c", CTRL);
+    await key("v", CTRL);
+    const pasted = await evaluate(SEL);
+    check("Ctrl+C·V 로 비켜서 붙이고 사이 연결도 복사", (await evaluate(`${S}.doc.nodes.length`)) === n0 + 2 && (await evaluate(`${S}.doc.edges.length`)) === e0 + 1 && pasted.length === 2 && !pasted.includes("rtr"), JSON.stringify(pasted));
+    const p0 = await node(pasted[0]);
+    await key("ArrowRight");
+    await key("ArrowDown", SHIFT);
+    const [px, py] = p0.split(",").map(Number);
+    check("방향키로 조금씩(Shift 는 크게)", (await node(pasted[0])) === `${px + 10},${py + 50}`, await node(pasted[0]));
+    await key("Delete");
+    check("Delete 로 묶음 삭제", (await evaluate(`${S}.doc.nodes.length`)) === n0 && (await evaluate(`${S}.doc.edges.length`)) === e0);
+
+    await key("a", CTRL);
+    check("Ctrl+A 로 레이어 전체", (await evaluate(SEL)).length === (await evaluate(`${S}.doc.nodes.filter(n => n.layer === "L1").length`)));
+
+    await evaluate(`${S}.selectNodes(["ws-01", "rtr", "sw-core"])`);
+    await sleep(60);
+    const al = await center("#alL");
+    await click(al.x, al.y);
+    check("왼쪽 정렬", (await evaluate(`[...new Set(["ws-01","rtr","sw-core"].map(id => ${S}.doc.nodes.find(n => n.id === id).x))].join()`)) === "180");
+    await key("z", CTRL);
+
+    // 다른 레이어엔 같은 자리로 붙인다
+    await evaluate(`${S}.selectNodes(["rtr"])`);
+    await key("c", CTRL);
+    await key("PageUp");
+    await key("v", CTRL);
+    const other = await evaluate(`(() => { const s = ${S}; const n = s.doc.nodes.find(n => n.id === s.sel.id); return n.layer + " " + n.type + " " + n.x + "," + n.y; })()`);
+    check("다른 레이어에 붙이면 같은 자리", other === "L2 router 500,150", other);
+    await key("z", CTRL);
+    await evaluate(`${S}.set({ ghost: true, sel: null })`);
   },
 ];
 

@@ -21,6 +21,18 @@ describe("keyAction", () => {
     expect(keyAction(k("s", { ctrl: true }))).toBe("save");
     expect(keyAction(k("S", { ctrl: true, shift: true }))).toBe("saveAs");
     expect(keyAction(k("o", { ctrl: true }))).toBe("open");
+    expect(keyAction(k("a", { ctrl: true }))).toBe("selectAll");
+    expect(keyAction(k("c", { ctrl: true }))).toBe("copy");
+    expect(keyAction(k("x", { ctrl: true }))).toBe("cut");
+    expect(keyAction(k("V", { ctrl: true }))).toBe("paste");
+    expect(keyAction(k("d", { ctrl: true }))).toBe("duplicate");
+  });
+  it("방향키는 조금씩 옮기기, 입력 중이면 글자 우선", () => {
+    expect(keyAction(k("ArrowLeft"))).toBe("nudgeLeft");
+    expect(keyAction(k("ArrowDown", { shift: true }))).toBe("nudgeDown");
+    expect(keyAction(k("ArrowUp", { typing: true }))).toBeNull();
+    expect(keyAction(k("c", { ctrl: true, typing: true }))).toBeNull();
+    expect(keyAction(k("v", { ctrl: true, typing: true }))).toBeNull();
   });
   it("입력 중에는 글자가 우선 — 저장·Esc 만", () => {
     expect(keyAction(k("v", { typing: true }))).toBeNull();

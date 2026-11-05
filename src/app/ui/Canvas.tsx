@@ -7,7 +7,8 @@ import { impactOf } from "../core/impact";
 import { layerIndex, nodeById } from "../core/query";
 import type { ArchyDoc } from "../core/types";
 import { fit, toWorld, zoomAt } from "../core/viewport";
-import { refLayerOf, useEditor } from "../store/editor";
+import { moveMany, nodesInRect } from "../core/selection";
+import { refLayerOf, selectedNodes, useEditor } from "../store/editor";
 import { FlowDot } from "./FlowDot";
 import { LayerScene } from "./LayerScene";
 import { showToast } from "./Toast";
@@ -24,6 +25,8 @@ let fitted = false;
 
 type Drag =
   | { kind: "move"; id: string; base: ArchyDoc; sx: number; sy: number; free: boolean }
+  | { kind: "moveMany"; ids: string[]; base: ArchyDoc; sx: number; sy: number }
+  | { kind: "marquee"; x0: number; y0: number; add: boolean }
   | { kind: "resize"; id: string; base: ArchyDoc; sx: number; sy: number; w: number; h: number }
   | { kind: "pan"; cx: number; cy: number; vx: number; vy: number };
 
@@ -42,6 +45,9 @@ export function Canvas() {
   const ref = useEditor(refLayerOf);
   /** 드래그 중 아래에 걸린 앵커 후보 */
   const [anchorId, setAnchorId] = useState<string | null>(null);
+  /** Shift+빈 곳 끌기로 그리는 고르기 사각형(월드 좌표) */
+  const [marquee, setMarquee] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const multi = useEditor((s) => s.multi);
 
   const impact = useMemo(() => (impactId ? impactOf(doc, impactId) : null), [doc, impactId]);
   const flow = doc.scenarios.find((s) => s.id === scenario)?.steps[step] ?? null;
@@ -97,11 +103,25 @@ export function Canvas() {
         }
         return;
       }
-      st.select({ type: "node", id: nodeId });
-      drag.current = { kind: "move", id: nodeId, base: st.history.present, sx: p.x, sy: p.y, free: ev.shiftKey };
+      if (ev.ctrlKey || ev.metaKey) {
+        st.toggleNode(nodeId);
+        return;
+      }
+      const group = selectedNodes(st);
+      if (group.length > 1 && group.includes(nodeId)) {
+        // 고른 묶음 안의 요소를 끌면 묶음 전체가 움직인다(앵커 스냅은 하나일 때만)
+        drag.current = { kind: "moveMany", ids: group, base: st.history.present, sx: p.x, sy: p.y };
+      } else {
+        st.select({ type: "node", id: nodeId });
+        drag.current = { kind: "move", id: nodeId, base: st.history.present, sx: p.x, sy: p.y, free: ev.shiftKey };
+      }
     } else if (edgeId) {
       st.select({ type: "edge", id: edgeId });
       return;
+    } else if (ev.shiftKey || ev.ctrlKey || ev.metaKey) {
+      // Shift(또는 Ctrl)+빈 곳 끌기 = 사각형으로 고르기, Ctrl 이면 기존 묶음에 더한다
+      drag.current = { kind: "marquee", x0: p.x, y0: p.y, add: ev.ctrlKey || ev.metaKey };
+      setMarquee({ x0: p.x, y0: p.y, x1: p.x, y1: p.y });
     } else {
       if (st.sel || st.pending) st.set({ sel: null, pending: null });
       drag.current = { kind: "pan", cx: ev.clientX, cy: ev.clientY, vx: st.view.x, vy: st.view.y };
@@ -118,9 +138,17 @@ export function Canvas() {
       return;
     }
     const p = world(ev);
+    if (d.kind === "marquee") {
+      setMarquee({ x0: d.x0, y0: d.y0, x1: p.x, y1: p.y });
+      return;
+    }
     const dx = Math.round((p.x - d.sx) / 10) * 10, dy = Math.round((p.y - d.sy) / 10) * 10;
     if (d.kind === "resize") {
       st.preview(C.resizeGroup(d.base, d.id, d.w + dx, d.h + dy));
+      return;
+    }
+    if (d.kind === "moveMany") {
+      st.preview(moveMany(d.base, d.ids, dx, dy));
       return;
     }
     d.free = ev.shiftKey; // Shift = 자유 배치(앵커 스냅 끔)
@@ -131,10 +159,18 @@ export function Canvas() {
     setAnchorId(a?.id ?? null);
   };
 
-  const onPointerUp = () => {
+  const onPointerUp = (ev: React.PointerEvent<SVGSVGElement>) => {
     const d = drag.current;
     drag.current = null;
     const st = useEditor.getState();
+    if (d?.kind === "marquee") {
+      setMarquee(null);
+      const p = world(ev);
+      const hit = nodesInRect(st.doc, st.layer, { x0: d.x0, y0: d.y0, x1: p.x, y1: p.y });
+      const base = d.add ? selectedNodes(st) : [];
+      st.selectNodes([...base, ...hit.filter((id) => !base.includes(id))]);
+      return;
+    }
     if (d?.kind === "move" && anchorId && anchorRef && !d.free) {
       // 놓은 자리의 아래 요소에 맞추고 관계를 만든다 — 이동과 함께 되돌릴 지점 하나
       const r = anchorDrop(st.doc, d.id, anchorRef);
@@ -184,6 +220,15 @@ export function Canvas() {
             <LayerScene doc={doc} layer={ref} ghost />
           </g>
         )}
+        {marquee && (
+          <rect
+            className="marquee"
+            x={Math.min(marquee.x0, marquee.x1)}
+            y={Math.min(marquee.y0, marquee.y1)}
+            width={Math.abs(marquee.x1 - marquee.x0)}
+            height={Math.abs(marquee.y1 - marquee.y0)}
+          />
+        )}
         {anchorNode && (
           <rect
             className="anchor-hl"
@@ -195,7 +240,7 @@ export function Canvas() {
           />
         )}
         <g id="scene">
-          <LayerScene doc={doc} layer={layer} flags={{ sel, pending, impact, flow, pulse }} />
+          <LayerScene doc={doc} layer={layer} flags={{ sel, multi, pending, impact, flow, pulse }} />
         </g>
         <FlowDot mode="edit" />
       </g>
