@@ -25,6 +25,20 @@ export interface ArchyNode {
   h?: number;
   /** 같은 레이어 그룹의 id (포함 관계) */
   parent?: string;
+  /** 사용자 정의 개체(doc.types)의 id — 이름·아이콘만 바꾸고, 동작(그룹 여부·관계 제안)은 type 을 따른다 */
+  custom?: string;
+}
+
+/** 사용자가 이름 붙여 쓰는 개체 종류. 동작은 기본 종류(base)를 따르고 보이는 것만 바꾼다. */
+export interface CustomType {
+  id: string;
+  label: string;
+  /** 동작 기준이 되는 기본 종류(NODE_TYPES 키) */
+  base: string;
+  /** 아이콘 이름(없으면 base 의 아이콘) */
+  icon?: string;
+  /** 아이콘 대신 보여 줄 짧은 글자(1–2자) */
+  glyph?: string;
 }
 
 /** 같은 레이어 안의 연결 */
@@ -65,6 +79,8 @@ export interface ArchyDoc {
   edges: Edge[];
   links: Link[];
   scenarios: Scenario[];
+  /** 사용자 정의 개체 종류(선택 — 없으면 빈 것과 같다) */
+  types?: CustomType[];
 }
 
 export type Pt = [number, number];

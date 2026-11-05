@@ -18,6 +18,7 @@
 - 영향 분석: "UPS-1이 멈추면 어떤 서비스가 멈추나?"
 - 흐름 시나리오 재생: 패킷·데이터가 레이어를 오가며 이동
 - AI용 내보내기(Markdown 요약 · JSON 원본)
+- 내 개체: 기본 목록에 없는 장비(CCTV·PLC 등)를 이름·아이콘(또는 글자)을 붙여 만들어 쓰기. 동작은 고른 기본 종류를 따름
 - 오프라인·로컬 파일(`.archyscape`)
 
 ## 시작하기
@@ -29,6 +30,7 @@
 | 하고 싶은 것 | 방법 |
 |---|---|
 | 장비 놓기 | 왼쪽 팔레트에서 캔버스로 끌어다 놓기(랙·구역 안에 놓으면 소속) |
+| 내 개체 만들기 | 팔레트 "내 개체"의 ＋ 새 개체 → 이름(예: CCTV·PLC)·아이콘 또는 글자·동작 기준 종류를 고르고, 만든 항목을 끌어다 놓기. 이미 놓인 요소는 패널의 "종류"에서 바꾸기 |
 | 잇기 | `C`(연결 도구) → 출발 요소 → 도착 요소 |
 | 레이어 이동 | 오른쪽 아래 레이어 판 클릭, `PgUp`/`PgDn` |
 | 위·아래 레이어 관계 | 요소 선택 → 오른쪽 패널 "레이어 간 관계"에서 아래 요소와 종류 고르고 추가 |
@@ -73,6 +75,7 @@ Infrastructure diagrams are usually a single picture, so it's hard to trace whic
 - Impact analysis: "what stops if UPS-1 fails?"
 - Flow scenario playback across layers
 - AI-ready export (Markdown summary, JSON source)
+- Custom objects: name your own element types (e.g. CCTV, PLC) with an icon or 1–2 letter glyph; they behave like a chosen built-in type
 - Offline, local files (`.archyscape`)
 
 ## Getting started

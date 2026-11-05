@@ -11,6 +11,7 @@
 -->
 
 ## 2026-11-05
+- [(03) custom-object — 팔레트 '내 개체': 이름·아이콘/글자·동작 기준 종류로 만들어 끌어 놓기, 고치면 즉시 반영·삭제 시 기본 종류로, 패널에서 종류 바꾸기. 스키마는 선택 필드(types·custom)만 추가, 0.1 유지. vitest 119 · e2e 74 PASS](2026-11-05-03-custom-object.md)
 - [(02) palette-dnd — 설치본에서 팔레트 끌어 놓기가 금지 표시로 막힘: Tauri dragDropEnabled 기본 true 가 WebView2 HTML5 DnD 를 가로챔 → false. 설정 테스트 + 실제 OS 마우스 점검 스크립트(osdrag.mjs)](2026-11-05-02-palette-dnd.md)
 - [(01) multi-select — Ctrl+클릭·Shift 사각형 고르기, 묶음 이동, 복사/잘라내기/붙여넣기/복제(다른 레이어엔 같은 자리), 방향키, 정렬·분배, Ctrl+A. vitest 100 · e2e 62 PASS](2026-11-05-01-multi-select.md)
 

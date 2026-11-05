@@ -59,6 +59,12 @@ export function validate(doc: ArchyDoc): string[] {
     if (!LINK_KINDS.includes(l.kind)) errs.push(`관계 ${l.id}: 모르는 종류 ${l.kind}`);
   });
   doc.scenarios.forEach((s) => claim(s.id, "시나리오"));
+  // 사용자 정의 종류 — 노드가 가리키는 정의가 없어도 기본 종류로 보이므로(fail-soft) 오류로 보지 않는다
+  (doc.types ?? []).forEach((t) => {
+    claim(t.id, "사용자 개체");
+    if (typeof t.label !== "string" || !t.label.trim()) errs.push(`사용자 개체 ${t.id}: 이름이 비어 있습니다`);
+    if (typeof t.base !== "string") errs.push(`사용자 개체 ${t.id}: 기본 종류가 없습니다`);
+  });
   return errs;
 }
 
@@ -84,6 +90,7 @@ export function parseDoc(text: string): ParseResult {
     links: Array.isArray(r.links) ? r.links : [],
     scenarios: Array.isArray(r.scenarios) ? r.scenarios : [],
   };
+  if (Array.isArray(r.types) && r.types.length) doc.types = r.types;
   if (!doc.layers.length) return { ok: false, errors: ["레이어가 하나도 없습니다"] };
   const errors = validate(doc);
   return errors.length ? { ok: false, errors } : { ok: true, doc };

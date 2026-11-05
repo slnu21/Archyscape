@@ -7,7 +7,9 @@ import { impactOf } from "../core/impact";
 import { layerIndex, nodeById } from "../core/query";
 import type { ArchyDoc } from "../core/types";
 import { fit, toWorld, zoomAt } from "../core/viewport";
+import { addCustomNode, customTypeById } from "../core/custom";
 import { moveMany, nodesInRect } from "../core/selection";
+import { CUSTOM_DRAG } from "./Palette";
 import { refLayerOf, selectedNodes, useEditor } from "../store/editor";
 import { FlowDot } from "./FlowDot";
 import { LayerScene } from "./LayerScene";
@@ -184,13 +186,14 @@ export function Canvas() {
   const onDrop = (ev: React.DragEvent) => {
     ev.preventDefault();
     const type = ev.dataTransfer.getData("text/plain");
-    if (!NODE_TYPES[type]) return;
+    const customId = type.startsWith(CUSTOM_DRAG) ? type.slice(CUSTOM_DRAG.length) : null;
+    if (!NODE_TYPES[type] && !(customId && customTypeById(useEditor.getState().doc, customId))) return;
     const st = useEditor.getState();
     const p = world(ev);
     let id = "";
     let linkMsg = "";
     st.apply((d) => {
-      const r = C.addNode(d, type, st.layer, p);
+      const r = customId ? (addCustomNode(d, customId, st.layer, p) as { doc: ArchyDoc; id: string }) : C.addNode(d, type, st.layer, p);
       id = r.id;
       if (!anchorRef || ev.shiftKey) return r.doc;
       const a = anchorDrop(r.doc, r.id, anchorRef);
