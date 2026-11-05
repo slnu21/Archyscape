@@ -1,5 +1,6 @@
 import { EDGE_KINDS, LAYER_KINDS, LINK_KINDS, typeInfo } from "./catalog";
 import { customTypeById } from "./custom";
+import { drifts } from "./drift";
 import { impactOf } from "./impact";
 import { edgesOfLayer, nodeById, nodesOfLayer } from "./query";
 import type { ArchyDoc } from "./types";
@@ -40,6 +41,12 @@ export function toMarkdown(doc: ArchyDoc, opts: { impactOf?: string } = {}): str
     out.push(`- \`${l.from}\` **${l.kind}** \`${l.to}\` — ${name(l.from)} → ${name(l.to)} (${LINK_KINDS[l.kind] ?? l.kind})`);
   }
   out.push("");
+  const dr = drifts(doc);
+  if (dr.length) {
+    out.push("## 주의: 자리 어긋남", "> 관계는 있는데 그림에서 아래 요소 위에 놓이지 않은 요소 — 그림과 모델이 다를 수 있다.");
+    for (const d of dr) out.push(`- \`${d.id}\` ${name(d.id)} — ${d.kind} \`${d.anchor}\` ${name(d.anchor)} 위에 있지 않음`);
+    out.push("");
+  }
   for (const s of doc.scenarios) {
     out.push(`## 시나리오: ${s.name}`);
     s.steps.forEach((st, i) => out.push(`${i + 1}. ${name(st.from)} → ${name(st.to)} : ${st.label}`));

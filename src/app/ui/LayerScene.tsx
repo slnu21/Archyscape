@@ -12,6 +12,8 @@ export interface SceneFlags {
   sel: Selection;
   /** 함께 고른 노드(sel 밖) */
   multi?: string[];
+  /** 앵커에서 어긋난 요소 */
+  drift?: Set<string>;
   pending: string | null;
   impact: Set<string> | null;
   flow: Step | null;
@@ -41,6 +43,7 @@ export function LayerScene({ doc, layer, ghost, flags = NONE }: { doc: ArchyDoc;
       f.pending === n.id ? "pend" : "",
       f.impact?.has(n.id) ? "imp" : "",
       f.pulse === n.id ? "pulse" : "",
+      f.drift?.has(n.id) ? "drift" : "",
     ].join(" ");
 
   return (

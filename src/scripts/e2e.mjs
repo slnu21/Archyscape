@@ -467,6 +467,51 @@ const suites = [
     await key("Escape");
   },
 
+  // anchor-drift
+  async ({ send, evaluate }) => {
+    const { mouse, click, key, center } = io(send, evaluate);
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    const pos = (id) => evaluate(`(() => { const n = ${S}.doc.nodes.find(n => n.id === ${JSON.stringify(id)}); return n.x + "," + n.y; })()`);
+    const nDrift = () => evaluate(`document.querySelectorAll("#scene .node.drift").length`);
+    await evaluate(`${S}.set({ mode: "edit", layer: "L2", sel: null, impact: null, ghost: true, refLayer: null })`);
+    await sleep(80);
+    check("어긋난 요소(vm-db)가 점선 주황 테두리", (await nDrift()) === 1 && (await evaluate(`!!document.querySelector('#scene [data-id="vm-db"].drift')`)) === true);
+    check("레이어 패널에 어긋남 개수", String(await evaluate(`document.getElementById("pDriftLayer")?.textContent ?? ""`)).includes("1개"));
+
+    await evaluate(`${S}.select({ type: "node", id: "vm-db" })`);
+    await sleep(60);
+    check("고르면 앵커까지 안내선·패널 알림", (await evaluate(`!!document.getElementById("driftGuide")`)) === true && String(await evaluate(`document.getElementById("pDrift")?.textContent ?? ""`)).includes("ESXi host-02"));
+    const host2 = await pos("host-02");
+    await press("#pAlign");
+    check("앵커에 맞추기 → 호스트 위로, 그 위 서비스도 함께", (await pos("vm-db")) === host2 && (await pos("svc-db")) === host2, (await pos("vm-db")) + " / " + (await pos("svc-db")));
+    check("맞춘 뒤 경고·안내선이 사라진다", (await nDrift()) === 0 && (await evaluate(`!!document.getElementById("driftGuide")`)) === false && (await evaluate(`!!document.getElementById("pDrift")`)) === false);
+    await key("z", CTRL);
+    check("Ctrl+Z 한 번에 함께 되돌린다", (await nDrift()) === 1 && (await pos("svc-db")) !== host2);
+
+    // 아래(호스트)를 옮기면 위(VM)가 어긋나고, 레이어 단위로 한꺼번에 맞춘다
+    await evaluate(`${S}.set({ layer: "L1", sel: null })`);
+    await sleep(60);
+    const h = await center('#scene [data-id="host-01"] .card');
+    const k = await evaluate(`${S}.view.k`);
+    await mouse("mousePressed", h.x, h.y, { modifiers: SHIFT });
+    for (let i = 1; i <= 6; i++) await mouse("mouseMoved", h.x - (220 * k * i) / 6, h.y, { modifiers: SHIFT });
+    await mouse("mouseReleased", h.x - 220 * k, h.y, { modifiers: SHIFT });
+    await sleep(80);
+    const host1 = await pos("host-01");
+    await evaluate(`${S}.set({ layer: "L2", sel: null })`);
+    await sleep(60);
+    check("호스트를 옮기면 그 위 VM 이 어긋난다", (await nDrift()) === 2);
+    await press("#pAlignAll");
+    check("모두 앵커에 맞추기", (await nDrift()) === 0 && (await pos("vm-web")) === host1 && (await pos("vm-db")) === host2, (await pos("vm-web")) + " vs " + host1);
+    await key("z", CTRL);
+    await key("z", CTRL);
+    check("되돌리면 원래대로(어긋남 1)", (await nDrift()) === 1);
+    await evaluate(`${S}.set({ sel: null })`);
+  },
+
   // recent-autosave
   async ({ send, evaluate, docPath }) => {
     const { click, key, center, typeInto } = io(send, evaluate);
