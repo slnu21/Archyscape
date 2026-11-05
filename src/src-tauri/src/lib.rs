@@ -36,6 +36,13 @@ fn write_text_file(path: String, contents: String) -> Result<(), String> {
     fileio::write_text_atomic(&PathBuf::from(path), &contents)
 }
 
+/// 이미지(PNG) 등 바이너리 내보내기 — base64 로 받아 원자적으로 쓴다
+#[tauri::command]
+fn write_binary_file(path: String, data_base64: String) -> Result<(), String> {
+    let bytes = fileio::decode_base64(&data_base64)?;
+    fileio::write_bytes_atomic(&PathBuf::from(path), &bytes)
+}
+
 /// 파일 연결(더블클릭)로 받은 문서 경로
 #[tauri::command]
 fn initial_file() -> Option<String> {
@@ -49,6 +56,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             read_text_file,
             write_text_file,
+            write_binary_file,
             initial_file,
             app_state_read,
             app_state_write,

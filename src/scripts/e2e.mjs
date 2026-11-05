@@ -420,6 +420,53 @@ const suites = [
     await evaluate(`${S}.set({ ghost: true, sel: null })`);
   },
 
+  // image-export
+  async ({ send, evaluate, tmp }) => {
+    const { click, key, center, typeInto } = io(send, evaluate);
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    const I = "window.__archyscapeImage";
+    await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: null, impact: null })`);
+    await press("#bExport");
+    await press('[data-tab="image"]');
+    check("내보내기에 이미지 탭 — 현재 레이어 미리보기", (await evaluate(`document.querySelectorAll("#imgSrc .node").length`)) === 9 && (await evaluate(`document.getElementById("imgTarget").value`)) === "L1");
+
+    // 다크 모드에서도 밝은 테마로, 다른 프로그램이 읽을 수 있게(클래스·CSS 변수 없이, 아이콘 심볼 포함)
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });
+    await sleep(80);
+    const svg = await evaluate(`${I}.svg()`);
+    const info = await evaluate(`(() => { const d = new DOMParser().parseFromString(${I}.svg(), "image/svg+xml"); const card = d.querySelector("rect[width='150']"); return { err: !!d.querySelector("parsererror"), card: card?.getAttribute("style") ?? "" }; })()`);
+    check("SVG 는 홀로 선다(파싱 OK·class/var 없음·심볼 포함·글자 포함)", !info.err && !svg.includes("class=") && !svg.includes("var(--") && svg.includes('id="i-server"') && svg.includes("ESXi host-01"), svg.slice(0, 120));
+    check("다크 모드여도 카드는 밝게", /fill:\s*rgb\(255, 255, 255\)/.test(info.card), info.card.slice(0, 80));
+    check("다크 모드 화면은 그대로 어둡다(테마를 되돌림)", (await evaluate(`document.documentElement.getAttribute("data-theme")`)) === null);
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
+    check("흰 배경이 기본", svg.includes('fill="#ffffff"'));
+    await press("#imgBg");
+    check("흰 배경 끄면 투명", !(await evaluate(`${I}.svg()`)).includes('fill="#ffffff"'));
+
+    const png = await evaluate(`${I}.png()`);
+    check("PNG 는 2배 해상도", png.type === "image/png" && png.w === Math.round(png.rect.w * 2) && png.h === Math.round(png.rect.h * 2), JSON.stringify(png));
+
+    await typeInto("#imgTarget", "__explode");
+    await sleep(60);
+    check("분해도도 내보낸다(레이어 4장·관계선)", (await evaluate(`document.querySelectorAll("#imgSrc .eplane").length`)) === 4 && (await evaluate(`${I}.svg()`)).includes("L3 · "));
+    // 파워포인트는 paint-order 를 무시한다 — 테두리 글자는 "테두리만 사본 + 채움만 원본"으로 나뉘어야 한다
+    const halo = await evaluate(`(() => { const d = new DOMParser().parseFromString(${I}.svg(), "image/svg+xml"); const ts = [...d.querySelectorAll("text")].filter(t => /paint-order:\\s*stroke/.test(t.getAttribute("style"))); return { n: ts.length, bad: ts.filter(t => !/fill:none|stroke:none/.test(t.getAttribute("style"))).length }; })()`);
+    check("테두리 글자는 테두리·채움 두 겹으로(파워포인트 호환)", halo.n > 0 && halo.n % 2 === 0 && halo.bad === 0, JSON.stringify(halo));
+
+    // PNG 복사 → 클립보드에 이미지
+    await press("#imgCopy");
+    check("PNG 복사", await until(async () => String(await evaluate(`document.getElementById("imgStatus").textContent`)).startsWith("복사됨"), 3000), await evaluate(`document.getElementById("imgStatus").textContent`));
+
+    // 저장 대화상자 대신 Rust 바이너리 쓰기 커맨드를 직접
+    const out = path.join(tmp, "그림.png");
+    const res = await evaluate(`window.__TAURI_INTERNALS__.invoke("write_binary_file", { path: ${JSON.stringify(out)}, dataBase64: "iVBORw0KGgo=" }).then(() => "ok", (e) => "err:" + e)`);
+    check("PNG 파일 쓰기(base64 → 바이트)", res === "ok" && fs.readFileSync(out).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), res);
+    await key("Escape");
+  },
+
   // recent-autosave
   async ({ send, evaluate, docPath }) => {
     const { click, key, center, typeInto } = io(send, evaluate);

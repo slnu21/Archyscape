@@ -17,7 +17,7 @@
 - 게임 지도 같은 레이어 네비게이터, 전체 레이어 분해도(아이소메트릭)
 - 영향 분석: "UPS-1이 멈추면 어떤 서비스가 멈추나?"
 - 흐름 시나리오 재생: 패킷·데이터가 레이어를 오가며 이동
-- AI용 내보내기(Markdown 요약 · JSON 원본)
+- AI용 내보내기(Markdown 요약 · JSON 원본), 이미지 내보내기(SVG/PNG · 클립보드 복사 → 파워포인트)
 - 내 개체: 기본 목록에 없는 장비(CCTV·PLC 등)를 이름·아이콘(또는 글자)을 붙여 만들어 쓰기. 동작은 고른 기본 종류를 따름
 - 오프라인·로컬 파일(`.archyscape`)
 
@@ -40,6 +40,7 @@
 | 영향 분석 | 요소 선택 → 영향 분석 |
 | 흐름 기록·재생 | 아래 타임라인 ＋(새 시나리오) → 요소를 차례로 골라 ＋ 단계 → `Space` |
 | AI에게 넘기기 | 내보내기 → AI 컨텍스트(Markdown) 복사 또는 파일로 저장 |
+| 파워포인트·문서에 넣기 | 내보내기 → 이미지 → 레이어 또는 분해도를 고르고 **PNG 복사** 후 붙여넣기, 또는 SVG/PNG 저장(SVG 는 확대해도 선명, 파워포인트에서 "도형으로 변환" 가능) |
 
 ## 개발
 
@@ -75,7 +76,7 @@ Infrastructure diagrams are usually a single picture, so it's hard to trace whic
 - Game-map style layer navigator and an isometric exploded view of all layers
 - Impact analysis: "what stops if UPS-1 fails?"
 - Flow scenario playback across layers
-- AI-ready export (Markdown summary, JSON source)
+- AI-ready export (Markdown summary, JSON source) and image export (SVG/PNG, copy to clipboard for PowerPoint)
 - Custom objects: name your own element types (e.g. CCTV, PLC) with an icon or 1–2 letter glyph; they behave like a chosen built-in type
 - Offline, local files (`.archyscape`)
 
