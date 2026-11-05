@@ -802,6 +802,52 @@ const suites = [
     check("Ctrl+Z 로 종류 복구", (await evaluate(`${S}.doc.types?.length`)) === 1 && (await evaluate(`${S}.doc.nodes.find(n => n.id === "${nid}").custom`)) === "t-1");
     await evaluate(`${S}.set({ ghost: true, sel: null })`);
   },
+
+  // custom-library — 맨 끝(다른 묶음의 "내 개체 비었음" 안내에 영향을 주지 않게)
+  async ({ send, evaluate }) => {
+    const { click, center, typeInto } = io(send, evaluate);
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    const libFile = path.join(stateDir, "library.json");
+    const make = async (label, base) => {
+      await press("#ctNew");
+      await typeInto("#ctLabel", label);
+      await typeInto("#ctBase", base);
+      check(`새 개체(${label})는 라이브러리 저장이 기본`, (await evaluate(`document.getElementById("ctLib").checked`)) === true);
+      await press("#ctSave");
+    };
+    await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: null })`);
+    await make("NAS", "storage");
+    await make("PLC", "server");
+    const lib = JSON.parse(fs.readFileSync(libFile, "utf8"));
+    // 앞 묶음(custom-object)에서 만든 "카메라"도 라이브러리에 있다 — 새로 넣은 것이 맨 앞
+    check("라이브러리 파일(앱 상태 폴더)에 저장", lib.types.map((d) => d.label).slice(0, 2).join() === "PLC,NAS", lib.types.map((d) => d.label).join());
+
+    // 다른 문서에서 — 문서엔 없고 라이브러리에만 있는 항목이 점선으로
+    const prev = await evaluate(`JSON.stringify({ doc: ${S}.doc, path: ${S}.filePath })`);
+    await evaluate(`${S}.load({ schema: "archyscape/0.1", title: "다른 문서", layers: [{ id: "L1", name: "장비", kind: "infra" }], nodes: [], edges: [], links: [], scenarios: [] }, null)`);
+    await sleep(100);
+    const libItems = () => evaluate(`[...document.querySelectorAll("#lib .item")].map(e => e.dataset.lib)`);
+    check("다른 문서 팔레트에 라이브러리 항목", (await libItems()).slice(0, 2).join() === "PLC,NAS", (await libItems()).join());
+    await evaluate(`(() => { const cv = document.getElementById('cv'); const r = cv.getBoundingClientRect(); const dt = new DataTransfer(); dt.setData('text/plain', 'lib:NAS');
+      cv.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true })); })()`);
+    await sleep(80);
+    const placed = await evaluate(`(() => { const s = ${S}; const n = s.doc.nodes[0]; return s.doc.types.map(t => t.label).join() + " " + n.type + " " + n.name + " " + s.history.past.length; })()`);
+    check("라이브러리 항목을 놓으면 종류가 문서에 추가되고 요소가 놓인다(되돌리기 한 번)", placed === "NAS storage NAS 1 1", placed);
+    check("추가된 종류는 내 개체로, 라이브러리 칸에서는 빠진다", (await evaluate(`document.querySelectorAll("#mine .item").length`)) === 1 && !(await libItems()).includes("NAS"));
+    await press('#lib .item[data-lib="PLC"] .edit');
+    check("✕ 로 라이브러리에서 빼기", (await until(async () => !fs.readFileSync(libFile, "utf8").includes("PLC"), 2000)) && !(await libItems()).includes("PLC"));
+
+    // 문서의 내 개체를 고칠 때 체크를 끄면 라이브러리에서도 빠진다
+    await press("#mine .item .edit");
+    check("라이브러리에 있는 개체는 체크된 채로 열린다", (await evaluate(`document.getElementById("ctLib").checked`)) === true);
+    await evaluate(`document.getElementById("ctLib").click()`);
+    await press("#ctSave");
+    check("체크를 끄고 저장하면 라이브러리에서 빠진다", await until(async () => !JSON.parse(fs.readFileSync(libFile, "utf8")).types.some((d) => d.label === "NAS"), 2000));
+    await evaluate(`(() => { const p = JSON.parse(${JSON.stringify(prev)}); ${S}.load(p.doc, p.path); })()`);
+  },
 ];
 
 let app;

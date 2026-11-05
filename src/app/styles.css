@@ -274,3 +274,6 @@ select.inl { border: 1px solid var(--line); background: var(--panel-2); border-r
 /* 어긋남 점선보다 선택·영향 색이 먼저(점선은 남긴다) */
 .node.drift.sel .card { stroke: var(--accent); }
 .node.drift.imp .card { stroke: var(--danger); }
+.libcat { margin: 8px 0 5px; font-size: 10.5px; font-weight: 700; color: var(--muted); }
+.item.lib { border-style: dashed; background: none; }
+.ctlib { display: flex; align-items: center; gap: 5px; margin-top: 3px; color: var(--text); }

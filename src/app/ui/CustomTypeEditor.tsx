@@ -3,6 +3,8 @@ import { CATEGORIES, NODE_TYPES, typeInfo } from "../core/catalog";
 import { addCustomType, CUSTOM_ICONS, customTypeById, customUsage, deleteCustomType, MAX_GLYPH, updateCustomType } from "../core/custom";
 import { useEditor } from "../store/editor";
 import { Icon } from "./icons";
+import { inLibrary } from "../core/library";
+import { dropFromLibrary, saveToLibrary, useSession } from "./session";
 import { showToast } from "./Toast";
 
 /** 사용자 개체 만들기·고치기. id 가 없으면 새로 만든다. */
@@ -15,6 +17,9 @@ export function CustomTypeEditor({ id, onClose }: { id: string | null; onClose: 
   const [icon, setIcon] = useState<string | undefined>(cur?.icon ?? (cur ? undefined : "generic"));
   const [glyph, setGlyph] = useState(cur?.glyph ?? "");
   const used = id ? customUsage(doc, id) : 0;
+  const library = useSession((s) => s.library);
+  // 새 개체는 라이브러리에도 기본으로 — 다른 문서에서도 쓰라고 만드는 경우가 많다
+  const [toLib, setToLib] = useState(cur ? inLibrary(library, cur.label) : true);
   const shown = icon ?? typeInfo(base).icon;
   // 쓰는 요소가 있으면 그룹 ↔ 일반을 넘나드는 기준은 고를 수 없다(좌표 의미가 다름)
   const locked = (k: string) => used > 0 && !!NODE_TYPES[k].group !== !!typeInfo(cur!.base).group;
@@ -30,6 +35,9 @@ export function CustomTypeEditor({ id, onClose }: { id: string | null; onClose: 
     if (!label.trim()) return;
     if (cur) apply((d) => updateCustomType(d, cur.id, def));
     else apply((d) => addCustomType(d, def).doc);
+    const libDef = { label: label.trim(), base, icon, glyph: glyph.trim() || undefined };
+    if (toLib) void saveToLibrary(libDef, cur && cur.label !== libDef.label ? cur.label : undefined);
+    else if (cur && inLibrary(library, cur.label)) void dropFromLibrary(cur.label);
     onClose();
   };
   const remove = () => {
@@ -110,7 +118,12 @@ export function CustomTypeEditor({ id, onClose }: { id: string | null; onClose: 
               삭제
             </button>
           )}
-          <span className="meta">{cur ? (used ? `이 개체로 만든 요소 ${used}개 — 고치면 함께 바뀝니다` : "아직 쓰는 요소 없음") : "문서에 저장되어 파일과 함께 다닙니다"}</span>
+          <span className="meta">
+            {cur ? (used ? `이 개체로 만든 요소 ${used}개 — 고치면 함께 바뀝니다` : "아직 쓰는 요소 없음") : "문서에 저장되어 파일과 함께 다닙니다"}
+            <label className="ctlib" title="이 PC 의 라이브러리에 두면 다른 문서의 팔레트에도 나옵니다">
+              <input id="ctLib" type="checkbox" checked={toLib} onChange={(e) => setToLib(e.target.checked)} /> 라이브러리에도 저장
+            </label>
+          </span>
           <button className="btn" onClick={onClose}>
             취소
           </button>

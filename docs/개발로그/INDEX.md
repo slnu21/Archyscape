@@ -11,6 +11,7 @@
 -->
 
 ## 2026-11-05
+- [(11) custom-library — 내 개체를 앱 상태 library.json 에도(편집기 체크, 새 개체 기본), 다른 문서 팔레트에 점선으로 나와 놓으면 종류 추가+요소 놓기, ✕ 로 빼기. 이름으로 맞춤. vitest 173 · e2e 142 PASS](2026-11-05-11-custom-library.md)
 - [(10) html-viewer — 내보내기 › 뷰어: 파일 하나 HTML(레이어·분해도·관계·영향·흐름 재생, 읽기 전용·오프라인·# 링크). 앱 장면 재사용, vite IIFE 번들 ?raw 조립, </script 이스케이프. 헤드리스 Edge CDP e2e. vitest 166 · e2e 133 PASS](2026-11-05-10-html-viewer.md)
 - [(09) rack-units — 랙 선택 시 패널 정면도(U1 아래·자동 배치·겹침 경고), 장비 시작 U·높이(겹치면 거절), 카드 U 배지, 랙을 떠나면 U 빠짐. 스키마 u·units 선택 필드. vitest 160 · e2e 123 PASS](2026-11-05-09-rack-units.md)
 - [(08) step-reorder — 타임라인 칩 끌어서 순서 바꾸기(놓일 자리 표시)·고른 칩 안 ‹ › 버튼. 머리줄 ◀ ▶ 는 ⏮⏭ 와 헷갈려 칩 안으로. vitest 147 · e2e 115 PASS](2026-11-05-08-step-reorder.md)

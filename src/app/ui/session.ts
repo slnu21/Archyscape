@@ -4,6 +4,7 @@
 import { create } from "zustand";
 import { baseName } from "../core/filename";
 import { parseRecent, parseRecovery, pushRecent, RECENT_FILE, RECOVERY_FILE, removeRecent, serializeRecent, serializeRecovery, type Recovery } from "../core/session";
+import { type CustomDef, LIBRARY_FILE, parseLibrary, putInLibrary, removeFromLibrary, serializeLibrary } from "../core/library";
 import type { ArchyDoc } from "../core/types";
 import { readState, removeState, writeState } from "../platform/appstate";
 import { confirmDiscard, inTauri } from "../platform/docio";
@@ -14,19 +15,21 @@ export const AUTOSAVE_MS = 15000;
 
 interface SessionState {
   recent: string[];
+  /** 내 개체 라이브러리 — 여러 문서가 함께 쓴다 */
+  library: CustomDef[];
   /** 시작할 때 찾은 복구본 — 사용자가 고를 때까지 둔다 */
   offer: Recovery | null;
 }
 
-export const useSession = create<SessionState>(() => ({ recent: [], offer: null }));
+export const useSession = create<SessionState>(() => ({ recent: [], library: [], offer: null }));
 
 /** 마지막으로 복구본에 쓴 문서 — 같은 문서를 다시 쓰지 않게 */
 let written: ArchyDoc | null = null;
 
 /** 시작할 때: 최근 목록과 복구본을 읽는다. 파일 연결로 받은 문서를 열기 **전에** 불러야 복구본이 지워지지 않는다. */
 export async function initSession() {
-  const [recent, rec] = await Promise.all([readState(RECENT_FILE), readState(RECOVERY_FILE)]);
-  useSession.setState({ recent: parseRecent(recent), offer: parseRecovery(rec) });
+  const [recent, rec, lib] = await Promise.all([readState(RECENT_FILE), readState(RECOVERY_FILE), readState(LIBRARY_FILE)]);
+  useSession.setState({ recent: parseRecent(recent), offer: parseRecovery(rec), library: parseLibrary(lib) });
 }
 
 async function setRecent(list: string[]) {
@@ -41,6 +44,20 @@ export async function rememberRecent(path: string | null) {
 }
 
 export const forgetRecent = (path: string) => setRecent(removeRecent(useSession.getState().recent, path));
+
+async function setLibrary(list: CustomDef[]) {
+  useSession.setState({ library: list });
+  await writeState(LIBRARY_FILE, serializeLibrary(list));
+}
+
+/** 라이브러리에 넣기 — renamedFrom 이 있으면 옛 이름 항목은 뺀다 */
+export function saveToLibrary(def: CustomDef, renamedFrom?: string) {
+  let lib = useSession.getState().library;
+  if (renamedFrom) lib = removeFromLibrary(lib, renamedFrom);
+  return setLibrary(putInLibrary(lib, def));
+}
+
+export const dropFromLibrary = (label: string) => setLibrary(removeFromLibrary(useSession.getState().library, label));
 
 /** 문서가 깨끗해졌을 때(저장·열기·새 문서) — 복구 제안이 떠 있으면 그 파일은 남긴다 */
 export async function clearRecovery() {
