@@ -76,8 +76,8 @@ export async function exportText(text: string, stem: string, ext: "md" | "json")
 }
 
 /** 이미지 등 내보내기를 파일로 — name 은 제안 파일 이름. 텍스트(SVG)는 그대로, 바이너리(PNG)는 base64 로 Rust 에 넘긴다 */
-export async function exportData(data: string | Uint8Array, name: string, ext: "svg" | "png"): Promise<string | null> {
-  const type = ext === "svg" ? "image/svg+xml" : "image/png";
+export async function exportData(data: string | Uint8Array, name: string, ext: "svg" | "png" | "html"): Promise<string | null> {
+  const type = { svg: "image/svg+xml", png: "image/png", html: "text/html" }[ext];
   if (!inTauri()) {
     downloadBlob(name, new Blob([data as BlobPart], { type }));
     return name;

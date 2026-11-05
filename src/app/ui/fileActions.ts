@@ -70,8 +70,8 @@ export async function exportFile(kind: "md" | "json", text: string) {
   }
 }
 
-/** 이미지(SVG/PNG)를 파일로 */
-export async function exportImage(data: string | Uint8Array, name: string, ext: "svg" | "png") {
+/** 이미지(SVG/PNG)·뷰어(HTML)를 파일로 */
+export async function exportImage(data: string | Uint8Array, name: string, ext: "svg" | "png" | "html") {
   try {
     const path = await exportData(data, name, ext);
     if (path) showToast(`내보냈어요: ${baseName(path)}`);

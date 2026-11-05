@@ -2,8 +2,9 @@ import { useState } from "react";
 import { toJson, toMarkdown } from "../core/exporter";
 import { useEditor } from "../store/editor";
 import { ImagePanel } from "./ImagePanel";
+import { ViewerPanel } from "./ViewerPanel";
 
-type Tab = "md" | "json" | "image";
+type Tab = "md" | "json" | "image" | "viewer";
 
 export function ExportModal({ onClose, onSaveFile }: { onClose: () => void; onSaveFile?: (tab: "md" | "json", text: string) => void }) {
   const doc = useEditor((s) => s.doc);
@@ -37,6 +38,9 @@ export function ExportModal({ onClose, onSaveFile }: { onClose: () => void; onSa
             <button className={tab === "image" ? "on" : ""} data-tab="image" onClick={() => setTab("image")}>
               이미지 (PNG·SVG)
             </button>
+            <button className={tab === "viewer" ? "on" : ""} data-tab="viewer" onClick={() => setTab("viewer")}>
+              뷰어 (HTML)
+            </button>
           </div>
           <button className="x" id="mClose" title="닫기 (Esc)" onClick={onClose}>
             ✕
@@ -44,6 +48,8 @@ export function ExportModal({ onClose, onSaveFile }: { onClose: () => void; onSa
         </div>
         {tab === "image" ? (
           <ImagePanel />
+        ) : tab === "viewer" ? (
+          <ViewerPanel />
         ) : (
           <>
             <pre id="mBody">{text}</pre>

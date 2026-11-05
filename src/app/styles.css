@@ -267,3 +267,10 @@ select.inl { border: 1px solid var(--line); background: var(--panel-2); border-r
 .elev .udev.bad { border-color: var(--danger); background: var(--danger-soft); }
 .ufield .row .fld { flex: 1; grid-template-columns: 30px 1fr; margin: 0; }
 .umsg { font-size: 11.5px; color: var(--danger); margin: 4px 0; }
+.viewerpanel .vpbody { flex: 1; padding: 16px 18px; font-size: 13px; line-height: 1.6; overflow: auto; }
+.viewerpanel ul { padding-left: 18px; }
+.vpopt { display: flex; align-items: center; gap: 8px; }
+.vpopt select { border: 1px solid var(--line); background: var(--panel-2); border-radius: 7px; padding: 4px 8px; }
+/* 어긋남 점선보다 선택·영향 색이 먼저(점선은 남긴다) */
+.node.drift.sel .card { stroke: var(--accent); }
+.node.drift.imp .card { stroke: var(--danger); }
