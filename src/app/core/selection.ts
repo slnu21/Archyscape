@@ -59,7 +59,7 @@ function moveEach(doc: ArchyDoc, deltas: Record<string, { dx: number; dy: number
       ...next,
       nodes: next.nodes.map((m) => {
         if (m.id !== id) return m;
-        const { parent: _old, ...rest } = m;
+        const { parent: _old, u: _u, ...rest } = m;
         return parent ? { ...rest, parent } : rest;
       }),
     };
@@ -110,8 +110,10 @@ export function pasteClip(doc: ArchyDoc, clip: Clip, layer: string, dx: number, 
   for (const n of clip.nodes) {
     const id = newId(next, n.type);
     remap.set(n.id, id);
-    const { parent: _p, ...rest } = n;
+    // 랙 U 위치는 랙째 복사할 때만 남긴다(사본이 원본과 같은 칸을 차지하지 않게)
+    const { parent: _p, u, ...rest } = n;
     const copy: ArchyNode = { ...rest, id, layer, x: n.x + dx, y: n.y + dy };
+    if (u && n.parent && clip.nodes.some((m) => m.id === n.parent)) copy.u = u;
     added.push(copy);
     next = { ...next, nodes: [...next.nodes, copy] };
   }

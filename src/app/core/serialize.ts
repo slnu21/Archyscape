@@ -24,6 +24,8 @@ export function validate(doc: ArchyDoc): string[] {
     claim(n.id, "요소");
     if (!layerIds.has(n.layer)) errs.push(`요소 ${n.id}: 없는 레이어 ${n.layer}`);
     if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) errs.push(`요소 ${n.id}: 좌표가 숫자가 아닙니다`);
+    if (n.u !== undefined && !(Number.isInteger(n.u?.pos) && Number.isInteger(n.u?.size) && n.u.pos >= 1 && n.u.size >= 1)) errs.push(`요소 ${n.id}: U 위치가 올바르지 않습니다`);
+    if (n.units !== undefined && !(Number.isInteger(n.units) && n.units >= 1)) errs.push(`요소 ${n.id}: 랙 높이가 올바르지 않습니다`);
     if (n.parent !== undefined) {
       const p = byId.get(n.parent);
       if (!p) errs.push(`요소 ${n.id}: 없는 부모 ${n.parent}`);

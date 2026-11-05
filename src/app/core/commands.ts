@@ -35,8 +35,10 @@ export function placeNodes(doc: ArchyDoc, positions: Record<string, { x: number;
       const par = containerAt(moved, p.layer, p.x, p.y, new Set([p.id]));
       nodes = nodes.map((n) => {
         if (n.id !== p.id) return n;
-        const { parent: _old, ...rest } = n;
-        return par ? { ...rest, parent: par.id } : rest;
+        // 다른 그룹으로 옮기면 랙 U 위치는 의미가 없어진다
+        const { parent: _old, u: _u, ...rest } = n;
+        const keep = par?.id === n.parent && n.u ? { u: n.u } : {};
+        return par ? { ...rest, ...keep, parent: par.id } : rest;
       });
     }
   }

@@ -27,6 +27,10 @@ export interface ArchyNode {
   parent?: string;
   /** 사용자 정의 개체(doc.types)의 id — 이름·아이콘만 바꾸고, 동작(그룹 여부·관계 제안)은 type 을 따른다 */
   custom?: string;
+  /** 랙 안 장비의 U 위치(아래에서 1 부터 시작 U, 차지하는 U 수) — 랙의 직계 자식일 때만 의미 */
+  u?: { pos: number; size: number };
+  /** 랙 높이(U). 없으면 42 */
+  units?: number;
 }
 
 /** 사용자가 이름 붙여 쓰는 개체 종류. 동작은 기본 종류(base)를 따르고 보이는 것만 바꾼다. */

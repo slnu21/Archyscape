@@ -95,7 +95,15 @@ function io(send, evaluate) {
     await sleep(60);
   };
   /** 화면에서 요소 중심(CSS px) */
-  const center = (sel) => evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  // 그려질 때까지 잠깐 기다린다 — 없으면 어떤 선택자인지 알리고 멈춘다
+  const center = async (sel) => {
+    for (let i = 0; i < 20; i++) {
+      const c = await evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+      if (c) return c;
+      await sleep(100);
+    }
+    throw new Error(`화면에 없음: ${sel}`);
+  };
   /** React 제어 입력에 값 넣기 */
   const typeInto = (sel, value) =>
     evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); const proto = e instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, 'value').set.call(e, ${JSON.stringify(value)}); e.dispatchEvent(new Event(e instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true })); })()`);
@@ -546,6 +554,42 @@ const suites = [
     await key("z", CTRL);
     check("Ctrl+Z 로 순서 되돌리기", (await tos()) === orig.join(","));
     await evaluate(`${S}.set({ step: -1, playing: false })`);
+  },
+
+  // rack-units
+  async ({ send, evaluate }) => {
+    const { mouse, click, key, center, typeInto } = io(send, evaluate);
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    const u = (id) => evaluate(`JSON.stringify(${S}.doc.nodes.find(n => n.id === ${JSON.stringify(id)}).u ?? null)`);
+    await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: { type: "node", id: "rack-a" }, impact: null })`);
+    await sleep(80);
+    check("랙을 고르면 정면도·높이 42U", (await evaluate(`!!document.querySelector("#pRack .elev")`)) === true && (await evaluate(`document.getElementById("pRackUnits").value`)) === "42");
+    await press("#rackAuto");
+    check("자동 배치 → 아래부터 서버 2U·스토리지 4U", (await u("host-01")) === '{"pos":1,"size":2}' && (await u("stor-01")) === '{"pos":5,"size":4}' && (await evaluate(`document.querySelectorAll("#pRack .udev").length`)) === 3);
+    check("캔버스 카드에 U 표시", (await evaluate(`document.querySelector('#scene [data-id="host-02"] .ubadge')?.textContent`)) === "U3–4");
+
+    // 정면도에서 장비를 누르면 그 장비가 골라지고, U 위치를 고친다
+    await press('#pRack .udev[data-dev="host-02"]');
+    check("정면도 장비를 누르면 고르기", (await evaluate(`${S}.sel?.id`)) === "host-02" && (await evaluate(`!!document.getElementById("pU")`)) === true);
+    await typeInto("#pUPos", "2");
+    check("겹치는 자리는 거절하고 이유를 보여 준다", (await u("host-02")) === '{"pos":3,"size":2}' && String(await evaluate(`document.getElementById("pUMsg")?.textContent ?? ""`)).includes("비어 있지 않거나"));
+    await typeInto("#pUPos", "20");
+    check("빈자리로 옮긴다", (await u("host-02")) === '{"pos":20,"size":2}' && (await evaluate(`document.querySelector('#scene [data-id="host-02"] .ubadge')?.textContent`)) === "U20–21");
+
+    // 랙 밖으로 끌면 U 가 빠진다(Shift = 자유 배치)
+    const h = await center('#scene [data-id="host-02"] .card');
+    const k = await evaluate(`${S}.view.k`);
+    await mouse("mousePressed", h.x, h.y, { modifiers: SHIFT });
+    for (let i = 1; i <= 6; i++) await mouse("mouseMoved", h.x + (330 * k * i) / 6, h.y, { modifiers: SHIFT });
+    await mouse("mouseReleased", h.x + 330 * k, h.y, { modifiers: SHIFT });
+    await sleep(80);
+    check("랙 밖으로 끌면 U 위치가 빠진다", (await u("host-02")) === "null" && (await evaluate(`${S}.doc.nodes.find(n => n.id === "host-02").parent ?? null`)) === null);
+    for (let i = 0; i < 3; i++) await key("z", CTRL); // 자동 배치 · U20 · 끌기
+    check("되돌리면 U 없던 처음으로", (await u("host-01")) === "null" && (await u("host-02")) === "null");
+    await evaluate(`${S}.set({ sel: null })`);
   },
 
   // recent-autosave
