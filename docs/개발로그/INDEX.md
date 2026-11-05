@@ -11,6 +11,7 @@
 -->
 
 ## 2026-11-05
+- [(07) anchor-drift — 관계는 있는데 앵커 위에 없는 요소를 주황 점선·안내선·패널로 알리고 '앵커에 맞추기'(위에 놓인 요소도 따라옴)·'모두 맞추기'(아래 레이어부터). 자리 관계는 우선순위 하나. AI 내보내기에 주의 절. vitest 145 · e2e 109 PASS](2026-11-05-07-anchor-drift.md)
 - [(06) image-export — 내보내기 › 이미지: 레이어·분해도 SVG/PNG 저장·PNG 클립보드 복사, 늘 밝은 테마, 스타일 인라인·심볼 포함. 실제 파워포인트 렌더로 확인 — paint-order 무시로 글자가 가려지던 것 두 겹으로 해결. Rust base64 바이너리 쓰기. vitest 133 · cargo 9 · e2e 100 PASS](2026-11-05-06-image-export.md)
 - [(05) recent-autosave — 파일 메뉴 최근 파일 8개, 15초 자동 저장은 앱 데이터 폴더 복구본(사용자 파일 안 덮음)·다음 시작 때 복구/버리기, 제안 중엔 복구본 보호. 상태 파일은 이름 화이트리스트 Rust 커맨드, e2e 는 ARCHYSCAPE_STATE_DIR. vitest 126 · cargo 7 · e2e 89 PASS](2026-11-05-05-recent-autosave.md)
 - [(04) osdrag-check — 실제 마우스 점검이 들쭉날쭉: 창이 뒤에 있어 입력 미도달(앱 결함 아님) → 창 앞으로·OK/FAIL/NOINPUT 구분. dragDropEnabled=true 임시 빌드로 원인 재확인(dragover/drop 없음)](2026-11-05-04-osdrag-check.md)

@@ -2,7 +2,7 @@
 :root {
   --bg: #eef0f3; --panel: #ffffff; --panel-2: #f6f7f9; --line: #e2e5ea; --text: #1b2130; --muted: #6a7284;
   --accent: #3b6cf6; --accent-soft: #e7eeff; --canvas: #fafbfc; --grid: #d5dae2;
-  --node: #ffffff; --node-line: #d3d8e1; --edge: #8892a5; --danger: #e5484d; --danger-soft: #fde8e8; --pulse: #ff7a1a;
+  --node: #ffffff; --node-line: #d3d8e1; --edge: #8892a5; --danger: #e5484d; --danger-soft: #fde8e8; --pulse: #ff7a1a; --warn: #d97706;
   --l-site: #c2862a; --l-infra: #2f7de1; --l-virtual: #8b5cf6; --l-service: #119e7a; --l-custom: #64748b;
   --nav-bg: rgba(20, 25, 36, .93); --nav-text: #eef1f7; --nav-muted: #8e98ad;
   --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 4px 14px rgba(16, 24, 40, .06);
@@ -11,7 +11,7 @@
   :root:not([data-theme="light"]) {
     --bg: #0e1117; --panel: #151922; --panel-2: #1a1f29; --line: #272d39; --text: #e5e8ef; --muted: #8a93a6;
     --accent: #6b8cff; --accent-soft: #1d2746; --canvas: #11141b; --grid: #252b36;
-    --node: #1a1f29; --node-line: #323a48; --edge: #5f6a7e; --danger: #ff6369; --danger-soft: #3a1c20;
+    --node: #1a1f29; --node-line: #323a48; --edge: #5f6a7e; --danger: #ff6369; --danger-soft: #3a1c20; --warn: #f5a524;
     --nav-bg: rgba(8, 10, 15, .9); --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 14px rgba(0, 0, 0, .25);
   }
 }
@@ -181,7 +181,7 @@ body.peek #ghost { opacity: .6; } /* Alt 를 누르는 동안 들여다보기 */
 .lkrow .x:hover { color: var(--danger); border-color: var(--danger); }
 .row { display: flex; gap: 6px; margin-top: 10px; }
 .btn.wide { width: 100%; margin-top: 12px; font-size: 12px; color: var(--accent); }
-.row .btn { flex: 1; font-size: 12px; }
+.row .btn { flex: 1; font-size: 12px; white-space: nowrap; }
 .addl { display: grid; grid-template-columns: 1fr 1fr auto; gap: 4px; margin-top: 6px; }
 .addl button { border: 1px solid var(--line); background: var(--panel-2); border-radius: 7px; padding: 4px 8px; }
 .impact { background: var(--danger-soft); }
@@ -250,3 +250,8 @@ select.inl { border: 1px solid var(--line); background: var(--panel-2); border-r
 .imgview { flex: 1; min-height: 0; margin: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: #ffffff; overflow: hidden; }
 .imgview.checker { background: repeating-conic-gradient(#e9ebef 0 25%, #ffffff 0 50%) 0 0 / 16px 16px; }
 .imgview svg { width: 100%; height: 100%; display: block; }
+.node.drift .card { stroke: var(--warn); stroke-width: 2; stroke-dasharray: 5 3; }
+.grp.drift .gbox { stroke: var(--warn); stroke-opacity: 1; stroke-dasharray: 7 4; }
+.drift-line { stroke: var(--warn); stroke-width: 1.8; stroke-dasharray: 6 4; fill: none; pointer-events: none; marker-end: url(#arrWarn); }
+.driftnote { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--warn); border-radius: 8px; font-size: 12px; line-height: 1.5; }
+.driftnote .btn { margin-top: 6px; width: 100%; font-size: 12px; }

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { aboveType, createAbove } from "../core/anchor";
 import * as C from "../core/commands";
 import { customTypes, nodeInfo, setNodeCustom } from "../core/custom";
+import { alignAllDrifts, alignToAnchor, drifts } from "../core/drift";
 import { EDGE_KINDS, LAYER_KINDS, LINK_KINDS, typeInfo } from "../core/catalog";
 import { isGroup } from "../core/geometry";
 import { impactOf } from "../core/impact";
@@ -33,6 +34,7 @@ function LayerSection() {
   const layerId = useEditor((s) => s.layer);
   const apply = useEditor((s) => s.apply);
   const L = layerById(doc, layerId);
+  const drifted = useMemo(() => drifts(doc, layerId).length, [doc, layerId]);
   if (!L) return null;
   const li = layerIndex(doc, layerId);
   return (
@@ -55,6 +57,14 @@ function LayerSection() {
       <div className="meta">
         L{li} · 요소 {nodesOfLayer(doc, L.id).length}개 · 연결 {edgesOfLayer(doc, L.id).length}개
       </div>
+      {drifted > 0 && (
+        <div className="driftnote" id="pDriftLayer">
+          아래 요소와 자리가 어긋난 요소 <b>{drifted}개</b>
+          <button className="btn" id="pAlignAll" title="관계를 맺은 아래 요소 위로 모두 옮깁니다(그 위에 놓인 요소도 함께)" onClick={() => apply((d) => alignAllDrifts(d, L.id))}>
+            ↓ 모두 앵커에 맞추기
+          </button>
+        </div>
+      )}
       <div className="row">
         <button className="btn" title="한 칸 위로" disabled={li === doc.layers.length - 1} onClick={() => apply((d) => C.moveLayer(d, L.id, 1))}>
           ▲ 위로
@@ -93,6 +103,7 @@ function NodeSection({ id }: { id: string }) {
   const [linkTo, setLinkTo] = useState("");
   const [linkKind, setLinkKind] = useState<LinkKind>("runs-on");
   const target = below.some((m) => m.id === linkTo) ? linkTo : below[0]?.id ?? "";
+  const drift = drifts(doc, n.layer).find((d) => d.id === n.id);
 
   return (
     <section>
@@ -163,6 +174,14 @@ function NodeSection({ id }: { id: string }) {
         </div>
       ))}
       {!down.length && !up.length && <div className="meta">아직 없음</div>}
+      {drift && (
+        <div className="driftnote" id="pDrift">
+          <b>{drift.kind}</b> 관계인 <b>{nodeById(doc, drift.anchor)?.name}</b> 위에 있지 않아요.
+          <button className="btn" id="pAlign" title="앵커 위로 옮깁니다(이 요소 위에 놓인 요소도 함께)" onClick={() => apply((d) => alignToAnchor(d, n.id))}>
+            ↓ 앵커에 맞추기
+          </button>
+        </div>
+      )}
       {below.length > 0 && (
         <div className="addl">
           <select id="pLinkTo" value={target} onChange={(e) => setLinkTo(e.target.value)} title="아래 레이어 요소">

@@ -8,6 +8,7 @@ import { layerIndex, nodeById } from "../core/query";
 import type { ArchyDoc } from "../core/types";
 import { fit, toWorld, zoomAt } from "../core/viewport";
 import { addCustomNode, customTypeById } from "../core/custom";
+import { drifts } from "../core/drift";
 import { moveMany, nodesInRect } from "../core/selection";
 import { CUSTOM_DRAG } from "./Palette";
 import { refLayerOf, selectedNodes, useEditor } from "../store/editor";
@@ -52,6 +53,11 @@ export function Canvas() {
   const multi = useEditor((s) => s.multi);
 
   const impact = useMemo(() => (impactId ? impactOf(doc, impactId) : null), [doc, impactId]);
+  const driftList = useMemo(() => drifts(doc, layer), [doc, layer]);
+  const drift = useMemo(() => new Set(driftList.map((d) => d.id)), [driftList]);
+  // 고른 요소가 어긋났으면 앵커까지 점선 안내
+  const selDrift = sel?.type === "node" ? driftList.find((d) => d.id === sel.id) : undefined;
+  const driftFrom = selDrift && nodeById(doc, selDrift.id), driftTo = selDrift && nodeById(doc, selDrift.anchor);
   const flow = doc.scenarios.find((s) => s.id === scenario)?.steps[step] ?? null;
   const li = layerIndex(doc, layer);
   // 앵커는 참조 레이어가 아래일 때만(관계는 위 → 아래)
@@ -243,8 +249,13 @@ export function Canvas() {
           />
         )}
         <g id="scene">
-          <LayerScene doc={doc} layer={layer} flags={{ sel, multi, pending, impact, flow, pulse }} />
+          <LayerScene doc={doc} layer={layer} flags={{ sel, multi, drift, pending, impact, flow, pulse }} />
         </g>
+        {driftFrom && driftTo && (
+          <g id="driftGuide">
+            <line className="drift-line" x1={box(driftFrom).cx} y1={box(driftFrom).cy} x2={box(driftTo).cx} y2={box(driftTo).cy} />
+          </g>
+        )}
         <FlowDot mode="edit" />
       </g>
     </svg>
