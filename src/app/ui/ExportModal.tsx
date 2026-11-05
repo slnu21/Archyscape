@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { toJson, toMarkdown } from "../core/exporter";
 import { useEditor } from "../store/editor";
 import { ImagePanel } from "./ImagePanel";
-import { ViewerPanel } from "./ViewerPanel";
+// 뷰어 번들·CLI 를 문자열로 품은 탭은 따로 나눠 필요할 때 읽는다(앱 첫 로딩을 가볍게)
+const ViewerPanel = lazy(() => import("./ViewerPanel").then((m) => ({ default: m.ViewerPanel })));
+const AgentPanel = lazy(() => import("./AgentPanel").then((m) => ({ default: m.AgentPanel })));
+const loading = <div className="vpbody meta">불러오는 중…</div>;
 
-type Tab = "md" | "json" | "image" | "viewer";
+type Tab = "md" | "json" | "image" | "viewer" | "agent";
 
 export function ExportModal({ onClose, onSaveFile }: { onClose: () => void; onSaveFile?: (tab: "md" | "json", text: string) => void }) {
   const doc = useEditor((s) => s.doc);
@@ -41,6 +44,9 @@ export function ExportModal({ onClose, onSaveFile }: { onClose: () => void; onSa
             <button className={tab === "viewer" ? "on" : ""} data-tab="viewer" onClick={() => setTab("viewer")}>
               뷰어 (HTML)
             </button>
+            <button className={tab === "agent" ? "on" : ""} data-tab="agent" onClick={() => setTab("agent")}>
+              에이전트
+            </button>
           </div>
           <button className="x" id="mClose" title="닫기 (Esc)" onClick={onClose}>
             ✕
@@ -49,7 +55,13 @@ export function ExportModal({ onClose, onSaveFile }: { onClose: () => void; onSa
         {tab === "image" ? (
           <ImagePanel />
         ) : tab === "viewer" ? (
-          <ViewerPanel />
+          <Suspense fallback={loading}>
+            <ViewerPanel />
+          </Suspense>
+        ) : tab === "agent" ? (
+          <Suspense fallback={loading}>
+            <AgentPanel />
+          </Suspense>
         ) : (
           <>
             <pre id="mBody">{text}</pre>

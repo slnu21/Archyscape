@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sampleDoc } from "./sample";
-import { formatWhen, parseRecent, parseRecovery, pushRecent, RECENT_MAX, removeRecent, serializeRecent, serializeRecovery } from "./session";
+import { formatWhen, isExternalChange, parseRecent, parseRecovery, pushRecent, RECENT_MAX, removeRecent, serializeRecent, serializeRecovery } from "./session";
 
 describe("최근 파일", () => {
   it("맨 앞에 넣고 같은 파일(대소문자·구분자 무시)은 하나만", () => {
@@ -50,5 +50,16 @@ describe("복구본", () => {
     const now = new Date(2026, 10, 5, 22, 0).getTime();
     expect(formatWhen(new Date(2026, 10, 5, 9, 7).getTime(), now)).toBe("오늘 09:07");
     expect(formatWhen(new Date(2026, 10, 4, 23, 30).getTime(), now)).toBe("11월 4일 23:30");
+  });
+});
+
+describe("isExternalChange", () => {
+  it("열거나 저장한 뒤 더 새로워졌고 무시한 시각이 아니면", () => {
+    expect(isExternalChange(100, 200, null)).toBe(true);
+    expect(isExternalChange(100, 100, null)).toBe(false);
+    expect(isExternalChange(100, 200, 200)).toBe(false);
+    expect(isExternalChange(100, 300, 200)).toBe(true); // 무시한 뒤 또 바뀜
+    expect(isExternalChange(null, 200, null)).toBe(false);
+    expect(isExternalChange(100, null, null)).toBe(false); // 파일이 사라짐 — 다시 불러올 수 없다
   });
 });

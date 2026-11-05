@@ -1,4 +1,4 @@
-// 뷰어 번들(vite.viewer.config.ts 가 viewer-dist 에 만든다)을 문자열로 — 이미지·뷰어 내보내기에 넣는다
+// 빌드 산출물·문서를 문자열로 가져오기(?raw) — 뷰어 번들(viewer-dist)·CLI(cli-dist)·AGENT-GUIDE.md
 declare module "*?raw" {
   const text: string;
   export default text;

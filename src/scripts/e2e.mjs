@@ -141,6 +141,14 @@ const suites = [
     // 파일 연결처럼 경로를 인자로 받아 연다(한글·공백 경로)
     check("인자로 받은 문서 파일을 연다", await until(async () => String(await evaluate(`${S}.filePath`)).endsWith("본사 인프라.archyscape"), 8000));
     check("창 제목에 파일 이름", String(await evaluate("document.title")) === "본사 인프라.archyscape — Archyscape", await evaluate("document.title"));
+    // 연 뒤 다음 프레임에 화면 맞춤이 한 번 더 일어난다 — 화면이 멈출 때까지 기다려야 좌표로 누르는 다음 단계가 빗나가지 않는다
+    let last = "";
+    await until(async () => {
+      const v = JSON.stringify(await evaluate(`${S}.view`));
+      const same = v === last;
+      last = v;
+      return same;
+    }, 3000);
     check("예제 문서가 열려 있다(4레이어)", (await evaluate(`${S}.doc.layers.length`)) === 4);
   },
 
@@ -624,6 +632,7 @@ const suites = [
     await click(c.x, c.y);
     const t = await center('[data-tab="viewer"]');
     await click(t.x, t.y);
+    await until(async () => (await evaluate("!!window.__archyscapeViewer")) === true, 4000); // 탭은 필요할 때 읽어 온다(lazy)
     const html = await evaluate(`window.__archyscapeViewer.html()`);
     await key("Escape");
     check("뷰어 HTML 은 파일 하나(외부 참조 없음)", html.startsWith("<!doctype html>") && !/<script[^>]+src=|<link[^>]+href=/.test(html) && html.includes('id="archy-doc"'), String(html.length));
@@ -847,6 +856,67 @@ const suites = [
     await press("#ctSave");
     check("체크를 끄고 저장하면 라이브러리에서 빠진다", await until(async () => !JSON.parse(fs.readFileSync(libFile, "utf8")).types.some((d) => d.label === "NAS"), 2000));
     await evaluate(`(() => { const p = JSON.parse(${JSON.stringify(prev)}); ${S}.load(p.doc, p.path); })()`);
+  },
+
+  // agent-guide — 매뉴얼·CLI·밖에서 바뀐 파일 다시 불러오기
+  async ({ send, evaluate, docPath }) => {
+    const { click, key, center } = io(send, evaluate);
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    await evaluate(`${S}.set({ mode: "edit", layer: "L2", sel: null })`);
+    await press("#bExport");
+    await press('[data-tab="agent"]');
+    check("내보내기 › 에이전트 — 매뉴얼 미리보기", await until(async () => String(await evaluate(`document.getElementById("agentGuide")?.textContent ?? ""`)).startsWith("# Archyscape 에이전트 가이드"), 4000));
+    await press("#agCopy");
+    check("매뉴얼 복사", await until(async () => String(await evaluate(`document.querySelector(".mfoot .meta")?.textContent ?? ""`)).startsWith("복사됨"), 2000));
+    await key("Escape");
+
+    // CLI(앱과 같은 core) — 실제 문서 파일을 검사
+    const cli = path.join(here, "..", "cli-dist", "archyscape.mjs");
+    const v = spawnSync(process.execPath, [cli, "validate", docPath, "--json"], { encoding: "utf8" });
+    check("CLI validate — 앱이 저장한 파일은 유효", v.status === 0 && JSON.parse(v.stdout).ok === true, v.stderr || v.stdout.slice(0, 200));
+    const bad = path.join(path.dirname(docPath), "깨진 문서.archyscape");
+    const broken = JSON.parse(fs.readFileSync(docPath, "utf8"));
+    broken.edges.push({ id: "e-bad", from: "rtr", to: "vm-web", kind: "network" });
+    fs.writeFileSync(bad, JSON.stringify(broken));
+    const vb = spawnSync(process.execPath, [cli, "validate", bad], { encoding: "utf8" });
+    check("CLI validate — 규칙 위반은 종료 코드 1·한국어 이유", vb.status === 1 && vb.stderr.includes("양 끝이 다른 레이어"), vb.stderr.slice(0, 200));
+
+    // 앱이 저장한 것은 알리지 않는다
+    await click(10, 10);
+    await evaluate(`${S}.apply(d => ({ ...d, title: "앱에서 저장" }))`);
+    await key("s", CTRL);
+    await until(async () => !String(await evaluate("document.title")).startsWith("● "), 4000);
+    await sleep(3000);
+    check("앱이 저장한 변경은 '밖에서 바뀜'으로 알리지 않는다", (await evaluate(`!!document.getElementById("external")`)) === false);
+
+    // 에이전트가 파일을 고치면 → 다시 불러오기(보던 레이어 유지)
+    const edit = (title, extra) => {
+      const d = JSON.parse(fs.readFileSync(docPath, "utf8"));
+      d.title = title;
+      if (extra) d.nodes.push(extra);
+      fs.writeFileSync(docPath, JSON.stringify(d, null, 2));
+    };
+    await sleep(50);
+    edit("에이전트가 고침", { id: "vm-agent", layer: "L2", type: "vm", name: "VM agent", x: 750, y: 435, parent: "cl" });
+    check("밖에서 바뀌면 다시 불러오기 제안", await until(async () => (await evaluate(`!!document.getElementById("external")`)) === true, 6000));
+    await press("#extReload");
+    const after = await evaluate(`(() => { const s = ${S}; return s.doc.title + "|" + s.layer + "|" + s.doc.nodes.some(n => n.id === "vm-agent"); })()`);
+    check("다시 불러오면 바뀐 내용·보던 레이어 그대로", after === "에이전트가 고침|L2|true", after);
+    check("다시 불러온 문서는 저장된 상태", !String(await evaluate("document.title")).startsWith("● ") && (await evaluate(`!!document.getElementById("external")`)) === false);
+
+    // 무시하면 그 변경은 다시 묻지 않고, 또 바뀌면 다시 묻는다
+    await sleep(50);
+    edit("두 번째 변경");
+    await until(async () => (await evaluate(`!!document.getElementById("external")`)) === true, 6000);
+    await press("#extDismiss");
+    await sleep(3000);
+    check("무시한 변경은 다시 묻지 않는다", (await evaluate(`!!document.getElementById("external")`)) === false && (await evaluate(`${S}.doc.title`)) === "에이전트가 고침");
+    edit("세 번째 변경");
+    check("또 바뀌면 다시 묻는다", await until(async () => (await evaluate(`!!document.getElementById("external")`)) === true, 6000));
+    await press("#extReload");
   },
 ];
 

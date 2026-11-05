@@ -43,6 +43,12 @@ fn write_binary_file(path: String, data_base64: String) -> Result<(), String> {
     fileio::write_bytes_atomic(&PathBuf::from(path), &bytes)
 }
 
+/// 파일을 마지막으로 고친 시각(ms) — 열어 둔 문서가 밖에서 바뀌었는지
+#[tauri::command]
+fn file_mtime(path: String) -> Option<u64> {
+    fileio::mtime_ms(&PathBuf::from(path))
+}
+
 /// 파일 연결(더블클릭)로 받은 문서 경로
 #[tauri::command]
 fn initial_file() -> Option<String> {
@@ -57,6 +63,7 @@ pub fn run() {
             read_text_file,
             write_text_file,
             write_binary_file,
+            file_mtime,
             initial_file,
             app_state_read,
             app_state_write,

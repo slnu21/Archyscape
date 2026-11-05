@@ -65,3 +65,11 @@ export function formatWhen(at: number, now = Date.now()): string {
   const sameDay = d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
   return sameDay ? `오늘 ${hm}` : `${d.getMonth() + 1}월 ${d.getDate()}일 ${hm}`;
 }
+
+/**
+ * 열어 둔 파일이 밖에서 바뀌었나 — 마지막으로 열거나 저장한 시각(known)보다 새롭고, 사용자가 "무시"한 그 시각이 아니면.
+ * 시각을 모르면(아직 안 읽음·파일 없음) 판단하지 않는다.
+ */
+export function isExternalChange(known: number | null, current: number | null, dismissed: number | null): boolean {
+  return known !== null && current !== null && current > known && current !== dismissed;
+}

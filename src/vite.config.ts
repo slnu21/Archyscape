@@ -15,5 +15,7 @@ export default defineConfig(async () => ({
     host: host || false,
     hmr: host ? { protocol: "ws", host, port: 1481 } : undefined,
     watch: { ignored: ["**/src-tauri/**"] },
+    // 저장소 루트의 AGENT-GUIDE.md 를 ?raw 로 읽는다
+    fs: { allow: [".."] },
   },
 }));
