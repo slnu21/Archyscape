@@ -1,4 +1,5 @@
-import { NODE_H, NODE_W, typeInfo } from "../core/catalog";
+import { NODE_H, NODE_W } from "../core/catalog";
+import { nodeInfo, type NodeLook } from "../core/custom";
 import { box, groupsBySize, isGroup, pathD, route } from "../core/geometry";
 import { edgesOfLayer, nodeById, nodesOfLayer } from "../core/query";
 import { stepTouches } from "../core/scenario";
@@ -19,6 +20,16 @@ export interface SceneFlags {
 
 const NONE: SceneFlags = { sel: null, pending: null, impact: null, flow: null, pulse: null };
 
+/** 종류 아이콘 — 사용자 개체가 글자를 정했으면 글자 */
+export function NodeIcon({ look, x, y, size }: { look: NodeLook; x: number; y: number; size: number }) {
+  if (!look.glyph) return <use href={`#i-${look.icon}`} x={x} y={y} width={size} height={size} />;
+  return (
+    <text className="glyph" x={x + size / 2} y={y + size / 2} fontSize={size * (look.glyph.length > 1 ? 0.55 : 0.75)}>
+      {look.glyph}
+    </text>
+  );
+}
+
 /** 편집 캔버스의 한 레이어. ghost 면 상태 표시 없이 흐리게(아래 레이어 비춰 보기). */
 export function LayerScene({ doc, layer, ghost, flags = NONE }: { doc: ArchyDoc; layer: string; ghost?: boolean; flags?: SceneFlags }) {
   const nodes = nodesOfLayer(doc, layer);
@@ -35,12 +46,12 @@ export function LayerScene({ doc, layer, ghost, flags = NONE }: { doc: ArchyDoc;
   return (
     <g style={{ color }}>
       {groupsBySize(nodes).map((n) => {
-        const t = typeInfo(n.type), b = box(n);
+        const t = nodeInfo(doc, n), b = box(n);
         const selected = f.sel?.type === "node" && f.sel.id === n.id && !f.multi?.length;
         return (
           <g key={n.id} className={`grp ${cls(n)}`} data-id={ghost ? undefined : n.id}>
             <rect className={`gbox ${t.dashed ? "dash" : ""}`} x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} rx={14} />
-            <use href={`#i-${t.icon}`} x={b.x0 + 12} y={b.y0 + 10} width={17} height={17} />
+            <NodeIcon look={t} x={b.x0 + 12} y={b.y0 + 10} size={17} />
             <text className="glabel" x={b.x0 + 35} y={b.y0 + 23}>
               {n.name}
             </text>
@@ -65,12 +76,12 @@ export function LayerScene({ doc, layer, ghost, flags = NONE }: { doc: ArchyDoc;
       {nodes
         .filter((n) => !isGroup(n))
         .map((n) => {
-          const t = typeInfo(n.type);
+          const t = nodeInfo(doc, n);
           return (
             <g key={n.id} className={`node ${cls(n)}`} data-id={ghost ? undefined : n.id} transform={`translate(${n.x - NODE_W / 2},${n.y - NODE_H / 2})`}>
               <rect className="card" width={NODE_W} height={NODE_H} rx={10} />
               <rect className="ibg" x={10} y={12} width={28} height={28} rx={8} />
-              <use href={`#i-${t.icon}`} x={14} y={16} width={20} height={20} />
+              <NodeIcon look={t} x={14} y={16} size={20} />
               <text className="nm" x={46} y={24}>
                 {clip(n.name, 13)}
               </text>

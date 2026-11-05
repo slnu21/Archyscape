@@ -43,6 +43,8 @@ export default function App() {
         if (action === "escape") setExporting(false);
         return;
       }
+      // 다른 대화상자(내 개체 편집 등)가 열려 있으면 캔버스 단축키를 쓰지 않는다 — Esc 는 그 대화상자가 처리
+      if (document.getElementById("modal")) return;
       ev.preventDefault();
       switch (action) {
         case "save":

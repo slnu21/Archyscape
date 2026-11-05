@@ -218,3 +218,21 @@ kbd { font: 11px ui-monospace, Consolas, monospace; border: 1px solid var(--line
 .toast.err { background: var(--danger); color: #fff; }
 .marquee { fill: var(--accent); fill-opacity: .07; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; pointer-events: none; vector-effect: non-scaling-stroke; }
 #pMulti .row .btn { flex: 1; padding-left: 4px; padding-right: 4px; }
+.glyph { fill: currentColor; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.cat .catadd { float: right; border: 0; background: none; color: var(--accent); font-size: 11px; font-weight: 700; padding: 0; cursor: pointer; }
+.mineEmpty { font-size: 11px; line-height: 1.5; }
+.item.mine { position: relative; }
+.item.mine .edit { position: absolute; top: 2px; right: 3px; border: 0; background: none; color: var(--muted); font-size: 11px; padding: 2px; opacity: 0; cursor: pointer; }
+.item.mine:hover .edit { opacity: 1; }
+.item .glyph, .ctpreview .glyph { font-size: inherit; }
+select.inl { border: 1px solid var(--line); background: var(--panel-2); border-radius: 6px; padding: 1px 4px; max-width: 100%; }
+.mbox.ctype { width: min(520px, calc(100vw - 32px)); height: auto; max-height: 90vh; overflow: auto; }
+.mbox.ctype .mhead b { flex: 1; }
+.ctbody { display: grid; grid-template-columns: 92px 1fr; gap: 14px; padding: 14px 16px 4px; align-items: start; }
+.ctpreview .item { cursor: default; padding: 12px 4px; }
+.ctfields .fld { grid-template-columns: 34px 1fr; }
+.mbox.ctype .sub { padding: 0 16px; }
+.ctgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 4px; padding: 6px 16px 12px; }
+.cticon { height: 34px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-2); display: flex; align-items: center; justify-content: center; color: var(--text); }
+.cticon:hover { border-color: var(--accent); }
+.cticon.on { border-color: var(--accent); background: var(--accent); color: #fff; }

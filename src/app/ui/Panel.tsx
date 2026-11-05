@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { aboveType, createAbove } from "../core/anchor";
 import * as C from "../core/commands";
+import { customTypes, nodeInfo, setNodeCustom } from "../core/custom";
 import { EDGE_KINDS, LAYER_KINDS, LINK_KINDS, typeInfo } from "../core/catalog";
 import { isGroup } from "../core/geometry";
 import { impactOf } from "../core/impact";
@@ -79,7 +80,10 @@ function NodeSection({ id }: { id: string }) {
   const apply = useEditor((s) => s.apply);
   const set = useEditor((s) => s.set);
   const n = nodeById(doc, id)!;
-  const t = typeInfo(n.type);
+  const t = nodeInfo(doc, n);
+  const base = typeInfo(n.type);
+  // 같은 성격(그룹/일반)의 내 개체로만 바꿀 수 있다
+  const mine = customTypes(doc).filter((c) => !!typeInfo(c.base).group === !!base.group);
   const nli = layerIndex(doc, n.layer);
   const down = doc.links.filter((l) => l.from === n.id);
   const up = doc.links.filter((l) => l.to === n.id);
@@ -105,7 +109,26 @@ function NodeSection({ id }: { id: string }) {
       )}
       <dl className="kv">
         <dt>종류</dt>
-        <dd>{t.label}</dd>
+        <dd>
+          {mine.length > 0 ? (
+            <select
+              id="pCustom"
+              className="inl"
+              value={n.custom ?? ""}
+              title="내 개체로 바꾸기 — 동작은 그 개체의 기준 종류를 따릅니다"
+              onChange={(e) => apply((d) => setNodeCustom(d, n.id, e.target.value || null))}
+            >
+              <option value="">{base.label}</option>
+              {mine.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label} (내 개체)
+                </option>
+              ))}
+            </select>
+          ) : (
+            t.label
+          )}
+        </dd>
         <dt>레이어</dt>
         <dd>
           L{nli} · {layerById(doc, n.layer)?.name}

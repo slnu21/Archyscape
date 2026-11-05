@@ -419,6 +419,74 @@ const suites = [
     await key("z", CTRL);
     await evaluate(`${S}.set({ ghost: true, sel: null })`);
   },
+
+  // custom-object
+  async ({ send, evaluate, docPath }) => {
+    const { click, key, center, typeInto } = io(send, evaluate);
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: null, ghost: false })`);
+    await sleep(60);
+    check("팔레트에 내 개체 칸(처음엔 안내)", (await evaluate(`!!document.querySelector("#palette .mineEmpty")`)) === true);
+
+    await press("#ctNew");
+    check("＋ 새 개체로 편집기가 열린다", (await evaluate(`!!document.querySelector("#modal .ctype")`)) === true);
+    await typeInto("#ctLabel", "CCTV");
+    await typeInto("#ctBase", "workstation");
+    await press('.cticon[data-icon="camera"]');
+    await press("#ctSave");
+    const t = await evaluate(`JSON.stringify(${S}.doc.types)`);
+    check("만들면 문서에 종류가 생기고 팔레트에 보인다", t === '[{"id":"t-1","label":"CCTV","base":"workstation","icon":"camera"}]' && (await evaluate(`document.querySelectorAll("#mine .item").length`)) === 1, t);
+
+    // 내 개체를 캔버스에 놓기(끌어 놓기는 DataTransfer 로 흉내 — 실제 마우스는 scripts/osdrag.mjs)
+    await evaluate(`(() => { const cv = document.getElementById('cv'); const r = cv.getBoundingClientRect(); const v = ${S}.view; const dt = new DataTransfer(); dt.setData('text/plain', 'custom:t-1');
+      cv.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: r.left + v.x + 1000 * v.k, clientY: r.top + v.y + 300 * v.k, bubbles: true, cancelable: true })); })()`);
+    await sleep(80);
+    const placed = await evaluate(`(() => { const s = ${S}; const n = s.doc.nodes.find(n => n.id === s.sel.id); return n.type + " " + n.custom + " " + n.name; })()`);
+    check("놓으면 기준 종류 + 내 개체 이름", placed === "workstation t-1 CCTV 1", placed);
+    const nid = await evaluate(`${S}.sel.id`);
+    const card = `#scene [data-id="${nid}"]`;
+    check("카드 설명줄에 내 개체 이름", (await evaluate(`document.querySelector('${card} .sb').textContent`)) === "CCTV");
+
+    // 고치면 놓인 요소에 바로 반영 — 글자 아이콘
+    await press("#mine .item .edit");
+    await typeInto("#ctLabel", "카메라");
+    await typeInto("#ctGlyph", "캠");
+    await press("#ctSave");
+    check("이름·글자 고치면 캔버스에 바로", (await evaluate(`document.querySelector('${card} .sb').textContent + "/" + document.querySelector('${card} .glyph')?.textContent`)) === "카메라/캠");
+
+    // 열린 편집기에서는 캔버스 단축키가 먹지 않고 Esc 로 닫힌다
+    await evaluate(`${S}.select({ type: "node", id: "${nid}" })`);
+    await press("#mine .item .edit");
+    await press('.cticon[data-icon="key"]');
+    await key("Delete");
+    check("편집기가 열려 있으면 Delete 가 요소를 지우지 않는다", (await evaluate(`${S}.doc.nodes.some(n => n.id === "${nid}")`)) === true);
+    await key("Escape");
+    check("Esc 로 편집기 닫기(고친 것은 버림)", (await evaluate(`!!document.getElementById("modal")`)) === false && (await evaluate(`${S}.doc.types[0].icon`)) === "camera");
+
+    // 놓인 기본 요소를 내 개체로 바꾸기
+    await evaluate(`${S}.select({ type: "node", id: "ws-01" })`);
+    await sleep(60);
+    await typeInto("#pCustom", "t-1");
+    check("패널에서 기존 요소를 내 개체로", (await evaluate(`${S}.doc.nodes.find(n => n.id === "ws-01").custom`)) === "t-1");
+
+    // 저장하면 파일에 종류가 남는다
+    await key("s", CTRL);
+    await until(async () => !String(await evaluate("document.title")).startsWith("● "), 4000);
+    const saved = JSON.parse(fs.readFileSync(docPath, "utf8"));
+    check("저장한 파일에 types·custom", saved.types?.[0]?.label === "카메라" && saved.nodes.find((n) => n.id === nid)?.custom === "t-1");
+
+    // 종류 지우기 — 요소는 남고 기본 종류로, Ctrl+Z 로 복구
+    await press("#mine .item .edit");
+    await press("#ctDel");
+    const after = await evaluate(`(() => { const s = ${S}; const n = s.doc.nodes.find(n => n.id === "${nid}"); return s.doc.types.length + " " + n.type + " " + (n.custom ?? "-") + " " + document.querySelector('${card} .sb').textContent; })()`);
+    check("종류를 지우면 요소는 기본 종류로 남는다", after === "0 workstation - 워크스테이션", after);
+    await key("z", CTRL);
+    check("Ctrl+Z 로 종류 복구", (await evaluate(`${S}.doc.types?.length`)) === 1 && (await evaluate(`${S}.doc.nodes.find(n => n.id === "${nid}").custom`)) === "t-1");
+    await evaluate(`${S}.set({ ghost: true, sel: null })`);
+  },
 ];
 
 let app;

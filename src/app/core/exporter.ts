@@ -1,4 +1,5 @@
 import { EDGE_KINDS, LAYER_KINDS, LINK_KINDS, typeInfo } from "./catalog";
+import { customTypeById } from "./custom";
 import { impactOf } from "./impact";
 import { edgesOfLayer, nodeById, nodesOfLayer } from "./query";
 import type { ArchyDoc } from "./types";
@@ -22,7 +23,10 @@ export function toMarkdown(doc: ArchyDoc, opts: { impactOf?: string } = {}): str
     if (!nodes.length) out.push("- (비어 있음)");
     for (const n of nodes) {
       const extra = [n.sub, n.parent ? `포함: ${name(n.parent)}` : ""].filter(Boolean).join(" · ");
-      out.push(`- **${n.name}** \`${n.id}\` — ${typeInfo(n.type).label}${extra ? ` · ${extra}` : ""}`);
+      // 사용자 개체는 이름과 동작 기준(기본 종류)을 함께 — 에이전트가 성격을 짐작할 수 있게
+      const c = customTypeById(doc, n.custom);
+      const kind = c ? `${c.label} (사용자 개체 · ${typeInfo(n.type).label} 기준)` : typeInfo(n.type).label;
+      out.push(`- **${n.name}** \`${n.id}\` — ${kind}${extra ? ` · ${extra}` : ""}`);
     }
     const es = edgesOfLayer(doc, L.id);
     if (es.length) {

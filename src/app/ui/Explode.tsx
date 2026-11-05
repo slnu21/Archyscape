@@ -5,7 +5,9 @@ import { impactOf } from "../core/impact";
 import { edgesOfLayer, nodeById, nodesOfLayer } from "../core/query";
 import { centerIso, stepTouches } from "../core/scenario";
 import { useEditor } from "../store/editor";
+import { nodeInfo } from "../core/custom";
 import { FlowDot } from "./FlowDot";
+import { NodeIcon } from "./LayerScene";
 import { EXPLODE_ISO, layerColor } from "./theme";
 
 /** 분해도 — 모든 레이어를 아이소메트릭으로 띄우고 레이어 간 관계를 수직선으로 */
@@ -72,7 +74,9 @@ export function Explode() {
                 return (
                   <g key={m.id} data-id={m.id}>
                     <polygon className={`etile ${cls}`} points={pointsAttr(projectBox(box(m), i, iso))} />
-                    <use className="eicon" href={`#i-${typeInfo(m.type).icon}`} x={cx - 11} y={cy - 34} width={22} height={22} />
+                    <g className="eicon">
+                      <NodeIcon look={nodeInfo(doc, m)} x={cx - 11} y={cy - 34} size={22} />
+                    </g>
                     <text className="elbl" x={cx} y={cy + 4}>
                       {m.name}
                     </text>

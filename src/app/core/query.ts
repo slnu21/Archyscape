@@ -21,6 +21,7 @@ export function newId(doc: ArchyDoc, prefix: string): string {
     ...doc.edges.map((x) => x.id),
     ...doc.links.map((x) => x.id),
     ...doc.scenarios.map((x) => x.id),
+    ...(doc.types ?? []).map((x) => x.id),
   ]);
   let n = 1;
   while (used.has(`${prefix}-${n}`)) n++;
