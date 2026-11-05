@@ -16,6 +16,9 @@ export function Timeline() {
   const set = useEditor((s) => s.set);
   const [chainStart, setChainStart] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
+  /** 끄는 중인 단계와 놓일 자리(그 칩 — 왼쪽에서 끌면 뒤에, 오른쪽에서 끌면 앞에) */
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [dropAt, setDropAt] = useState<number | null>(null);
   const chipsRef = useRef<HTMLDivElement>(null);
   const sc = doc.scenarios.find((s) => s.id === scenarioId) ?? null;
   const cur = sc?.steps[step];
@@ -51,6 +54,13 @@ export function Timeline() {
     if (from === sel.id) return;
     apply((d) => C.addStep(d, sc.id, { from, to: sel.id, label: "" }));
     setChainStart(null);
+  };
+
+  /** 단계 순서 바꾸기 — 고른 단계가 새 자리를 따라간다 */
+  const move = (from: number, to: number) => {
+    if (!sc || from === to) return;
+    apply((d) => C.moveStep(d, sc.id, from, to));
+    set({ playing: false, step: to });
   };
 
   const name = (id: string) => nodeById(doc, id)?.name ?? "(삭제됨)";
@@ -141,15 +151,65 @@ export function Timeline() {
               return (
                 <span
                   key={i}
-                  className={`chip ${i === step ? "on" : i < step ? "done" : ""} ${bad ? "bad" : ""}`}
+                  className={`chip ${i === step ? "on" : i < step ? "done" : ""} ${bad ? "bad" : ""} ${dropAt === i && dragFrom !== null && dragFrom !== i ? (dragFrom < i ? "dropafter" : "dropbefore") : ""}`}
                   data-step={i}
-                  title={st.label}
+                  title={st.label ? `${st.label} · 끌어서 순서 바꾸기` : "끌어서 순서 바꾸기"}
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData("text/x-archyscape-step", String(i));
+                    e.dataTransfer.effectAllowed = "move";
+                    setDragFrom(i);
+                  }}
+                  onDragOver={(e) => {
+                    if (dragFrom === null) return;
+                    e.preventDefault();
+                    setDropAt(i);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const from = Number(e.dataTransfer.getData("text/x-archyscape-step"));
+                    if (Number.isInteger(from)) move(from, i);
+                    setDragFrom(null);
+                    setDropAt(null);
+                  }}
+                  onDragEnd={() => {
+                    setDragFrom(null);
+                    setDropAt(null);
+                  }}
                   onClick={() => {
                     set({ playing: false });
                     playStep(i);
                   }}
                 >
+                  {i === step && !playing && (
+                    <button
+                      className="cx mv"
+                      id="bStepEarlier"
+                      title="이 단계를 앞으로"
+                      disabled={i <= 0}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        move(i, i - 1);
+                      }}
+                    >
+                      ‹
+                    </button>
+                  )}
                   {i + 1}. {name(st.to)}
+                  {i === step && !playing && (
+                    <button
+                      className="cx mv"
+                      id="bStepLater"
+                      title="이 단계를 뒤로"
+                      disabled={i >= sc.steps.length - 1}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        move(i, i + 1);
+                      }}
+                    >
+                      ›
+                    </button>
+                  )}
                   <button
                     className="cx"
                     title="단계 삭제"

@@ -512,6 +512,42 @@ const suites = [
     await evaluate(`${S}.set({ sel: null })`);
   },
 
+  // step-reorder
+  async ({ send, evaluate }) => {
+    const { click, key, center } = io(send, evaluate);
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    const tos = () => evaluate(`(() => { const s = ${S}; return s.doc.scenarios.find(x => x.id === s.scenario).steps.map(x => x.to).join(","); })()`);
+    await evaluate(`(() => { const s = ${S}; const sc = s.doc.scenarios.find(x => x.steps.length >= 3); s.set({ mode: "edit", scenario: sc.id, step: -1, playing: false, sel: null }); })()`);
+    await sleep(80);
+    const orig = (await tos()).split(",");
+    await press('#chips .chip[data-step="0"]');
+    await sleep(60);
+    check("단계를 고르면 ◀ ▶ 순서 버튼", (await evaluate(`!!document.getElementById("bStepLater") && document.getElementById("bStepEarlier").disabled`)) === true);
+    await press("#bStepLater");
+    check("▶ 로 뒤로 — 고른 단계가 따라간다", (await tos()) === [orig[1], orig[0], ...orig.slice(2)].join(",") && (await evaluate(`${S}.step`)) === 1);
+    await press("#bStepEarlier");
+    check("◀ 로 다시 앞으로", (await tos()) === orig.join(","));
+
+    // 칩을 끌어 놓기(HTML5 끌어 놓기를 DataTransfer 로 흉내)
+    await evaluate(`(() => { const chips = document.querySelectorAll("#chips .chip[data-step]"); const dt = new DataTransfer();
+      chips[0].dispatchEvent(new DragEvent("dragstart", { dataTransfer: dt, bubbles: true })); })()`);
+    await sleep(40); // 실제 끌기처럼 dragstart 뒤 화면이 한 번 그려진 다음 dragover
+    await evaluate(`document.querySelectorAll("#chips .chip[data-step]")[2].dispatchEvent(new DragEvent("dragover", { dataTransfer: new DataTransfer(), bubbles: true, cancelable: true }))`);
+    await sleep(60);
+    check("끄는 동안 놓일 자리 표시", (await evaluate(`document.querySelectorAll("#chips .chip.dropafter").length`)) === 1);
+    await evaluate(`(() => { const chips = document.querySelectorAll("#chips .chip[data-step]"); const dt = new DataTransfer(); dt.setData("text/x-archyscape-step", "0");
+      chips[2].dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+      chips[0].dispatchEvent(new DragEvent("dragend", { dataTransfer: dt, bubbles: true })); })()`);
+    await sleep(60);
+    check("칩을 끌어 놓으면 그 자리로", (await tos()) === [orig[1], orig[2], orig[0], ...orig.slice(3)].join(",") && (await evaluate(`document.querySelectorAll("#chips .chip.dropafter, #chips .chip.dropbefore").length`)) === 0);
+    await key("z", CTRL);
+    check("Ctrl+Z 로 순서 되돌리기", (await tos()) === orig.join(","));
+    await evaluate(`${S}.set({ step: -1, playing: false })`);
+  },
+
   // recent-autosave
   async ({ send, evaluate, docPath }) => {
     const { click, key, center, typeInto } = io(send, evaluate);

@@ -174,6 +174,16 @@ export function removeStep(doc: ArchyDoc, scenarioId: string, index: number): Ar
   };
 }
 
+/** 단계를 from 자리에서 to 자리로 옮긴다(나머지는 밀린다). 범위 밖이거나 같으면 무변경. */
+export function moveStep(doc: ArchyDoc, scenarioId: string, from: number, to: number): ArchyDoc {
+  const s = doc.scenarios.find((x) => x.id === scenarioId);
+  if (!s || from === to || from < 0 || to < 0 || from >= s.steps.length || to >= s.steps.length) return doc;
+  const steps = [...s.steps];
+  const [moved] = steps.splice(from, 1);
+  steps.splice(to, 0, moved);
+  return { ...doc, scenarios: doc.scenarios.map((x) => (x.id === scenarioId ? { ...x, steps } : x)) };
+}
+
 /** 노드의 상자 중심 — UI 가 링크 대상 위치를 고를 때 */
 export const centerOf = (n: ArchyNode) => {
   const b = box(n);
