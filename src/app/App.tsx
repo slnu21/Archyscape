@@ -18,6 +18,8 @@ import { IconSprite } from "./ui/icons";
 import { Palette } from "./ui/Palette";
 import { Navigator } from "./ui/Navigator";
 import { Panel } from "./ui/Panel";
+import { RecoveryBar } from "./ui/RecoveryBar";
+import { AUTOSAVE_MS, autosaveNow, clearRecovery, initSession, useSession } from "./ui/session";
 import { togglePlay } from "./ui/playback";
 import { copySelection, cutSelection, deleteSelection, duplicate, nudge, paste, selectAll } from "./ui/selectionActions";
 import { Timeline } from "./ui/Timeline";
@@ -150,17 +152,22 @@ export default function App() {
     if (inTauri()) getCurrentWindow().setTitle(title).catch(() => {});
   }, [title]);
 
-  // 시작: 파일 연결로 받은 문서 · 닫기 전에 저장 안 한 변경 확인
+  // 시작: 최근 목록·복구본을 먼저 읽고(열기가 복구본을 지우지 않게) 파일 연결로 받은 문서를 연다.
+  // 저장 안 한 변경은 주기적으로 복구본에 쓰고, 닫을 때 확인한다.
   useEffect(() => {
-    openInitial();
-    if (!inTauri()) return;
+    initSession().then(openInitial);
+    const timer = window.setInterval(() => void autosaveNow(), AUTOSAVE_MS);
+    if (!inTauri()) return () => window.clearInterval(timer);
     const win = getCurrentWindow();
     const off = win.onCloseRequested(async (ev) => {
-      if (!isDirty(useEditor.getState())) return;
       ev.preventDefault();
-      if (await confirmDiscard()) await win.destroy();
+      if (isDirty(useEditor.getState()) && !(await confirmDiscard())) return;
+      // 버리기로 했거나 깨끗하면 복구본은 필요 없다(복구 제안에 답하지 않았으면 남긴다)
+      if (!useSession.getState().offer) await clearRecovery();
+      await win.destroy();
     });
     return () => {
+      window.clearInterval(timer);
       off.then((f) => f());
     };
   }, []);
@@ -187,6 +194,7 @@ export default function App() {
         <Panel />
       </div>
       {exporting && <ExportModal onClose={() => setExporting(false)} onSaveFile={(tab, text) => exportFile(tab, text)} />}
+      <RecoveryBar />
       <Toast />
     </>
   );

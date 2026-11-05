@@ -35,7 +35,6 @@ Atlas 프로젝트 #40 · GitHub `slnu21/Archyscape`(private).
 
 ## 백로그
 
-- 최근 파일 목록·자동 저장
 - 내 개체 앱 전역 라이브러리(문서 간 공유·가져오기/내보내기). 지금은 문서마다 저장
 - 단일 인스턴스(이미 떠 있으면 그 창에서 열기) — tauri-plugin-single-instance, 새 의존성 확인
 - THIRD-PARTY-NOTICES 에 Rust 간접 의존 전체 목록(cargo about) — 공개 전

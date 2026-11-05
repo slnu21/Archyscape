@@ -1,6 +1,28 @@
+mod appstate;
 mod fileio;
 
 use std::path::PathBuf;
+use tauri::Manager;
+
+fn state_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    appstate::state_dir(|| app.path().app_data_dir().ok())
+}
+
+/// 앱 상태 파일(최근 파일·복구본) 읽기 — 없으면 null
+#[tauri::command]
+fn app_state_read(app: tauri::AppHandle, name: String) -> Result<Option<String>, String> {
+    appstate::read(&state_dir(&app)?, &name)
+}
+
+#[tauri::command]
+fn app_state_write(app: tauri::AppHandle, name: String, contents: String) -> Result<(), String> {
+    appstate::write(&state_dir(&app)?, &name, &contents)
+}
+
+#[tauri::command]
+fn app_state_remove(app: tauri::AppHandle, name: String) -> Result<(), String> {
+    appstate::remove(&state_dir(&app)?, &name)
+}
 
 /// 문서·내보내기 파일 읽기. 경로는 사용자가 대화상자로 고른 것.
 #[tauri::command]
@@ -24,7 +46,14 @@ fn initial_file() -> Option<String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![read_text_file, write_text_file, initial_file])
+        .invoke_handler(tauri::generate_handler![
+            read_text_file,
+            write_text_file,
+            initial_file,
+            app_state_read,
+            app_state_write,
+            app_state_remove
+        ])
         .run(tauri::generate_context!())
         .expect("Archyscape 실행 실패");
 }
