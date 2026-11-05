@@ -3,7 +3,7 @@ import { explodeBounds, layerBounds, viewBoxAttr } from "../core/bounds";
 import { imageFileName } from "../core/filename";
 import { layerById, layerIndex } from "../core/query";
 import { useEditor } from "../store/editor";
-import { ExplodeScene } from "./Explode";
+import { ExplodeScene } from "./ExplodeScene";
 import { exportImage } from "./fileActions";
 import { LayerScene } from "./LayerScene";
 import { snapshotSvg, svgToPng } from "./svgSnapshot";

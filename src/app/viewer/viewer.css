@@ -1,0 +1,36 @@
+/* 내보낸 뷰어 레이아웃 — 장면(카드·연결·분해도) 모양은 앱의 styles.css 를 그대로 쓴다 */
+body { overflow: hidden; }
+.vw { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--text); }
+.vh { display: flex; align-items: center; gap: 14px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.vtitle { font-size: 15px; }
+.vh .seg { display: flex; gap: 2px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 2px; }
+.vh .seg button { border: 0; background: none; padding: 4px 12px; border-radius: 7px; color: var(--muted); font-weight: 600; }
+.vh .seg button.on { background: var(--panel); color: var(--text); box-shadow: var(--shadow); }
+.vplay { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+.vplay select, .vplay button { border: 1px solid var(--line); background: var(--panel-2); border-radius: 7px; padding: 4px 8px; }
+.vplay button.play { background: var(--pulse); border-color: var(--pulse); color: #fff; font-weight: 700; }
+.vplay button:disabled { opacity: .4; }
+.vcap { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vbrand { margin-left: auto; font-size: 11.5px; color: var(--muted); }
+.vbody { flex: 1; min-height: 0; display: grid; grid-template-columns: 200px 1fr 290px; }
+.vlayers { background: var(--panel); border-right: 1px solid var(--line); padding: 10px; display: flex; flex-direction: column; gap: 6px; overflow: auto; }
+.vlayer { text-align: left; border: 1px solid var(--line); border-left: 4px solid; border-radius: 8px; background: var(--panel-2); padding: 7px 9px; display: flex; flex-direction: column; gap: 2px; }
+.vlayer.on { border-color: var(--accent); border-left-width: 4px; background: var(--accent-soft); }
+.vlayer b { font-size: 12.5px; }
+.vmain { position: relative; min-width: 0; background: var(--canvas); }
+.vmain svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; }
+#vCanvas { cursor: grab; touch-action: none; }
+.vghost { opacity: .35; pointer-events: none; }
+.vhint { position: absolute; left: 12px; bottom: 10px; font-size: 11.5px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 3px 8px; pointer-events: none; }
+.vside { background: var(--panel); border-left: 1px solid var(--line); padding: 14px; overflow: auto; font-size: 13px; }
+.vside h3 { margin: 0 0 10px; font-size: 14px; }
+.vside .btn.on { border-color: var(--danger); color: var(--danger); }
+.vimpact { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.vfail { padding: 20px; color: var(--danger); }
+@media (max-width: 900px) {
+  .vbody { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
+  .vlayers { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  .vlayer { flex: none; }
+  .vside { max-height: 40vh; border-left: 0; border-top: 1px solid var(--line); }
+  .vbrand { display: none; }
+}

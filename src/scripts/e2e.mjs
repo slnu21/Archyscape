@@ -4,7 +4,7 @@
 // - 디버그 exe 는 dev 서버(1480)를 띄우므로 릴리스 exe 로 돈다: `npx tauri build --no-bundle`.
 // - Archyscape 가 이미 떠 있으면 먼저 끌 것.
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import os from "node:os";
@@ -23,11 +23,11 @@ function check(name, ok, detail = "") {
   if (!ok) failures++;
 }
 
-async function cdp() {
+async function cdp(port = PORT) {
   let target;
   for (let i = 0; i < 80 && !target; i++) {
     try {
-      const list = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
+      const list = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
       target = list.find((t) => t.type === "page");
     } catch {
       /* 아직 안 떴다 */
@@ -59,6 +59,30 @@ async function cdp() {
     return r.result?.result?.value;
   };
   return { ws, send, evaluate };
+}
+
+/** 내보낸 뷰어 HTML 을 실제 브라우저(헤드리스 Edge)로 — 따로 디버깅 포트·프로필 */
+const EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
+let edgePort = 9340;
+async function openEdge(url) {
+  const port = edgePort++;
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "archyscape-edge-"));
+  const proc = spawn(EDGE, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--no-first-run", "--window-size=1400,900", url], { stdio: "ignore" });
+  const { ws, evaluate } = await cdp(port);
+  return {
+    evaluate,
+    close: async () => {
+      ws.close();
+      // Edge 는 자식 프로세스를 여럿 띄운다 — 트리째 끈다(부모만 끄면 프로필 폴더를 잡고 남는다)
+      spawnSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { stdio: "ignore" });
+      await sleep(300);
+      try {
+        fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      } catch {
+        /* 임시 폴더 — 못 지워도 테스트 결과와 무관 */
+      }
+    },
+  };
 }
 
 const until = async (fn, ms = 6000) => {
@@ -590,6 +614,56 @@ const suites = [
     for (let i = 0; i < 3; i++) await key("z", CTRL); // 자동 배치 · U20 · 끌기
     check("되돌리면 U 없던 처음으로", (await u("host-01")) === "null" && (await u("host-02")) === "null");
     await evaluate(`${S}.set({ sel: null })`);
+  },
+
+  // html-viewer — 내보낸 파일을 실제 브라우저(헤드리스 Edge)로 열어 조작한다
+  async ({ send, evaluate, tmp }) => {
+    const { click, key, center } = io(send, evaluate);
+    await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: null, impact: null })`);
+    const c = await center("#bExport");
+    await click(c.x, c.y);
+    const t = await center('[data-tab="viewer"]');
+    await click(t.x, t.y);
+    const html = await evaluate(`window.__archyscapeViewer.html()`);
+    await key("Escape");
+    check("뷰어 HTML 은 파일 하나(외부 참조 없음)", html.startsWith("<!doctype html>") && !/<script[^>]+src=|<link[^>]+href=/.test(html) && html.includes('id="archy-doc"'), String(html.length));
+    const file = path.join(tmp, "뷰어 테스트.html");
+    fs.writeFileSync(file, html);
+    const url = "file:///" + file.replace(/\\/g, "/");
+    const edge = await openEdge(url + "#layer=L1");
+    try {
+      const E = edge.evaluate;
+      check("브라우저에서 열면 #layer 로 시작(L1 카드 9)", await until(async () => (await E(`document.querySelectorAll("#vCanvas .node[data-id]").length`)) === 9, 6000));
+      check("문서 제목이 창 제목", (await E("document.title")).includes("— Archyscape 뷰어"));
+      await E(`document.querySelector('.vlayer[data-layer="L2"]').click()`);
+      await sleep(100);
+      check("레이어 목록으로 전환하고 주소에 남긴다", (await E(`document.querySelectorAll("#vCanvas .node[data-id]").length`)) === 4 && (await E("location.hash")).includes("layer=L2"), (await E(`document.querySelectorAll("#vCanvas .node[data-id]").length`)) + " " + (await E("location.hash")));
+      await E(`document.querySelector('#vCanvas [data-id="vm-web"] .card').dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 1 })); document.querySelector('#vCanvas [data-id="vm-web"] .card').dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1 }))`);
+      await sleep(100);
+      check("요소를 누르면 정보와 레이어 간 관계", String(await E(`document.getElementById("vNode")?.textContent ?? ""`)).includes("ESXi host-01"));
+      await E(`[...document.querySelectorAll("#vNode .lk")].find(b => b.textContent.includes("ESXi host-01")).click()`);
+      await sleep(100);
+      check("관계를 누르면 그 레이어·요소로", (await E("location.hash")).includes("layer=L1") && (await E("location.hash")).includes("sel=host-01"));
+      await E(`document.getElementById("vImpactBtn").click()`);
+      await sleep(100);
+      check("영향 분석(host-01 → VM·서비스)", String(await E(`document.getElementById("vImpact")?.textContent ?? ""`)).includes("VM web-01") && (await E(`document.querySelectorAll(".vlayer .meta")[0].textContent`)).includes("영향"));
+      await E(`document.getElementById("vModeExplode").click()`);
+      await sleep(100);
+      check("분해도 — 영향 받은 타일 강조", (await E(`document.querySelectorAll("#vExplode .eplane").length`)) === 4 && (await E(`document.querySelectorAll("#vExplode .etile.imp").length`)) >= 3);
+      await E(`document.getElementById("vNext").click()`);
+      await E(`document.getElementById("vNext").click()`);
+      await sleep(100);
+      check("흐름 단계 넘기기", String(await E(`document.getElementById("vCap").textContent`)).startsWith("2/"));
+    } finally {
+      await edge.close();
+    }
+    // 링크로 다른 화면 — 분해도 + 영향 분석
+    const edge2 = await openEdge(url + "#mode=explode&impact=ups-1");
+    try {
+      check("#mode=explode&impact=ups-1 링크로 그 화면", await until(async () => (await edge2.evaluate(`document.querySelectorAll("#vExplode .etile.imp").length`)) >= 4, 6000));
+    } finally {
+      await edge2.close();
+    }
   },
 
   // recent-autosave

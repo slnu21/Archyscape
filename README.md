@@ -19,6 +19,7 @@
 - 흐름 시나리오 재생: 패킷·데이터가 레이어를 오가며 이동
 - AI용 내보내기(Markdown 요약 · JSON 원본), 이미지 내보내기(SVG/PNG · 클립보드 복사 → 파워포인트)
 - 내 개체: 기본 목록에 없는 장비(CCTV·PLC 등)를 이름·아이콘(또는 글자)을 붙여 만들어 쓰기. 동작은 고른 기본 종류를 따름
+- 인터랙티브 HTML 뷰어 내보내기: 파일 하나로 브라우저에서 레이어·분해도·관계·영향 분석·흐름 재생(읽기 전용·오프라인·`#` 링크)
 - 오프라인·로컬 파일(`.archyscape`)
 
 ## 시작하기
@@ -41,6 +42,7 @@
 | 영향 분석 | 요소 선택 → 영향 분석 |
 | 흐름 기록·재생 | 아래 타임라인 ＋(새 시나리오) → 요소를 차례로 골라 ＋ 단계 → `Space` |
 | AI에게 넘기기 | 내보내기 → AI 컨텍스트(Markdown) 복사 또는 파일로 저장 |
+| 앱 없는 사람에게 보여 주기 | 내보내기 → 뷰어 (HTML) → HTML 저장. 받은 사람은 브라우저로 열어 레이어·분해도·관계·영향 분석·흐름 재생을 봅니다(읽기 전용, 오프라인). 주소 뒤 `#layer=L2&sel=vm-db` 처럼 화면을 가리킬 수 있습니다 |
 | 파워포인트·문서에 넣기 | 내보내기 → 이미지 → 레이어 또는 분해도를 고르고 **PNG 복사** 후 붙여넣기, 또는 SVG/PNG 저장(SVG 는 확대해도 선명, 파워포인트에서 "도형으로 변환" 가능) |
 
 ## 개발
@@ -79,6 +81,7 @@ Infrastructure diagrams are usually a single picture, so it's hard to trace whic
 - Flow scenario playback across layers
 - AI-ready export (Markdown summary, JSON source) and image export (SVG/PNG, copy to clipboard for PowerPoint)
 - Custom objects: name your own element types (e.g. CCTV, PLC) with an icon or 1–2 letter glyph; they behave like a chosen built-in type
+- Interactive HTML viewer export: one self-contained file anyone can open in a browser (layers, exploded view, relations, impact analysis, flow playback; read-only, offline, deep links via `#`)
 - Offline, local files (`.archyscape`)
 
 ## Getting started
