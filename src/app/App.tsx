@@ -19,6 +19,7 @@ import { Palette } from "./ui/Palette";
 import { Navigator } from "./ui/Navigator";
 import { Panel } from "./ui/Panel";
 import { togglePlay } from "./ui/playback";
+import { copySelection, cutSelection, deleteSelection, duplicate, nudge, paste, selectAll } from "./ui/selectionActions";
 import { Timeline } from "./ui/Timeline";
 import { Toast } from "./ui/Toast";
 import "./styles.css";
@@ -81,9 +82,33 @@ export default function App() {
           break;
         }
         case "delete":
-          if (st.sel?.type === "node") st.apply((d) => C.deleteNode(d, st.sel!.id));
-          else if (st.sel?.type === "edge") st.apply((d) => C.deleteEdge(d, st.sel!.id));
+          if (!deleteSelection() && st.sel?.type === "edge") st.apply((d) => C.deleteEdge(d, st.sel!.id));
           break;
+        case "selectAll":
+          selectAll();
+          break;
+        case "copy":
+          copySelection();
+          break;
+        case "cut":
+          cutSelection();
+          break;
+        case "paste":
+          paste();
+          break;
+        case "duplicate":
+          duplicate();
+          break;
+        case "nudgeLeft":
+        case "nudgeRight":
+        case "nudgeUp":
+        case "nudgeDown": {
+          if (st.mode !== "edit") break;
+          const g = ev.shiftKey ? 50 : 10;
+          const [dx, dy] = { nudgeLeft: [-g, 0], nudgeRight: [g, 0], nudgeUp: [0, -g], nudgeDown: [0, g] }[action];
+          nudge(dx, dy);
+          break;
+        }
         case "togglePlay":
           togglePlay();
           break;

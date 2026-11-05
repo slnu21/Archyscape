@@ -32,6 +32,7 @@
 | 잇기 | `C`(연결 도구) → 출발 요소 → 도착 요소 |
 | 레이어 이동 | 오른쪽 아래 레이어 판 클릭, `PgUp`/`PgDn` |
 | 위·아래 레이어 관계 | 요소 선택 → 오른쪽 패널 "레이어 간 관계"에서 아래 요소와 종류 고르고 추가 |
+| 여러 개 다루기 | `Ctrl`+클릭 또는 `Shift`+빈 곳 끌기로 고르기 → 패널에서 정렬·고르게 분배, `Ctrl+C`/`V`/`D` 복사·붙여넣기·복제, 방향키로 조금씩 이동(다른 레이어에 붙이면 같은 자리) |
 | 전체 보기 | `E`(분해도) |
 | 영향 분석 | 요소 선택 → 영향 분석 |
 | 흐름 기록·재생 | 아래 타임라인 ＋(새 시나리오) → 요소를 차례로 골라 ＋ 단계 → `Space` |
@@ -80,7 +81,7 @@ Infrastructure diagrams are usually a single picture, so it's hard to trace whic
 - The sample "본사 IT 인프라" (HQ IT infrastructure) opens on first launch. Start a blank 4-layer document with **파일 ▾ → 새 문서** (File → New).
 - Documents are local `.archyscape` (JSON) files. No network access.
 
-Keys: `C` connect · `V` select · `PgUp`/`PgDn` layer · `E` exploded view · `Space` play scenario · `Ctrl+Z`/`Ctrl+Y` undo/redo · `Ctrl+S` save.
+Keys: `C` connect · `V` select · `PgUp`/`PgDn` layer · `E` exploded view · `Space` play scenario · `Ctrl+Z`/`Ctrl+Y` undo/redo · `Ctrl+S` save · `Ctrl`+click or `Shift`+drag on empty space to select several · `Ctrl+C`/`V`/`D` copy/paste/duplicate · arrow keys to nudge.
 
 ## Development
 

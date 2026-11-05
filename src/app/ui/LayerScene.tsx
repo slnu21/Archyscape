@@ -9,6 +9,8 @@ import { layerColor } from "./theme";
 
 export interface SceneFlags {
   sel: Selection;
+  /** 함께 고른 노드(sel 밖) */
+  multi?: string[];
   pending: string | null;
   impact: Set<string> | null;
   flow: Step | null;
@@ -24,7 +26,7 @@ export function LayerScene({ doc, layer, ghost, flags = NONE }: { doc: ArchyDoc;
   const f = ghost ? NONE : flags;
   const cls = (n: ArchyNode) =>
     [
-      f.sel?.type === "node" && f.sel.id === n.id ? "sel" : "",
+      (f.sel?.type === "node" && f.sel.id === n.id) || f.multi?.includes(n.id) ? "sel" : "",
       f.pending === n.id ? "pend" : "",
       f.impact?.has(n.id) ? "imp" : "",
       f.pulse === n.id ? "pulse" : "",
@@ -34,7 +36,7 @@ export function LayerScene({ doc, layer, ghost, flags = NONE }: { doc: ArchyDoc;
     <g style={{ color }}>
       {groupsBySize(nodes).map((n) => {
         const t = typeInfo(n.type), b = box(n);
-        const selected = f.sel?.type === "node" && f.sel.id === n.id;
+        const selected = f.sel?.type === "node" && f.sel.id === n.id && !f.multi?.length;
         return (
           <g key={n.id} className={`grp ${cls(n)}`} data-id={ghost ? undefined : n.id}>
             <rect className={`gbox ${t.dashed ? "dash" : ""}`} x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} rx={14} />

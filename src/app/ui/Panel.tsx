@@ -6,7 +6,8 @@ import { isGroup } from "../core/geometry";
 import { impactOf } from "../core/impact";
 import { edgesOfLayer, layerById, layerIndex, nodeById, nodesOfLayer } from "../core/query";
 import type { ArchyDoc, EdgeKind, LayerKind, LinkKind } from "../core/types";
-import { useEditor } from "../store/editor";
+import { selectedNodes, useEditor } from "../store/editor";
+import { align, copySelection, deleteSelection, distribute, duplicate } from "./selectionActions";
 import { layerColor } from "./theme";
 
 function jump(id: string) {
@@ -233,6 +234,56 @@ function EdgeSection({ id }: { id: string }) {
   );
 }
 
+function MultiSection() {
+  const doc = useEditor((s) => s.doc);
+  const sel = useEditor((s) => s.sel);
+  const multi = useEditor((s) => s.multi);
+  const ids = selectedNodes({ sel, multi });
+  const selectNodes = useEditor((s) => s.selectNodes);
+  const btn = (id: string, label: string, title: string, on: () => void, disabled = false) => (
+    <button className="btn" id={id} title={title} disabled={disabled} onClick={on}>
+      {label}
+    </button>
+  );
+  return (
+    <section id="pMulti">
+      <h3>{ids.length}개 선택</h3>
+      <div className="tags">
+        {ids.map((id) => (
+          <span className="tag" key={id} title="이것만 고르기" onClick={() => selectNodes([id])}>
+            {nodeById(doc, id)?.name}
+          </span>
+        ))}
+      </div>
+      <div className="sub">정렬</div>
+      <div className="row">
+        {btn("alL", "⇤ 왼쪽", "왼쪽 가장자리에 맞추기", () => align("left"))}
+        {btn("alH", "↔ 가운데", "가로 가운데에 맞추기", () => align("hcenter"))}
+        {btn("alR", "오른쪽 ⇥", "오른쪽 가장자리에 맞추기", () => align("right"))}
+      </div>
+      <div className="row">
+        {btn("alT", "⤒ 위", "위 가장자리에 맞추기", () => align("top"))}
+        {btn("alV", "↕ 가운데", "세로 가운데에 맞추기", () => align("vcenter"))}
+        {btn("alB", "아래 ⤓", "아래 가장자리에 맞추기", () => align("bottom"))}
+      </div>
+      <div className="row">
+        {btn("dsX", "가로 고르게", "가로 간격을 고르게(3개 이상)", () => distribute("x"), ids.length < 3)}
+        {btn("dsY", "세로 고르게", "세로 간격을 고르게(3개 이상)", () => distribute("y"), ids.length < 3)}
+      </div>
+      <div className="row">
+        {btn("mCopy", "복사", "Ctrl+C", () => copySelection())}
+        {btn("mDup", "복제", "Ctrl+D", () => duplicate())}
+        <button className="btn danger" id="mDel" title="Del" onClick={() => deleteSelection()}>
+          삭제
+        </button>
+      </div>
+      <p className="meta" style={{ margin: "8px 0 0" }}>
+        Ctrl+클릭으로 넣고 빼기 · Shift+빈 곳 끌기로 사각형 고르기 · 방향키로 조금씩 옮기기
+      </p>
+    </section>
+  );
+}
+
 function ImpactSection() {
   const doc = useEditor((s) => s.doc);
   const src = useEditor((s) => s.impact);
@@ -276,12 +327,14 @@ function ImpactSection() {
 export function Panel() {
   const sel = useEditor((s) => s.sel);
   const doc = useEditor((s) => s.doc);
-  const node = sel?.type === "node" && nodeById(doc, sel.id);
+  const many = useEditor((s) => s.multi.length > 0 && s.sel?.type === "node");
+  const node = !many && sel?.type === "node" && nodeById(doc, sel.id);
   const edge = sel?.type === "edge" && doc.edges.some((e) => e.id === sel.id);
   return (
     <aside id="panel">
       <LayerSection />
       {node && <NodeSection key={sel!.id} id={sel!.id} />}
+      {many && <MultiSection />}
       {edge && <EdgeSection key={sel!.id} id={sel!.id} />}
       <ImpactSection />
       {!sel && (
@@ -305,6 +358,12 @@ export function Panel() {
             </li>
             <li>
               <kbd>Del</kbd> 선택 삭제 · <kbd>Esc</kbd> 해제
+            </li>
+            <li>
+              <kbd>Ctrl</kbd>+클릭·<kbd>Shift</kbd>+끌기 여러 개 · <kbd>Ctrl+A</kbd> 모두
+            </li>
+            <li>
+              <kbd>Ctrl+C</kbd>/<kbd>V</kbd>/<kbd>D</kbd> 복사·붙이기·복제 · 방향키 이동
             </li>
           </ul>
           <p className="meta" style={{ margin: "10px 0 0" }}>
