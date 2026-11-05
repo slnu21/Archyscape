@@ -420,6 +420,75 @@ const suites = [
     await evaluate(`${S}.set({ ghost: true, sel: null })`);
   },
 
+  // recent-autosave
+  async ({ send, evaluate, docPath }) => {
+    const { click, key, center, typeInto } = io(send, evaluate);
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    const X = "window.__archyscapeSession";
+    const recFile = path.join(stateDir, "recovery.archyscape"), recentFile = path.join(stateDir, "recent.json");
+    const clean = () => until(async () => !String(await evaluate("document.title")).startsWith("● "), 4000);
+
+    // 앞 단계에서 Ctrl+S 로 저장했으니 최근 목록에 그 파일이 있다
+    check("저장한 파일이 최근 목록(상태 폴더)에 남는다", JSON.parse(fs.readFileSync(recentFile, "utf8"))[0] === docPath);
+    await press("#bFile");
+    check("파일 메뉴에 최근 파일", (await evaluate(`document.querySelector("#mRecent .recent")?.dataset.path`)) === docPath && (await evaluate(`document.querySelector("#mRecent .rname").textContent`)) === "본사 인프라.archyscape");
+    await key("Escape");
+    await click(10, 10);
+
+    // 자동 저장: 저장 안 한 변경이 있을 때만, 사용자의 파일이 아닌 복구본에
+    const onDisk = fs.readFileSync(docPath, "utf8");
+    await click(10, 10);
+    await typeInto("#docTitle", "자동 저장 테스트");
+    await sleep(80);
+    check("변경이 있으면 복구본을 쓴다", (await evaluate(`${X}.autosaveNow()`)) === true && fs.existsSync(recFile));
+    const rec = JSON.parse(fs.readFileSync(recFile, "utf8"));
+    check("복구본에 문서·원래 경로", rec.doc.title === "자동 저장 테스트" && rec.filePath === docPath);
+    check("사용자의 파일은 그대로", fs.readFileSync(docPath, "utf8") === onDisk);
+    check("같은 문서는 다시 쓰지 않는다", (await evaluate(`${X}.autosaveNow()`)) === false);
+    await click(10, 10);
+    await key("s", CTRL);
+    await clean();
+    check("저장하면 복구본이 지워진다", await until(async () => !fs.existsSync(recFile), 3000));
+
+    // 다음 시작에서 복구 제안 — 버리기
+    const doc = JSON.parse(fs.readFileSync(docPath, "utf8"));
+    const write = (title) => fs.writeFileSync(recFile, JSON.stringify({ recovery: 1, filePath: docPath, at: Date.now(), doc: { ...doc, title } }));
+    write("버릴 작업");
+    await evaluate(`${X}.initSession()`);
+    await sleep(80);
+    check("복구본이 있으면 시작할 때 복구 제안", String(await evaluate(`document.getElementById("recovery")?.textContent ?? ""`)).includes("버릴 작업"));
+    await evaluate(`${S}.apply(d => ({ ...d, title: "제안 중 편집" }))`);
+    check("제안이 떠 있는 동안에는 자동 저장이 복구본을 덮지 않는다", (await evaluate(`${X}.autosaveNow()`)) === false && JSON.parse(fs.readFileSync(recFile, "utf8")).doc.title === "버릴 작업");
+    await evaluate(`${S}.undo()`);
+    await sleep(60);
+    await press("#recDismiss");
+    check("버리기 — 제안이 닫히고 복구본이 지워진다", (await evaluate(`!!document.getElementById("recovery")`)) === false && (await until(async () => !fs.existsSync(recFile), 3000)));
+
+    // 복구 — 되살린 문서는 "저장 안 됨" 상태, 원래 경로 유지
+    write("되살릴 작업");
+    await evaluate(`${X}.initSession()`);
+    await sleep(80);
+    await press("#recAccept");
+    const st = await evaluate(`(() => { const s = ${S}; return s.doc.title + "|" + s.filePath; })()`);
+    check("복구하면 문서가 열리고 원래 파일 경로", st === `되살릴 작업|${docPath}`, st);
+    check("복구한 문서는 저장 안 됨 표시", await until(async () => String(await evaluate("document.title")).startsWith("● ")));
+    await key("s", CTRL);
+    await clean();
+    check("Ctrl+S 로 원래 파일에 저장", JSON.parse(fs.readFileSync(docPath, "utf8")).title === "되살릴 작업");
+
+    // 없어진 최근 파일은 열기 실패 알림 후 목록에서 빠진다
+    const gone = path.join(path.dirname(docPath), "지워진 문서.archyscape");
+    fs.writeFileSync(recentFile, JSON.stringify([gone, docPath]));
+    await evaluate(`${X}.initSession()`);
+    await press("#bFile");
+    await press(`#mRecent .recent[data-path="${gone.replace(/\\/g, "\\\\")}"]`);
+    check("없는 최근 파일 — 오류 알림", await until(async () => String(await evaluate(`document.getElementById("toast")?.textContent ?? ""`)).includes("열 수 없어요"), 3000));
+    check("없는 최근 파일은 목록에서 빠진다", await until(async () => JSON.stringify(await evaluate(`${X}.useSession.getState().recent`)) === JSON.stringify([docPath]), 3000));
+  },
+
   // custom-object
   async ({ send, evaluate, docPath }) => {
     const { click, key, center, typeInto } = io(send, evaluate);
@@ -492,10 +561,12 @@ const suites = [
 let app;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "archyscape-e2e-"));
 const docPath = path.join(tmp, "본사 인프라.archyscape");
+const stateDir = path.join(tmp, "state");
 fs.copyFileSync(path.join(here, "fixtures", "sample.archyscape"), docPath);
 try {
   app = spawn(exe, [docPath], {
-    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` },
+    // 최근 목록·복구본은 임시 폴더로 — 사용자의 실제 앱 상태를 건드리지 않는다
+    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`, ARCHYSCAPE_STATE_DIR: stateDir },
     stdio: "ignore",
   });
   const { ws, send, evaluate } = await cdp();

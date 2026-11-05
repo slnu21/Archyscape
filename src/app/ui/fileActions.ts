@@ -6,6 +6,7 @@ import type { ArchyDoc } from "../core/types";
 import { confirmDiscard, DocError, exportText, initialFile, openDocument, readDocument, saveDocument } from "../platform/docio";
 import { isDirty, useEditor } from "../store/editor";
 import { fitToStage } from "./Canvas";
+import { clearRecovery, forgetRecent, rememberRecent } from "./session";
 import { showToast } from "./Toast";
 
 function fail(e: unknown) {
@@ -20,6 +21,8 @@ async function guard(): Promise<boolean> {
 function loadInto(doc: ArchyDoc, path: string | null) {
   useEditor.getState().load(doc, path);
   requestAnimationFrame(() => fitToStage(document.getElementById("cv")));
+  void clearRecovery();
+  void rememberRecent(path);
 }
 
 export async function newDocument(sample = false) {
@@ -49,6 +52,8 @@ export async function saveFile(saveAs = false) {
     if (!path) return false;
     useEditor.getState().markSaved(path, doc);
     showToast(`저장했어요: ${baseName(path)}`);
+    void rememberRecent(path);
+    if (!isDirty(useEditor.getState())) void clearRecovery();
     return true;
   } catch (e) {
     fail(e);
@@ -62,6 +67,18 @@ export async function exportFile(kind: "md" | "json", text: string) {
     if (path) showToast(`내보냈어요: ${baseName(path)}`);
   } catch (e) {
     fail(e);
+  }
+}
+
+/** 최근 파일 열기 — 없어졌거나 열 수 없으면 목록에서 뺀다 */
+export async function openRecent(path: string) {
+  try {
+    if (!(await guard())) return;
+    loadInto(await readDocument(path), path);
+    showToast(`열었어요: ${baseName(path)}`);
+  } catch (e) {
+    fail(e);
+    void forgetRecent(path);
   }
 }
 

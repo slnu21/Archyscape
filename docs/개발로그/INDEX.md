@@ -11,6 +11,7 @@
 -->
 
 ## 2026-11-05
+- [(05) recent-autosave — 파일 메뉴 최근 파일 8개, 15초 자동 저장은 앱 데이터 폴더 복구본(사용자 파일 안 덮음)·다음 시작 때 복구/버리기, 제안 중엔 복구본 보호. 상태 파일은 이름 화이트리스트 Rust 커맨드, e2e 는 ARCHYSCAPE_STATE_DIR. vitest 126 · cargo 7 · e2e 89 PASS](2026-11-05-05-recent-autosave.md)
 - [(04) osdrag-check — 실제 마우스 점검이 들쭉날쭉: 창이 뒤에 있어 입력 미도달(앱 결함 아님) → 창 앞으로·OK/FAIL/NOINPUT 구분. dragDropEnabled=true 임시 빌드로 원인 재확인(dragover/drop 없음)](2026-11-05-04-osdrag-check.md)
 - [(03) custom-object — 팔레트 '내 개체': 이름·아이콘/글자·동작 기준 종류로 만들어 끌어 놓기, 고치면 즉시 반영·삭제 시 기본 종류로, 패널에서 종류 바꾸기. 스키마는 선택 필드(types·custom)만 추가, 0.1 유지. vitest 119 · e2e 74 PASS](2026-11-05-03-custom-object.md)
 - [(02) palette-dnd — 설치본에서 팔레트 끌어 놓기가 금지 표시로 막힘: Tauri dragDropEnabled 기본 true 가 WebView2 HTML5 DnD 를 가로챔 → false. 설정 테스트 + 실제 OS 마우스 점검 스크립트(osdrag.mjs)](2026-11-05-02-palette-dnd.md)
