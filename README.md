@@ -23,6 +23,7 @@
 - 인터랙티브 HTML 뷰어 내보내기: 파일 하나로 브라우저에서 레이어·분해도·관계·영향 분석·흐름 재생(읽기 전용·오프라인·`#` 링크)
 - 에이전트 친화: AI 에이전트용 매뉴얼([AGENT-GUIDE.md](AGENT-GUIDE.md))과 의존성 없는 CLI(`validate`·`summary`·`impact`·`list`·`new-id`), 에이전트가 파일을 고치면 앱이 다시 불러오기 제안
 - 한국어·영어 화면(처음엔 OS 언어, **파일 ▾ → 언어**에서 바꾸기). 내보낸 HTML 뷰어도 그 언어로
+- 자유 속성: 요소마다 IP·OS·담당자 같은 키-값을 적고, 마우스 오버 툴팁 또는 카드 아래 늘 표시(📌·항상 표시). Markdown·뷰어에도 나옴
 - 오프라인·로컬 파일(`.archyscape`)
 
 ## 시작하기
@@ -40,6 +41,7 @@
 | 잇기 | `C`(연결 도구) → 출발 요소 → 도착 요소 |
 | 레이어 이동 | 오른쪽 아래 레이어 판 클릭, `PgUp`/`PgDn` |
 | 위·아래 레이어 관계 | 요소 선택 → 오른쪽 패널 "레이어 간 관계"에서 아래 요소와 종류 고르고 추가 |
+| 속성 적기(IP·OS 등) | 요소 선택 → 패널 "속성"에서 ＋ 속성 → 이름·값. 마우스를 올리면 툴팁으로 보이고, 📌 를 누른 것은 카드 아래에 늘 보입니다. 캔버스 위쪽 "속성 ▾"에서 "항상 표시"로 모두 보이게 할 수 있습니다 |
 | 쌓아 그리기 | 아래 요소를 끌면 그 위에 놓인 요소들도 따라옵니다(`Shift`+끌기 = 혼자). 한 호스트에 VM 을 여러 개 올리면 나란히 놓이고 호스트가 커지며, 랙·구역도 품을 만큼 넓어집니다. 카드는 고른 뒤 오른쪽 아래 손잡이로 크기를 바꿀 수 있습니다 |
 | 여러 개 다루기 | `Ctrl`+클릭 또는 `Shift`+빈 곳 끌기로 고르기 → 패널에서 정렬·고르게 분배, `Ctrl+C`/`V`/`D` 복사·붙여넣기·복제, 방향키로 조금씩 이동(다른 레이어에 붙이면 같은 자리) |
 | 전체 보기 | `E`(분해도) |
@@ -90,6 +92,7 @@ Infrastructure diagrams are usually a single picture, so it's hard to trace whic
 - Agent-friendly: a manual for AI agents ([AGENT-GUIDE.md](AGENT-GUIDE.md)) and a dependency-free CLI (`validate`, `summary`, `impact`, `list`, `new-id`); the app offers to reload when an agent edits the open file
 - Korean and English UI (follows the OS language at first; switch under **File ▾ → Language**). The exported HTML viewer uses the same language. The Markdown/AI export and the CLI stay in Korean
 - Stacking: dragging an element brings what sits on it along (Shift+drag moves it alone). Put several VMs on one host and they line up in a grid while the host grows — and the rack and room widen to fit
+- Free-form attributes: key–value notes per element (IP, OS, owner…), shown as a hover tooltip or always under the card (📌 pin or "Always"); included in the Markdown export and the viewer
 - Offline, local files (`.archyscape`)
 
 ## Getting started

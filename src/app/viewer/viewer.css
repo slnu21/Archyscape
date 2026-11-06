@@ -34,3 +34,4 @@ body { overflow: hidden; }
   .vside { max-height: 40vh; border-left: 0; border-top: 1px solid var(--line); }
   .vbrand { display: none; }
 }
+.vattrs { font-size: 12px; display: flex; align-items: center; gap: 4px; color: var(--muted); }

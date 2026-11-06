@@ -8,6 +8,7 @@ import { type CustomDef, LIBRARY_FILE, parseLibrary, putInLibrary, removeFromLib
 import { parsePrefs, PREFS_FILE, serializePrefs } from "../core/prefs";
 import type { ArchyDoc } from "../core/types";
 import { detectLang, type Lang, setLang, tr } from "../i18n";
+import type { AttrMode } from "../core/attrs";
 import { readState, removeState, writeState } from "../platform/appstate";
 import { confirmDiscard, inTauri } from "../platform/docio";
 import { isDirty, useEditor } from "../store/editor";
@@ -21,9 +22,11 @@ interface SessionState {
   library: CustomDef[];
   /** 시작할 때 찾은 복구본 — 사용자가 고를 때까지 둔다 */
   offer: Recovery | null;
+  /** 속성 보이기 — 앱 설정(prefs.json) */
+  attrMode: AttrMode;
 }
 
-export const useSession = create<SessionState>(() => ({ recent: [], library: [], offer: null }));
+export const useSession = create<SessionState>(() => ({ recent: [], library: [], offer: null, attrMode: "hover" }));
 
 /** 마지막으로 복구본에 쓴 문서 — 같은 문서를 다시 쓰지 않게 */
 let written: ArchyDoc | null = null;
@@ -103,10 +106,17 @@ export async function dismissRecovery() {
   await removeState(RECOVERY_FILE);
 }
 
-/** 시작할 때(첫 화면 전에) — 고른 언어가 있으면 그것, 없으면 OS 언어 */
-export async function loadLanguage() {
+/** 시작할 때(첫 화면 전에) — 고른 언어가 있으면 그것, 없으면 OS 언어. 속성 보이기 방식도. */
+export async function loadPrefs() {
   const p = parsePrefs(await readState(PREFS_FILE));
   setLang(p.lang ?? detectLang(navigator.language));
+  useSession.setState({ attrMode: p.attrMode ?? "hover" });
+}
+
+export async function chooseAttrMode(attrMode: AttrMode) {
+  useSession.setState({ attrMode });
+  const p = parsePrefs(await readState(PREFS_FILE));
+  await writeState(PREFS_FILE, serializePrefs({ ...p, attrMode }));
 }
 
 /** 언어 바꾸기 — 기억해 두고 화면을 다시 그린다 */

@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { explodeBounds, layerBounds, viewBoxAttr } from "../core/bounds";
 
 import { nodeInfo } from "../core/custom";
+import { tipAttrs } from "../core/attrs";
+import { AttrTip, hoverTarget } from "../ui/AttrTip";
 import { edgeKindLabel, layerKindLabel, tr, typeLabel } from "../i18n";
 import { drifts } from "../core/drift";
 import { impactOf } from "../core/impact";
@@ -30,6 +32,9 @@ export function Viewer({ doc, initial }: { doc: ArchyDoc; initial: ViewerLink })
   const [step, setStep] = useState(initial.step ?? -1);
   const [playing, setPlaying] = useState(false);
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 1 });
+  const [allAttrs, setAllAttrs] = useState(false);
+  const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
+  const attrMode = allAttrs ? "always" : "hover";
   const svgRef = useRef<SVGSVGElement>(null);
   const pan = useRef<{ cx: number; cy: number; vx: number; vy: number; moved: boolean } | null>(null);
 
@@ -51,13 +56,13 @@ export function Viewer({ doc, initial }: { doc: ArchyDoc; initial: ViewerLink })
     const el = svgRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    const v = fit(layerBounds(doc, layer, 30), { w: r.width, h: r.height }, { left: 20, top: 20, right: 20, bottom: 20 });
+    const v = fit(layerBounds(doc, layer, 30, attrMode), { w: r.width, h: r.height }, { left: 20, top: 20, right: 20, bottom: 20 });
     // 요소가 적은 레이어는 카드가 지나치게 커지지 않게 1.2배까지만
     setView(v.k > MAX_FIT ? zoomAt(v, r.width / 2, r.height / 2, MAX_FIT) : v);
   };
   useEffect(() => {
     if (mode === "layer") fitLayer();
-  }, [mode, layer]);
+  }, [mode, layer, allAttrs]);
   useEffect(() => {
     const onResize = () => mode === "layer" && fitLayer();
     window.addEventListener("resize", onResize);
@@ -90,7 +95,12 @@ export function Viewer({ doc, initial }: { doc: ArchyDoc; initial: ViewerLink })
   };
   const onPointerMove = (ev: React.PointerEvent) => {
     const p = pan.current;
-    if (!p) return;
+    if (!p) {
+      const h = hoverTarget(ev, doc);
+      if (h?.id !== hover?.id) setHover(h);
+      return;
+    }
+    if (hover) setHover(null);
     const dx = ev.clientX - p.cx, dy = ev.clientY - p.cy;
     if (Math.abs(dx) + Math.abs(dy) > 3) p.moved = true;
     if (p.moved) setView((v) => ({ ...v, x: p.vx + dx, y: p.vy + dy }));
@@ -143,6 +153,11 @@ export function Viewer({ doc, initial }: { doc: ArchyDoc; initial: ViewerLink })
             </span>
           </div>
         )}
+        {doc.nodes.some((m) => tipAttrs(m).length) && (
+          <label className="vattrs">
+            <input id="vAllAttrs" type="checkbox" checked={allAttrs} onChange={(e) => setAllAttrs(e.target.checked)} /> {tr().attrs.viewerAll}
+          </label>
+        )}
         <span className="vbrand">{t.brand}</span>
       </header>
 
@@ -171,14 +186,14 @@ export function Viewer({ doc, initial }: { doc: ArchyDoc; initial: ViewerLink })
 
         <main className="vmain">
           {mode === "layer" ? (
-            <svg id="vCanvas" ref={svgRef} onWheel={onWheel} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}>
+            <svg id="vCanvas" ref={svgRef} onWheel={onWheel} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerLeave={() => setHover(null)}>
               <g transform={`translate(${view.x},${view.y}) scale(${view.k})`}>
                 {below && (
                   <g className="vghost">
                     <LayerScene doc={doc} layer={below} ghost />
                   </g>
                 )}
-                <LayerScene doc={doc} layer={layer} flags={{ ...flags, pending: null }} />
+                <LayerScene doc={doc} layer={layer} flags={{ ...flags, pending: null }} attrMode={attrMode} />
               </g>
             </svg>
           ) : (
@@ -195,6 +210,7 @@ export function Viewer({ doc, initial }: { doc: ArchyDoc; initial: ViewerLink })
               <ExplodeScene doc={doc} flags={{ layer, sel: flags.sel, impact, flow: cur, pulse }} />
             </svg>
           )}
+          {hover && mode === "layer" && <AttrTip doc={doc} id={hover.id} x={hover.x} y={hover.y} />}
           <div className="vhint">{mode === "layer" ? t.hintLayer : t.hintExplode}</div>
         </main>
 
@@ -278,6 +294,12 @@ function NodeInfo({ doc, id, impactOn, onImpact, onGo }: { doc: ArchyDoc; id: st
         <dd>
           <code>{n.id}</code>
         </dd>
+        {tipAttrs(n).map((a, i) => (
+          <Fragment key={i}>
+            <dt>{a.key}</dt>
+            <dd>{a.value}</dd>
+          </Fragment>
+        ))}
       </dl>
       <div className="sub">{tr().panel.links}</div>
       {down.map((l) => ref(l.to, l.kind, "↓"))}

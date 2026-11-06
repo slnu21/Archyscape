@@ -122,7 +122,7 @@ function io(send, evaluate) {
   // 그려질 때까지 잠깐 기다린다 — 없으면 어떤 선택자인지 알리고 멈춘다
   const center = async (sel) => {
     for (let i = 0; i < 20; i++) {
-      const c = await evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+      const c = await evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; if (e.closest("#panel")) e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
       if (c) return c;
       await sleep(100);
     }
@@ -987,6 +987,78 @@ const suites = [
     check("커진 호스트를 랙이 품는다", rack === true);
     check("커진 호스트는 아래 레이어 비춰 보기에도 크게", (await evaluate(`document.querySelector('#ghost [class~="big"]') !== null`)) === true);
     await key("z", CTRL);
+
+    await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ layer: "L2", sel: null })`);
+  },
+
+  // node-attrs — 자유 속성: 패널에서 넣고, 마우스를 올리면 툴팁, 📌 은 카드 아래 늘, "항상 표시", 뷰어·Markdown
+  async ({ send, evaluate, tmp }) => {
+    const { mouse, click, key, center, typeInto } = io(send, evaluate);
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    const sample = fs.readFileSync(path.join(here, "fixtures", "sample.archyscape"), "utf8").trim();
+    await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: { type: "node", id: "host-01" }, impact: null })`);
+    await key("f");
+    await sleep(120);
+    const attrs = () => evaluate(`JSON.stringify(${S}.doc.nodes.find((n) => n.id === "host-01").attrs ?? [])`);
+    await press("#pAttrAdd");
+    await typeInto("#pAttrs .attrrow[data-i=\"0\"] .ak", "IP");
+    await typeInto("#pAttrs .attrrow[data-i=\"0\"] .av", "10.0.0.11");
+    await press("#pAttrAdd");
+    await typeInto("#pAttrs .attrrow[data-i=\"1\"] .ak", "OS");
+    await typeInto("#pAttrs .attrrow[data-i=\"1\"] .av", "ESXi 8");
+    check("패널에서 속성 둘 넣기", (await attrs()) === JSON.stringify([{ key: "IP", value: "10.0.0.11" }, { key: "OS", value: "ESXi 8" }]), await attrs());
+    check("속성이 있어도 카드 아래엔 아직 없음(마우스 오버 모드)", (await evaluate(`!!document.querySelector('#scene [data-id="host-01"] .attrs')`)) === false);
+
+    // 마우스를 올리면 툴팁
+    await evaluate(`${S}.set({ sel: null })`);
+    const c = await center('#scene [data-id="host-01"] .card');
+    await mouse("mouseMoved", c.x, c.y, { button: "none", buttons: 0 });
+    check("마우스를 올리면 속성 툴팁", await until(async () => String(await evaluate(`document.getElementById("attrTip")?.textContent ?? ""`)).includes("10.0.0.11"), 2000));
+    await mouse("mouseMoved", c.x, c.y - 300, { button: "none", buttons: 0 });
+    check("벗어나면 툴팁이 사라진다", await until(async () => (await evaluate(`!!document.getElementById("attrTip")`)) === false, 2000));
+
+    // 📌 고정 → 카드 아래 늘
+    await evaluate(`${S}.select({ type: "node", id: "host-01" })`);
+    await press("#pAttrs .attrrow[data-i=\"0\"] .pin");
+    const line = () => evaluate(`document.querySelector('#scene [data-id="host-01"] .attrs')?.textContent ?? ""`);
+    check("📌 고정한 속성은 카드 아래 늘 보인다", (await line()) === "IP: 10.0.0.11", await line());
+    await typeInto("#attrMode", "always");
+    check("항상 표시 — 모든 속성", await until(async () => (await line()) === "IP: 10.0.0.11OS: ESXi 8", 1500), await line());
+    check("보이기 방식을 앱 설정에 기억", await until(async () => JSON.parse(fs.readFileSync(path.join(tmp, "state", "prefs.json"), "utf8")).attrMode === "always", 2000));
+    await typeInto("#attrMode", "hover");
+    await sleep(80);
+
+    // 순서·삭제
+    await press("#pAttrs .attrrow[data-i=\"1\"] .x[title]:not(.pin)");
+    check("↑ 로 순서 바꾸기", JSON.parse(await attrs())[0].key === "OS", await attrs());
+    await key("z", CTRL);
+
+    // 내보내기 — Markdown 과 뷰어
+    await press("#bExport");
+    await press('[data-tab="md"]');
+    check("Markdown 에 속성", String(await evaluate(`document.getElementById("mBody").textContent`)).includes("  - 속성: IP: 10.0.0.11 · OS: ESXi 8"));
+    await press('[data-tab="viewer"]');
+    await until(async () => (await evaluate("!!window.__archyscapeViewer")) === true, 4000);
+    const html = String(await evaluate("window.__archyscapeViewer.html()"));
+    await key("Escape");
+    const vfile = path.join(tmp, "viewer-attrs.html");
+    fs.writeFileSync(vfile, html);
+    const edge = await openEdge("file:///" + vfile.replace(/\\/g, "/") + "#layer=L1&sel=host-01");
+    try {
+      const E = edge.evaluate;
+      await until(async () => (await E(`document.querySelectorAll("#vCanvas .node[data-id]").length`)) > 0, 6000);
+      check("뷰어 — 고른 요소 정보에 속성", String(await E(`document.getElementById("vNode")?.textContent ?? ""`)).includes("10.0.0.11"));
+      check("뷰어 — 📌 고정한 속성은 카드 아래", String(await E(`document.querySelector('#vCanvas [data-id="host-01"] .attrs')?.textContent ?? ""`)) === "IP: 10.0.0.11");
+      await E(`document.getElementById("vAllAttrs").click()`);
+      check("뷰어 — 속성 모두 보기", await until(async () => String(await E(`document.querySelector('#vCanvas [data-id="host-01"] .attrs')?.textContent ?? ""`)).includes("OS: ESXi 8"), 2000));
+    } finally {
+      await edge.close();
+    }
 
     await evaluate(`${S}.load(${sample}, null)`);
     await evaluate(`${S}.set({ layer: "L2", sel: null })`);

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { anchorAt, anchorDrop } from "../core/anchor";
 import * as C from "../core/commands";
 import { FLOOR_H, FLOOR_W, NODE_TYPES } from "../core/catalog";
@@ -17,6 +18,7 @@ import { placeFromLibrary } from "../core/library";
 import { useSession } from "./session";
 import { refLayerOf, selectedNodes, useEditor } from "../store/editor";
 import { FlowDot } from "./FlowDot";
+import { AttrTip, hoverTarget } from "./AttrTip";
 import { LayerScene } from "./LayerScene";
 import { showToast } from "./Toast";
 
@@ -55,6 +57,9 @@ export function Canvas() {
   /** Shift+빈 곳 끌기로 그리는 고르기 사각형(월드 좌표) */
   const [marquee, setMarquee] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const multi = useEditor((s) => s.multi);
+  const attrMode = useSession((s) => s.attrMode);
+  /** 마우스를 올린 요소(속성 툴팁) */
+  const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
 
   const impact = useMemo(() => (impactId ? impactOf(doc, impactId) : null), [doc, impactId]);
   const driftList = useMemo(() => drifts(doc, layer), [doc, layer]);
@@ -144,7 +149,12 @@ export function Canvas() {
 
   const onPointerMove = (ev: React.PointerEvent<SVGSVGElement>) => {
     const d = drag.current;
-    if (!d) return;
+    if (!d) {
+      const h = hoverTarget(ev, useEditor.getState().doc);
+      if (h?.id !== hover?.id) setHover(h);
+      return;
+    }
+    if (hover) setHover(null);
     const st = useEditor.getState();
     if (d.kind === "pan") {
       st.set({ view: { ...st.view, x: d.vx + ev.clientX - d.cx, y: d.vy + ev.clientY - d.cy } });
@@ -229,6 +239,7 @@ export function Canvas() {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
+      onPointerLeave={() => setHover(null)}
       onDragOver={(e) => e.preventDefault()}
       onDrop={onDrop}
     >
@@ -259,7 +270,7 @@ export function Canvas() {
           />
         )}
         <g id="scene">
-          <LayerScene doc={doc} layer={layer} flags={{ sel, multi, drift, pending, impact, flow, pulse }} />
+          <LayerScene doc={doc} layer={layer} flags={{ sel, multi, drift, pending, impact, flow, pulse }} attrMode={attrMode} />
         </g>
         {driftFrom && driftTo && (
           <g id="driftGuide">
@@ -268,6 +279,7 @@ export function Canvas() {
         )}
         <FlowDot mode="edit" />
       </g>
+      {hover && createPortal(<AttrTip doc={doc} id={hover.id} x={hover.x} y={hover.y} />, document.body)}
     </svg>
   );
 }

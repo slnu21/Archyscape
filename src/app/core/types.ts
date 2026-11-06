@@ -31,6 +31,14 @@ export interface ArchyNode {
   u?: { pos: number; size: number };
   /** 랙 높이(U). 없으면 42 */
   units?: number;
+  /** 자유 속성(IP·OS·담당자 등) — 순서대로. pin 이면 카드 아래에 늘 보인다 */
+  attrs?: Attr[];
+}
+
+export interface Attr {
+  key: string;
+  value: string;
+  pin?: boolean;
 }
 
 /** 사용자가 이름 붙여 쓰는 개체 종류. 동작은 기본 종류(base)를 따르고 보이는 것만 바꾼다. */

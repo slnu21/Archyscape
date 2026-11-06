@@ -1,6 +1,7 @@
 // archyscape CLI — 에이전트가 .archyscape 파일을 직접 고친 뒤 검사·요약·영향 분석을 하는 도구.
 // 파일 읽기는 바깥(main.ts)이 넘겨주고 여기는 순수 함수다(테스트 가능). 앱과 같은 core 를 쓴다.
 
+import { tipAttrs } from "../core/attrs";
 import { nodeInfo } from "../core/custom";
 import { drifts } from "../core/drift";
 import { toMarkdown } from "../core/exporter";
@@ -93,6 +94,7 @@ const row = (doc: ArchyDoc, n: ArchyNode) => ({
   parent: n.parent ?? null,
   x: n.x,
   y: n.y,
+  attrs: tipAttrs(n),
 });
 
 export function runCli(argv: string[], read: (path: string) => string): CliResult {

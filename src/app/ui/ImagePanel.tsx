@@ -4,6 +4,7 @@ import { imageFileName } from "../core/filename";
 import { layerById, layerIndex } from "../core/query";
 import { tr } from "../i18n";
 import { useEditor } from "../store/editor";
+import { useSession } from "./session";
 import { ExplodeScene } from "./ExplodeScene";
 import { exportImage } from "./fileActions";
 import { LayerScene } from "./LayerScene";
@@ -16,6 +17,7 @@ const EXPLODE = "__explode";
 export function ImagePanel() {
   const doc = useEditor((s) => s.doc);
   const cur = useEditor((s) => s.layer);
+  const attrMode = useSession((s) => s.attrMode);
   const [target, setTarget] = useState(cur);
   const [background, setBackground] = useState(true);
   const [status, setStatus] = useState("");
@@ -23,7 +25,7 @@ export function ImagePanel() {
   const t = tr().image;
   const explode = target === EXPLODE || !layerById(doc, target);
   const layer = explode ? null : target;
-  const rect = layer ? layerBounds(doc, layer) : explodeBounds(doc.layers.length, EXPLODE_ISO);
+  const rect = layer ? layerBounds(doc, layer, 40, attrMode) : explodeBounds(doc.layers.length, EXPLODE_ISO);
   const part = layer ? `L${layerIndex(doc, layer)} ${layerById(doc, layer)!.name}` : t.explode;
 
   const svg = () => snapshotSvg(ref.current!, { rect, background });
@@ -78,7 +80,7 @@ export function ImagePanel() {
       </div>
       <div className={`imgview ${background ? "" : "checker"}`}>
         <svg id="imgSrc" ref={ref} viewBox={viewBoxAttr(rect)} preserveAspectRatio="xMidYMid meet">
-          {layer ? <LayerScene doc={doc} layer={layer} /> : <ExplodeScene doc={doc} />}
+          {layer ? <LayerScene doc={doc} layer={layer} attrMode={attrMode} /> : <ExplodeScene doc={doc} />}
         </svg>
       </div>
       <div className="mfoot">
