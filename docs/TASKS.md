@@ -62,11 +62,11 @@ MCP 서버는 사용자 제안에 따라 **에이전트 매뉴얼 + CLI + 앱 �
 
 ## 진행 중
 
-- 3차 계획 마무리 — 다음 단계: 설치 파일 다시 빌드(`npx tauri build`) → `release\` 갱신, e2e 3회 연속, 인수인계
+(없음 — 3차 계획 1–5 모두 완료, 설치 파일 갱신. 다음 작업은 수동 확인 결과와 백로그에서 사용자와 고른다)
 
 ## 아침 확인 (사용자)
 
-- 설치 파일: `release\Archyscape_0.1.0_x64-setup.exe`(또는 `release\Archyscape-portable.exe`), CLI: `release\archyscape.mjs` — 2차 밤샘 기능 포함
+- 설치 파일: `release\Archyscape_0.1.0_x64-setup.exe`(또는 `release\Archyscape-portable.exe`), CLI: `release\archyscape.mjs` — 3차(영어·쌓기·속성·접속·고지)까지 포함
 - 1차 수동 확인 5항목: [데브로그 06](개발로그/2026-11-04-06-release-build.md#수동-확인-항목-아침) — 결과 대기
 - 2차 수동 확인:
   1. 내보내기 › 이미지 → PNG 복사 → 파워포인트 붙여넣기 / SVG 저장 → 삽입

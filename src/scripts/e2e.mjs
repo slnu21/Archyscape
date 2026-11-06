@@ -1238,7 +1238,7 @@ const suites = [
     await noHangul("파일 메뉴");
     await press('[data-lang="ko"]');
     check("한국어로 되돌리기", await until(async () => (await evaluate(`document.getElementById("bExport")?.textContent`)) === "내보내기", 3000));
-    check("한국어도 기억", JSON.parse(prefs()).lang === "ko");
+    check("한국어도 기억", await until(async () => JSON.parse(prefs()).lang === "ko", 2000), prefs());
   },
 ];
 
