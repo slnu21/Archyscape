@@ -2,6 +2,7 @@
 
 import { nodesOfLayer } from "../core/query";
 import * as S from "../core/selection";
+import { moveWithRiders } from "../core/stack";
 import { tr } from "../i18n";
 import { selectedNodes, useEditor } from "../store/editor";
 import { showToast } from "./Toast";
@@ -78,7 +79,8 @@ export function deleteSelection(): boolean {
 export function nudge(dx: number, dy: number) {
   const st = useEditor.getState();
   const ids = selectedNodes(st);
-  if (ids.length) st.apply((d) => S.moveMany(d, ids, dx, dy), "nudge");
+  // 위에 놓인 요소도 같이 — 끌기와 같다
+  if (ids.length) st.apply((d) => moveWithRiders(d, ids, dx, dy), "nudge");
 }
 
 export function align(how: S.AlignHow) {

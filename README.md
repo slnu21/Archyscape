@@ -14,6 +14,7 @@
 
 - 무한 캔버스 + 드래그 앤 드롭 팔레트(구역·네트워크·서버/랙/UPS·가상화·소프트웨어)
 - 레이어별 편집, 아래 레이어 비춰 보기
+- 쌓아 그리기: 아래 요소를 끌면 위에 놓인 요소가 따라오고(`Shift` = 혼자), 한 요소 위에 여럿을 올리면 나란히 놓이며 아래 요소·랙·구역이 그만큼 커짐
 - 게임 지도 같은 레이어 네비게이터, 전체 레이어 분해도(아이소메트릭)
 - 영향 분석: "UPS-1이 멈추면 어떤 서비스가 멈추나?"
 - 흐름 시나리오 재생: 패킷·데이터가 레이어를 오가며 이동
@@ -39,6 +40,7 @@
 | 잇기 | `C`(연결 도구) → 출발 요소 → 도착 요소 |
 | 레이어 이동 | 오른쪽 아래 레이어 판 클릭, `PgUp`/`PgDn` |
 | 위·아래 레이어 관계 | 요소 선택 → 오른쪽 패널 "레이어 간 관계"에서 아래 요소와 종류 고르고 추가 |
+| 쌓아 그리기 | 아래 요소를 끌면 그 위에 놓인 요소들도 따라옵니다(`Shift`+끌기 = 혼자). 한 호스트에 VM 을 여러 개 올리면 나란히 놓이고 호스트가 커지며, 랙·구역도 품을 만큼 넓어집니다. 카드는 고른 뒤 오른쪽 아래 손잡이로 크기를 바꿀 수 있습니다 |
 | 여러 개 다루기 | `Ctrl`+클릭 또는 `Shift`+빈 곳 끌기로 고르기 → 패널에서 정렬·고르게 분배, `Ctrl+C`/`V`/`D` 복사·붙여넣기·복제, 방향키로 조금씩 이동(다른 레이어에 붙이면 같은 자리) |
 | 전체 보기 | `E`(분해도) |
 | 영향 분석 | 요소 선택 → 영향 분석 |
@@ -87,6 +89,7 @@ Infrastructure diagrams are usually a single picture, so it's hard to trace whic
 - Interactive HTML viewer export: one self-contained file anyone can open in a browser (layers, exploded view, relations, impact analysis, flow playback; read-only, offline, deep links via `#`)
 - Agent-friendly: a manual for AI agents ([AGENT-GUIDE.md](AGENT-GUIDE.md)) and a dependency-free CLI (`validate`, `summary`, `impact`, `list`, `new-id`); the app offers to reload when an agent edits the open file
 - Korean and English UI (follows the OS language at first; switch under **File ▾ → Language**). The exported HTML viewer uses the same language. The Markdown/AI export and the CLI stay in Korean
+- Stacking: dragging an element brings what sits on it along (Shift+drag moves it alone). Put several VMs on one host and they line up in a grid while the host grows — and the rack and room widen to fit
 - Offline, local files (`.archyscape`)
 
 ## Getting started

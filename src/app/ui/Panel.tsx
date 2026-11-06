@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { aboveType, createAbove } from "../core/anchor";
 import * as C from "../core/commands";
 import { customTypes, nodeInfo, setNodeCustom } from "../core/custom";
-import { alignAllDrifts, alignToAnchor, drifts } from "../core/drift";
+import { drifts } from "../core/drift";
+import { alignAllAndFit, alignAndFit, fitStack } from "../core/stack";
 import { isRack, rackOf } from "../core/rack";
 import { RackSection, UField } from "./RackPanel";
 import { EDGE_KINDS, LAYER_KINDS, LINK_KINDS, typeInfo } from "../core/catalog";
@@ -65,7 +66,7 @@ function LayerSection() {
       {drifted > 0 && (
         <div className="driftnote" id="pDriftLayer">
           {t.driftLayer} <b>{t.driftCount(drifted)}</b>
-          <button className="btn" id="pAlignAll" title={t.alignAllTip} onClick={() => apply((d) => alignAllDrifts(d, L.id))}>
+          <button className="btn" id="pAlignAll" title={t.alignAllTip} onClick={() => apply((d) => alignAllAndFit(d, L.id))}>
             {t.alignAll}
           </button>
         </div>
@@ -186,7 +187,7 @@ function NodeSection({ id }: { id: string }) {
       {drift && (
         <div className="driftnote" id="pDrift">
           <Rich text={t.driftNode(drift.kind, nodeById(doc, drift.anchor)?.name ?? "")} />
-          <button className="btn" id="pAlign" title={t.alignTip} onClick={() => apply((d) => alignToAnchor(d, n.id))}>
+          <button className="btn" id="pAlign" title={t.alignTip} onClick={() => apply((d) => alignAndFit(d, n.id))}>
             {t.align}
           </button>
         </div>
@@ -232,7 +233,8 @@ function NodeSection({ id }: { id: string }) {
             apply((d) => {
               const r = createAbove(d, n.id);
               id = r.id;
-              return r.doc;
+              // 이미 위에 놓인 게 있으면 격자로 나란히(앵커가 커진다)
+              return r.id ? fitStack(r.doc, n.id) : r.doc;
             });
             if (id) set({ layer: above.id, sel: { type: "node", id } });
           }}

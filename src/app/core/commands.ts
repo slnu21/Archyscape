@@ -2,7 +2,7 @@
 // 규칙을 어기는 요청(다른 레이어끼리 연결 등)은 문서를 그대로 돌려준다(호출부가 같은 참조로 무변경을 안다).
 
 import { typeLabel, tr } from "../i18n";
-import { DEFAULT_EDGE_KIND, typeInfo } from "./catalog";
+import { DEFAULT_EDGE_KIND, NODE_H, NODE_W, typeInfo } from "./catalog";
 import { box, containerAt, descendants, isGroup, snap } from "./geometry";
 import { layerById, newId, nodeById } from "./query";
 import type { ArchyDoc, ArchyNode, EdgeKind, Layer, LayerKind, LinkKind, Step } from "./types";
@@ -57,10 +57,16 @@ export function moveBy(doc: ArchyDoc, primary: string, dx: number, dy: number): 
   return placeNodes(doc, pos, primary);
 }
 
-export function resizeGroup(doc: ArchyDoc, id: string, w: number, h: number): ArchyDoc {
+/** 크기 바꾸기 — 그룹은 왼쪽 위 고정(80×60 이상), 일반 카드도 왼쪽 위를 고정하고 중심을 옮긴다(기본 크기 이상, 기본이면 w·h 를 뺀다) */
+export function resizeNode(doc: ArchyDoc, id: string, w: number, h: number): ArchyDoc {
   const n = nodeById(doc, id);
-  if (!n || !isGroup(n)) return doc;
-  return updateNode(doc, id, { w: Math.max(80, snap(w)), h: Math.max(60, snap(h)) });
+  if (!n) return doc;
+  if (isGroup(n)) return updateNode(doc, id, { w: Math.max(80, snap(w)), h: Math.max(60, snap(h)) });
+  const b = box(n);
+  const nw = Math.max(NODE_W, snap(w)), nh = Math.max(NODE_H, snap(h));
+  const { w: _w, h: _h, ...rest } = n;
+  const sized: ArchyNode = { ...rest, x: b.x0 + nw / 2, y: b.y0 + nh / 2, ...(nw !== NODE_W || nh !== NODE_H ? { w: nw, h: nh } : {}) };
+  return { ...doc, nodes: doc.nodes.map((m) => (m.id === id ? sized : m)) };
 }
 
 export function deleteNode(doc: ArchyDoc, id: string): ArchyDoc {

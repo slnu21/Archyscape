@@ -1,4 +1,4 @@
-import { NODE_H, NODE_W } from "../core/catalog";
+
 import { nodeInfo, type NodeLook } from "../core/custom";
 import { uLabel } from "../core/rack";
 import { box, groupsBySize, isGroup, pathD, route } from "../core/geometry";
@@ -80,23 +80,28 @@ export function LayerScene({ doc, layer, ghost, flags = NONE }: { doc: ArchyDoc;
       {nodes
         .filter((n) => !isGroup(n))
         .map((n) => {
-          const t = nodeInfo(doc, n);
+          const t = nodeInfo(doc, n), b = box(n);
+          const w = b.x1 - b.x0, h = b.y1 - b.y0;
+          // 넓어진 카드는 이름을 더 보여 준다
+          const more = Math.floor((w - 150) / 7);
+          const selected = f.sel?.type === "node" && f.sel.id === n.id && !f.multi?.length;
           return (
-            <g key={n.id} className={`node ${cls(n)}`} data-id={ghost ? undefined : n.id} transform={`translate(${n.x - NODE_W / 2},${n.y - NODE_H / 2})`}>
-              <rect className="card" width={NODE_W} height={NODE_H} rx={10} />
+            <g key={n.id} className={`node ${cls(n)} ${w > 150 || h > 52 ? "big" : ""}`} data-id={ghost ? undefined : n.id} transform={`translate(${b.x0},${b.y0})`}>
+              <rect className="card" width={w} height={h} rx={10} />
               <rect className="ibg" x={10} y={12} width={28} height={28} rx={8} />
               <NodeIcon look={t} x={14} y={16} size={20} />
               <text className="nm" x={46} y={24}>
-                {clip(n.name, 13)}
+                {clip(n.name, 13 + more)}
               </text>
               <text className="sb" x={46} y={40}>
-                {clip(n.sub || t.label, n.u ? 10 : 15)}
+                {clip(n.sub || t.label, (n.u ? 10 : 15) + more)}
               </text>
               {n.u && (
-                <text className="ubadge" x={NODE_W - 8} y={40}>
+                <text className="ubadge" x={w - 8} y={40}>
                   {uLabel(n.u)}
                 </text>
               )}
+              {selected && <rect className="resize" data-resize={n.id} x={w - 9} y={h - 9} width={14} height={14} rx={3} />}
             </g>
           );
         })}
