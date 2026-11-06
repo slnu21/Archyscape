@@ -6,6 +6,7 @@ import { drifts } from "../core/drift";
 import { alignAllAndFit, alignAndFit, fitStack } from "../core/stack";
 import { isRack, rackOf } from "../core/rack";
 import { RackSection, UField } from "./RackPanel";
+import { addAttr, attrsOf, moveAttr, removeAttr, updateAttr } from "../core/attrs";
 import { EDGE_KINDS, LAYER_KINDS, LINK_KINDS, typeInfo } from "../core/catalog";
 import { edgeKindLabel, layerKindLabel, linkKindLabel, tr, typeLabel } from "../i18n";
 import { Rich } from "./Rich";
@@ -91,6 +92,47 @@ function LayerSection() {
   );
 }
 
+/** 자유 속성 — 키·값·📌(카드에 늘 보이기)·순서·삭제 */
+function AttrsSection({ id }: { id: string }) {
+  const doc = useEditor((s) => s.doc);
+  const apply = useEditor((s) => s.apply);
+  const list = attrsOf(nodeById(doc, id) ?? {});
+  const t = tr().attrs;
+  const add = () => {
+    apply((d) => addAttr(d, id));
+    setTimeout(() => ([...document.querySelectorAll("#pAttrs .attrrow .ak")].at(-1) as HTMLInputElement | undefined)?.focus(), 30);
+  };
+  return (
+    <div id="pAttrs">
+      <div className="sub">{t.title}</div>
+      <datalist id="attrKeys">
+        {t.suggest.map((k) => (
+          <option key={k} value={k} />
+        ))}
+      </datalist>
+      {list.map((a, i) => (
+        <div className="attrrow" key={i} data-i={i}>
+          <input className="ak" list="attrKeys" value={a.key} placeholder={t.keyPh} onChange={(e) => apply((d) => updateAttr(d, id, i, { key: e.target.value }), `attr-k:${id}:${i}`)} />
+          <input className="av" value={a.value} placeholder={t.valuePh} onChange={(e) => apply((d) => updateAttr(d, id, i, { value: e.target.value }), `attr-v:${id}:${i}`)} />
+          <button className={`x pin ${a.pin ? "on" : ""}`} title={t.pin} aria-pressed={!!a.pin} onClick={() => apply((d) => updateAttr(d, id, i, { pin: !a.pin }))}>
+            📌
+          </button>
+          <button className="x" title={t.up} disabled={i === 0} onClick={() => apply((d) => moveAttr(d, id, i, -1))}>
+            ↑
+          </button>
+          <button className="x" title={t.remove} onClick={() => apply((d) => removeAttr(d, id, i))}>
+            ✕
+          </button>
+        </div>
+      ))}
+      {!list.length && <div className="meta">{t.empty}</div>}
+      <button className="btn wide" id="pAttrAdd" onClick={add}>
+        {t.add}
+      </button>
+    </div>
+  );
+}
+
 function NodeSection({ id }: { id: string }) {
   const doc = useEditor((s) => s.doc);
   const apply = useEditor((s) => s.apply);
@@ -163,6 +205,7 @@ function NodeSection({ id }: { id: string }) {
           <code>{n.id}</code>
         </dd>
       </dl>
+      <AttrsSection id={n.id} />
       {isRack(n) && <RackSection id={n.id} />}
       {rackOf(doc, n.id) && <UField key={n.id} id={n.id} />}
 

@@ -1,5 +1,7 @@
 
+import { attrText, type AttrMode, MAX_ATTR_LINES, shownAttrs } from "../core/attrs";
 import { nodeInfo, type NodeLook } from "../core/custom";
+import { tr } from "../i18n";
 import { uLabel } from "../core/rack";
 import { box, groupsBySize, isGroup, pathD, route } from "../core/geometry";
 import { edgesOfLayer, nodeById, nodesOfLayer } from "../core/query";
@@ -33,8 +35,25 @@ export function NodeIcon({ look, x, y, size }: { look: NodeLook; x: number; y: n
   );
 }
 
-/** 편집 캔버스의 한 레이어. ghost 면 상태 표시 없이 흐리게(아래 레이어 비춰 보기). */
-export function LayerScene({ doc, layer, ghost, flags = NONE }: { doc: ArchyDoc; layer: string; ghost?: boolean; flags?: SceneFlags }) {
+/** 카드·그룹 아래(안)에 늘 보이는 속성 줄 — 넘치면 "+N" */
+function AttrLines({ n, mode, x, y }: { n: ArchyNode; mode: AttrMode; x: number; y: number }) {
+  const list = shownAttrs(n, mode);
+  if (!list.length) return null;
+  const lines = list.slice(0, MAX_ATTR_LINES).map(attrText);
+  if (list.length > MAX_ATTR_LINES) lines.push(tr().attrs.more(list.length - MAX_ATTR_LINES));
+  return (
+    <text className="attrs" x={x} y={y}>
+      {lines.map((l, i) => (
+        <tspan key={i} x={x} dy={i ? 12 : 0}>
+          {clip(l, 26)}
+        </tspan>
+      ))}
+    </text>
+  );
+}
+
+/** 편집 캔버스의 한 레이어. ghost 면 상태 표시 없이 흐리게(아래 레이어 비춰 보기). attrMode: 속성을 카드 아래에 늘 보일지(고정한 것만/전부). */
+export function LayerScene({ doc, layer, ghost, flags = NONE, attrMode = "hover" }: { doc: ArchyDoc; layer: string; ghost?: boolean; flags?: SceneFlags; attrMode?: AttrMode }) {
   const nodes = nodesOfLayer(doc, layer);
   const color = layerColor(doc, layer);
   const f = ghost ? NONE : flags;
@@ -59,6 +78,7 @@ export function LayerScene({ doc, layer, ghost, flags = NONE }: { doc: ArchyDoc;
             <text className="glabel" x={b.x0 + 35} y={b.y0 + 23}>
               {n.name}
             </text>
+            {!ghost && <AttrLines n={n} mode={attrMode} x={b.x0 + 35} y={b.y0 + 38} />}
             {selected && <rect className="resize" data-resize={n.id} x={b.x1 - 9} y={b.y1 - 9} width={14} height={14} rx={3} />}
           </g>
         );
@@ -101,6 +121,7 @@ export function LayerScene({ doc, layer, ghost, flags = NONE }: { doc: ArchyDoc;
                   {uLabel(n.u)}
                 </text>
               )}
+              {!ghost && <AttrLines n={n} mode={attrMode} x={4} y={h + 12} />}
               {selected && <rect className="resize" data-resize={n.id} x={w - 9} y={h - 9} width={14} height={14} rx={3} />}
             </g>
           );

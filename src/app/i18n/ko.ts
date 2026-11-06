@@ -54,6 +54,7 @@ export const ko = {
     badXY: (id: string) => `요소 ${id}: 좌표가 숫자가 아닙니다`,
     badU: (id: string) => `요소 ${id}: U 위치가 올바르지 않습니다`,
     badUnits: (id: string) => `요소 ${id}: 랙 높이가 올바르지 않습니다`,
+    badAttrs: (id: string) => `요소 ${id}: 속성(attrs)이 올바르지 않습니다 — [{ key, value, pin? }]`,
     noParent: (id: string, p: string) => `요소 ${id}: 없는 부모 ${p}`,
     parentOtherLayer: (id: string, p: string) => `요소 ${id}: 부모 ${p} 가 다른 레이어입니다`,
     parentNotGroup: (id: string, p: string) => `요소 ${id}: 부모 ${p} 는 그룹이 아닙니다`,
@@ -270,6 +271,24 @@ export const ko = {
     addStep: "＋ 단계",
     started: (name: string) => `시작: ${name} — 다음 요소를 선택하고 ＋ 단계`,
     howTo: "요소를 차례로 선택하며 ＋ 단계를 누르면 흐름이 기록됩니다(레이어를 넘나들어도 됩니다).",
+  },
+
+  attrs: {
+    title: "속성",
+    keyPh: "이름(예: IP)",
+    valuePh: "값",
+    pin: "카드에 늘 보이기",
+    up: "위로",
+    remove: "속성 삭제",
+    add: "＋ 속성",
+    empty: "IP·OS·담당자 같은 정보를 적어 두면 마우스를 올렸을 때 보여요. 📌 를 누르면 카드 아래에 늘 보입니다.",
+    mode: "속성",
+    modeTip: "요소의 속성을 어떻게 보일지 — 📌 고정한 것은 늘 보입니다",
+    modeHover: "마우스 오버",
+    modeAlways: "항상 표시",
+    more: (n: number) => `+${n}`,
+    suggest: ["IP", "OS", "담당자", "모델", "시리얼", "위치", "용도"],
+    viewerAll: "속성 모두 보기",
   },
 
   selection: {

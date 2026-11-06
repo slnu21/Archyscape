@@ -1,4 +1,5 @@
 import { EDGE_KINDS, LAYER_KINDS, LINK_KINDS, typeInfo } from "./catalog";
+import { attrText, tipAttrs } from "./attrs";
 import { customTypeById } from "./custom";
 import { drifts } from "./drift";
 import { impactOf } from "./impact";
@@ -29,6 +30,8 @@ export function toMarkdown(doc: ArchyDoc, opts: { impactOf?: string } = {}): str
       const c = customTypeById(doc, n.custom);
       const kind = c ? `${c.label} (사용자 개체 · ${typeInfo(n.type).label} 기준)` : typeInfo(n.type).label;
       out.push(`- **${n.name}** \`${n.id}\` — ${kind}${extra ? ` · ${extra}` : ""}`);
+      const at = tipAttrs(n);
+      if (at.length) out.push(`  - 속성: ${at.map(attrText).join(" · ")}`);
     }
     const es = edgesOfLayer(doc, L.id);
     if (es.length) {

@@ -73,6 +73,7 @@ export const en: Dict = {
     badXY: (id: string) => `Element ${id}: coordinates are not numbers`,
     badU: (id: string) => `Element ${id}: invalid U position`,
     badUnits: (id: string) => `Element ${id}: invalid rack height`,
+    badAttrs: (id: string) => `Element ${id}: invalid attrs — expected [{ key, value, pin? }]`,
     noParent: (id: string, p: string) => `Element ${id}: no such parent ${p}`,
     parentOtherLayer: (id: string, p: string) => `Element ${id}: parent ${p} is on another layer`,
     parentNotGroup: (id: string, p: string) => `Element ${id}: parent ${p} is not a group`,
@@ -289,6 +290,24 @@ export const en: Dict = {
     addStep: "＋ Step",
     started: (name: string) => `Start: ${name} — select the next element and press ＋ Step`,
     howTo: "Select elements one after another and press ＋ Step to record the flow (crossing layers is fine).",
+  },
+
+  attrs: {
+    title: "Attributes",
+    keyPh: "Name (e.g. IP)",
+    valuePh: "Value",
+    pin: "Always show on the card",
+    up: "Move up",
+    remove: "Delete attribute",
+    add: "＋ Attribute",
+    empty: "Note things like IP, OS or owner — they show when you hover. Press 📌 to keep one under the card.",
+    mode: "Attributes",
+    modeTip: "How element attributes are shown — pinned 📌 ones always show",
+    modeHover: "On hover",
+    modeAlways: "Always",
+    more: (n: number) => `+${n}`,
+    suggest: ["IP", "OS", "Owner", "Model", "Serial", "Location", "Purpose"],
+    viewerAll: "Show all attributes",
   },
 
   selection: {

@@ -2,6 +2,8 @@ import { layerById, layerIndex } from "../core/query";
 import { tr } from "../i18n";
 import { refLayerOf, useEditor } from "../store/editor";
 import { layerColor } from "./theme";
+import { chooseAttrMode, useSession } from "./session";
+import type { AttrMode } from "../core/attrs";
 
 /** 캔버스 좌상단: 현재 레이어 · 비춰 볼 참조 레이어 · 도움말 */
 export function Badge() {
@@ -14,6 +16,7 @@ export function Badge() {
   const refLayer = useEditor((s) => s.refLayer);
   const ref = useEditor(refLayerOf);
   const set = useEditor((s) => s.set);
+  const attrMode = useSession((s) => s.attrMode);
   const L = layerById(doc, layer);
   const li = layerIndex(doc, layer);
   const t = tr().badge;
@@ -56,6 +59,15 @@ export function Badge() {
               ),
             )}
             <option value="off">{t.off}</option>
+          </select>
+        </label>
+      )}
+      {mode === "edit" && (
+        <label title={tr().attrs.modeTip}>
+          {tr().attrs.mode}
+          <select id="attrMode" value={attrMode} onChange={(e) => void chooseAttrMode(e.target.value as AttrMode)}>
+            <option value="hover">{tr().attrs.modeHover}</option>
+            <option value="always">{tr().attrs.modeAlways}</option>
           </select>
         </label>
       )}
