@@ -7,6 +7,13 @@ import { alignAllAndFit, alignAndFit, fitStack } from "../core/stack";
 import { isRack, rackOf } from "../core/rack";
 import { RackSection, UField } from "./RackPanel";
 import { addAttr, attrsOf, moveAttr, removeAttr, updateAttr } from "../core/attrs";
+import { addEndpoint, DEFAULT_PORT, ENDPOINT_KINDS, endpointLabel, endpointProblem, endpointsOf, KIND_LABEL, removeEndpoint, updateEndpoint } from "../core/endpoints";
+import type { EndpointKind } from "../core/types";
+import { open as openDialog } from "@tauri-apps/plugin-dialog";
+import { baseName } from "../core/filename";
+import { inTauri } from "../platform/docio";
+import { connect } from "./connect";
+import { chooseVncViewer, useSession } from "./session";
 import { EDGE_KINDS, LAYER_KINDS, LINK_KINDS, typeInfo } from "../core/catalog";
 import { edgeKindLabel, layerKindLabel, linkKindLabel, tr, typeLabel } from "../i18n";
 import { Rich } from "./Rich";
@@ -133,6 +140,78 @@ function AttrsSection({ id }: { id: string }) {
   );
 }
 
+/** 접속 정보 — 종류·호스트·포트·사용자(SSH), ▶ 로 열기. 비밀번호 칸은 없다. */
+function EndpointsSection({ id }: { id: string }) {
+  const doc = useEditor((s) => s.doc);
+  const apply = useEditor((s) => s.apply);
+  const viewer = useSession((s) => s.vncViewer);
+  const list = endpointsOf(nodeById(doc, id) ?? {});
+  const t = tr().endpoints;
+  const pickViewer = async () => {
+    if (!inTauri()) return;
+    const p = await openDialog({ multiple: false, directory: false, filters: [{ name: t.viewerFilter, extensions: ["exe"] }] });
+    if (typeof p === "string") void chooseVncViewer(p);
+  };
+  return (
+    <div id="pEndpoints">
+      <div className="sub">{t.title}</div>
+      {list.map((e, i) => {
+        const problem = endpointProblem(e);
+        return (
+          <div key={i} className="eprow" data-i={i}>
+            <div className="epline">
+              <select className="ek" value={e.kind} onChange={(ev) => apply((d) => updateEndpoint(d, id, i, { kind: ev.target.value as EndpointKind }))}>
+                {ENDPOINT_KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {KIND_LABEL[k]}
+                  </option>
+                ))}
+              </select>
+              <input className="eh" value={e.host} placeholder={t.hostPh} spellCheck={false} onChange={(ev) => apply((d) => updateEndpoint(d, id, i, { host: ev.target.value.trim() }), `ep-h:${id}:${i}`)} />
+              <input
+                className="ep"
+                type="number"
+                min={1}
+                max={65535}
+                value={e.port ?? ""}
+                placeholder={String(DEFAULT_PORT[e.kind] ?? "")}
+                onChange={(ev) => apply((d) => updateEndpoint(d, id, i, { port: ev.target.value ? Number(ev.target.value) : undefined }), `ep-p:${id}:${i}`)}
+              />
+              <button className="x go" title={t.openTip(endpointLabel(e))} disabled={!!problem} onClick={() => void connect(e)}>
+                {t.open}
+              </button>
+              <button className="x" title={t.remove} onClick={() => apply((d) => removeEndpoint(d, id, i))}>
+                ✕
+              </button>
+            </div>
+            {e.kind === "ssh" && (
+              <input className="eu" value={e.user ?? ""} placeholder={t.userPh} spellCheck={false} onChange={(ev) => apply((d) => updateEndpoint(d, id, i, { user: ev.target.value.trim() }), `ep-u:${id}:${i}`)} />
+            )}
+            {problem && e.host && <div className="umsg">{t.problem[problem]}</div>}
+          </div>
+        );
+      })}
+      {!list.length && <div className="meta">{t.empty}</div>}
+      {list.some((e) => e.kind === "vnc") && (
+        <div className="meta epviewer">
+          {t.viewer}: <b title={viewer ?? ""}>{viewer ? baseName(viewer) : t.viewerDefault}</b>{" "}
+          <button className="linkbtn" id="pVncPick" onClick={() => void pickViewer()}>
+            {t.viewerPick}
+          </button>
+          {viewer && (
+            <button className="linkbtn" onClick={() => void chooseVncViewer(null)}>
+              {t.viewerReset}
+            </button>
+          )}
+        </div>
+      )}
+      <button className="btn wide" id="pEpAdd" onClick={() => apply((d) => addEndpoint(d, id))}>
+        {t.add}
+      </button>
+    </div>
+  );
+}
+
 function NodeSection({ id }: { id: string }) {
   const doc = useEditor((s) => s.doc);
   const apply = useEditor((s) => s.apply);
@@ -206,6 +285,7 @@ function NodeSection({ id }: { id: string }) {
         </dd>
       </dl>
       <AttrsSection id={n.id} />
+      <EndpointsSection id={n.id} />
       {isRack(n) && <RackSection id={n.id} />}
       {rackOf(doc, n.id) && <UField key={n.id} id={n.id} />}
 

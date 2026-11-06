@@ -1064,6 +1064,89 @@ const suites = [
     await evaluate(`${S}.set({ layer: "L2", sel: null })`);
   },
 
+  // endpoints — 접속 정보: 패널 ▶·우클릭·더블클릭(시험 모드: 띄울 명령만), 검사(앱·Rust), 내보내기 IP 숨기기
+  async ({ send, evaluate, tmp }) => {
+    const { mouse, click, key, center, typeInto } = io(send, evaluate);
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    const toast = () => evaluate(`document.getElementById("toast")?.textContent ?? ""`);
+    const sample = fs.readFileSync(path.join(here, "fixtures", "sample.archyscape"), "utf8").trim();
+    await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: { type: "node", id: "host-01" }, impact: null })`);
+    await key("f");
+    await sleep(120);
+    await press("#pEpAdd");
+    await typeInto('#pEndpoints .eprow[data-i="0"] .eh', "10.0.0.11");
+    await typeInto('#pEndpoints .eprow[data-i="0"] .eu', "root");
+    const eps = () => evaluate(`JSON.stringify(${S}.doc.nodes.find((n) => n.id === "host-01").endpoints ?? [])`);
+    check("패널에서 SSH 접속 넣기", (await eps()) === JSON.stringify([{ kind: "ssh", host: "10.0.0.11", user: "root" }]), await eps());
+    await press('#pEndpoints .eprow[data-i="0"] .go');
+    check("▶ — 셸 없이 ssh 를 띄운다(Windows Terminal 우선)", await until(async () => String(await toast()).includes("wt.exe ssh root@10.0.0.11 -p 22"), 2000), await toast());
+
+    // 쓸 수 없는 글자 — 앱이 막고, Rust 도 다시 막는다
+    await typeInto('#pEndpoints .eprow[data-i="0"] .eh', "a;calc");
+    check("쓸 수 없는 호스트는 ▶ 가 꺼지고 이유가 보인다", (await evaluate(`document.querySelector('#pEndpoints .eprow[data-i="0"] .go').disabled`)) === true && (await evaluate(`!!document.querySelector("#pEndpoints .umsg")`)) === true);
+    const rust = await evaluate(`window.__TAURI_INTERNALS__.invoke("open_endpoint", { kind: "ssh", host: "-oProxyCommand=calc", port: null, user: null, viewer: null }).then(() => "열림", (e) => String(e))`);
+    check("Rust 도 옵션처럼 보이는 호스트를 거절", String(rust).includes("올바르지 않은 호스트"), rust);
+    await typeInto('#pEndpoints .eprow[data-i="0"] .eh', "10.0.0.11");
+
+    // VNC — 뷰어를 정하지 않으면 vnc:// 에 연결된 프로그램
+    await press("#pEpAdd");
+    await typeInto('#pEndpoints .eprow[data-i="1"] .ek', "vnc");
+    await press('#pEndpoints .eprow[data-i="1"] .go');
+    check("VNC — 뷰어가 없으면 vnc:// 로", await until(async () => String(await toast()).includes("explorer.exe vnc://10.0.0.11:5900"), 2000), await toast());
+    check("VNC 가 있으면 뷰어 지정 줄", (await evaluate(`!!document.getElementById("pVncPick")`)) === true);
+
+    // 우클릭 메뉴
+    await evaluate(`${S}.set({ sel: null })`);
+    const c = await center('#scene [data-id="host-01"] .card');
+    await mouse("mousePressed", c.x, c.y, { button: "right", buttons: 2 });
+    await mouse("mouseReleased", c.x, c.y, { button: "right", buttons: 0 });
+    check("우클릭 — 접속 메뉴", await until(async () => String(await evaluate(`document.getElementById("nodeMenu")?.textContent ?? ""`)).includes("SSH root@10.0.0.11"), 2000));
+    await press('#nodeMenu .ep-open[data-i="1"]');
+    check("메뉴에서 열기", await until(async () => String(await toast()).includes("vnc://10.0.0.11:5900"), 2000) && (await evaluate(`!!document.getElementById("nodeMenu")`)) === false);
+    await mouse("mousePressed", c.x, c.y, { button: "right", buttons: 2 });
+    await mouse("mouseReleased", c.x, c.y, { button: "right", buttons: 0 });
+    await until(async () => (await evaluate(`!!document.getElementById("nodeMenu")`)) === true, 2000);
+    await key("Escape");
+    check("Esc 로 메뉴 닫기", (await evaluate(`!!document.getElementById("nodeMenu")`)) === false);
+
+    // 더블클릭 — 첫 접속
+    await evaluate(`document.getElementById("toast") && (document.getElementById("toast").textContent = "")`);
+    await mouse("mousePressed", c.x, c.y, { clickCount: 1 });
+    await mouse("mouseReleased", c.x, c.y, { clickCount: 1, buttons: 0 });
+    await mouse("mousePressed", c.x, c.y, { clickCount: 2 });
+    await mouse("mouseReleased", c.x, c.y, { clickCount: 2, buttons: 0 });
+    check("더블클릭 — 첫 접속(SSH)", await until(async () => String(await toast()).includes("wt.exe ssh root@10.0.0.11"), 2000), await toast());
+    check("더블클릭해도 요소가 옮겨지지 않는다", (await evaluate(`${S}.doc.nodes.find((n) => n.id === "host-01").x`)) === 530);
+
+    // 내보내기 IP 숨기기
+    await evaluate(`${S}.apply((d) => ({ ...d, nodes: d.nodes.map((n) => (n.id === "fw" ? { ...n, sub: "UTM 203.0.113.5", attrs: [{ key: "IP", value: "10.0.0.254" }] } : n)) }))`);
+    await press("#bExport");
+    await press('[data-tab="md"]');
+    const md = () => evaluate(`document.getElementById("mBody").textContent`);
+    check("Markdown 에 접속 줄", String(await md()).includes("접속: SSH root@10.0.0.11 · VNC 10.0.0.11"));
+    await press("#mHideIp");
+    const hidden = String(await md());
+    check("IP 숨기기 — Markdown 에 IP·접속이 없다", !/10\.0\.0\.\d+|203\.0\.113/.test(hidden) && !hidden.includes("접속:") && hidden.includes("UTM •••"), hidden.slice(0, 200));
+    await press('[data-tab="viewer"]');
+    await until(async () => (await evaluate("!!window.__archyscapeViewer")) === true, 4000);
+    const html = String(await evaluate("window.__archyscapeViewer.html()"));
+    check("IP 숨기기 — 뷰어 HTML 에도 없다", !/10\.0\.0\.\d+|203\.0\.113/.test(html));
+    await press('[data-tab="image"]');
+    await until(async () => (await evaluate("!!window.__archyscapeImage")) === true, 4000);
+    check("IP 숨기기 — 이미지에도 없다", !/203\.0\.113/.test(String(await evaluate("window.__archyscapeImage.svg()"))));
+    check("IP 숨기기를 기억", await until(async () => JSON.parse(fs.readFileSync(path.join(tmp, "state", "prefs.json"), "utf8")).hideIp === true, 2000));
+    await press("#mHideIp");
+    await key("Escape");
+    check("원본 문서는 그대로", (await evaluate(`${S}.doc.nodes.find((n) => n.id === "host-01").endpoints.length`)) === 2);
+
+    await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ layer: "L2", sel: null })`);
+  },
+
   // i18n — 파일 메뉴에서 영어로 바꾸면 화면 문자열이 모두 영어(문서 데이터·AI 내보내기·매뉴얼 제외), 기억하고, 되돌린다
   async ({ send, evaluate, tmp }) => {
     const { click, key, center } = io(send, evaluate);
@@ -1170,7 +1253,7 @@ fs.writeFileSync(path.join(stateDir, "prefs.json"), JSON.stringify({ lang: "ko" 
 try {
   app = spawn(exe, [docPath], {
     // 최근 목록·복구본은 임시 폴더로 — 사용자의 실제 앱 상태를 건드리지 않는다
-    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`, ARCHYSCAPE_STATE_DIR: stateDir },
+    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`, ARCHYSCAPE_STATE_DIR: stateDir, ARCHYSCAPE_LAUNCH_DRY: "1" },
     stdio: "ignore",
   });
   const { ws, send, evaluate } = await cdp();

@@ -19,6 +19,8 @@ import { useSession } from "./session";
 import { refLayerOf, selectedNodes, useEditor } from "../store/editor";
 import { FlowDot } from "./FlowDot";
 import { AttrTip, hoverTarget } from "./AttrTip";
+import { NodeMenu } from "./NodeMenu";
+import { connectFirst } from "./connect";
 import { LayerScene } from "./LayerScene";
 import { showToast } from "./Toast";
 
@@ -60,6 +62,8 @@ export function Canvas() {
   const attrMode = useSession((s) => s.attrMode);
   /** 마우스를 올린 요소(속성 툴팁) */
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
+  /** 우클릭 메뉴 */
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
 
   const impact = useMemo(() => (impactId ? impactOf(doc, impactId) : null), [doc, impactId]);
   const driftList = useMemo(() => drifts(doc, layer), [doc, layer]);
@@ -240,6 +244,19 @@ export function Canvas() {
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       onPointerLeave={() => setHover(null)}
+      onContextMenu={(ev) => {
+        ev.preventDefault();
+        const id = (ev.target as Element).closest("[data-id]")?.getAttribute("data-id");
+        setHover(null);
+        if (!id) return setMenu(null);
+        useEditor.getState().select({ type: "node", id });
+        setMenu({ id, x: ev.clientX, y: ev.clientY });
+      }}
+      onDoubleClick={(ev) => {
+        // 누르는 동안 svg 가 포인터를 붙잡아 대상이 svg 가 되므로 그 자리의 요소를 다시 찾는다
+        const id = document.elementFromPoint(ev.clientX, ev.clientY)?.closest("[data-id]")?.getAttribute("data-id");
+        if (id && useEditor.getState().tool === "select") connectFirst(id);
+      }}
       onDragOver={(e) => e.preventDefault()}
       onDrop={onDrop}
     >
@@ -279,7 +296,8 @@ export function Canvas() {
         )}
         <FlowDot mode="edit" />
       </g>
-      {hover && createPortal(<AttrTip doc={doc} id={hover.id} x={hover.x} y={hover.y} />, document.body)}
+      {hover && !menu && createPortal(<AttrTip doc={doc} id={hover.id} x={hover.x} y={hover.y} />, document.body)}
+      {menu && createPortal(<NodeMenu id={menu.id} x={menu.x} y={menu.y} onClose={() => setMenu(null)} />, document.body)}
     </svg>
   );
 }

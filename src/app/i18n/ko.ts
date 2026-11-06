@@ -54,6 +54,7 @@ export const ko = {
     badXY: (id: string) => `요소 ${id}: 좌표가 숫자가 아닙니다`,
     badU: (id: string) => `요소 ${id}: U 위치가 올바르지 않습니다`,
     badUnits: (id: string) => `요소 ${id}: 랙 높이가 올바르지 않습니다`,
+    badEndpoints: (id: string) => `요소 ${id}: 접속 정보(endpoints)가 올바르지 않습니다 — [{ kind, host, port?, user? }]`,
     badAttrs: (id: string) => `요소 ${id}: 속성(attrs)이 올바르지 않습니다 — [{ key, value, pin? }]`,
     noParent: (id: string, p: string) => `요소 ${id}: 없는 부모 ${p}`,
     parentOtherLayer: (id: string, p: string) => `요소 ${id}: 부모 ${p} 가 다른 레이어입니다`,
@@ -291,6 +292,30 @@ export const ko = {
     viewerAll: "속성 모두 보기",
   },
 
+  endpoints: {
+    title: "접속",
+    hostPh: "호스트 또는 IP",
+    userPh: "사용자",
+    open: "▶",
+    openTip: (label: string) => `${label} 열기`,
+    remove: "접속 삭제",
+    add: "＋ 접속",
+    empty: "SSH·RDP·VNC·웹 관리 화면 주소를 넣으면 우클릭·더블클릭으로 바로 엽니다. 비밀번호는 저장하지 않아요 — 접속할 때 그 프로그램이 묻습니다.",
+    problem: { host: "호스트 이름·IP 에 쓸 수 없는 글자가 있어요", user: "사용자 이름은 영문·숫자·. _ - 만", port: "포트는 1–65535", kind: "모르는 종류" } as Record<string, string>,
+    viewer: "VNC 뷰어",
+    viewerDefault: "vnc:// 에 연결된 프로그램",
+    viewerPick: "지정…",
+    viewerReset: "기본으로",
+    viewerFilter: "프로그램",
+    opened: (label: string, prog: string) => `${label} 여는 중 (${prog}) — 인증은 그 프로그램에서`,
+    failed: (msg: string) => `접속을 열 수 없어요 — ${msg}`,
+    appOnly: "브라우저에서는 열 수 없어요 — 앱에서 여세요",
+    none: "접속 정보가 없어요 — 패널의 ＋ 접속에서 넣으세요",
+    menuAdd: "＋ 접속 추가",
+    copy: "주소 복사",
+    copied: (t: string) => `복사했어요: ${t}`,
+  },
+
   selection: {
     copied: (n: number) => `${n}개 복사 · Ctrl+V 로 붙여넣기`,
   },
@@ -321,6 +346,8 @@ export const ko = {
     mdNote: "AI 에이전트 프롬프트에 그대로 붙여 넣는 요약 — 원본과 같은 id 를 씁니다.",
     jsonNote: "원본 모델(.archyscape 와 같은 내용).",
     saveFile: "파일로 저장…",
+    hideIp: "IP 숨기기",
+    hideIpTip: "접속 정보를 빼고, 이름·설명·속성·라벨 속 IP 주소를 •••로 가립니다(모든 탭)",
   },
 
   image: {

@@ -1,5 +1,6 @@
 mod appstate;
 mod fileio;
+mod launch;
 
 use std::path::PathBuf;
 use tauri::Manager;
@@ -49,6 +50,17 @@ fn file_mtime(path: String) -> Option<u64> {
     fileio::mtime_ms(&PathBuf::from(path))
 }
 
+/// 접속 열기(SSH·RDP·VNC·웹) — 셸 없이 프로그램을 띄우고 그 이름을 돌려준다. 인증은 그 프로그램이 묻는다.
+#[tauri::command]
+fn open_endpoint(kind: String, host: String, port: Option<u16>, user: Option<String>, viewer: Option<String>) -> Result<String, String> {
+    let plan = launch::plan(&kind, &host, port, user.as_deref(), viewer.as_deref())?;
+    // 통합 테스트: 띄우지 않고 띄울 명령만 돌려준다
+    if std::env::var_os("ARCHYSCAPE_LAUNCH_DRY").is_some() {
+        return Ok(plan.first().map(|(p, a, _)| format!("{p} {}", a.join(" "))).unwrap_or_default());
+    }
+    launch::launch(plan)
+}
+
 /// 파일 연결(더블클릭)로 받은 문서 경로
 #[tauri::command]
 fn initial_file() -> Option<String> {
@@ -65,6 +77,7 @@ pub fn run() {
             write_binary_file,
             file_mtime,
             initial_file,
+            open_endpoint,
             app_state_read,
             app_state_write,
             app_state_remove

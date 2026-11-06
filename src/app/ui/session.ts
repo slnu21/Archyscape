@@ -5,7 +5,7 @@ import { create } from "zustand";
 import { baseName } from "../core/filename";
 import { parseRecent, parseRecovery, pushRecent, RECENT_FILE, RECOVERY_FILE, removeRecent, serializeRecent, serializeRecovery, type Recovery } from "../core/session";
 import { type CustomDef, LIBRARY_FILE, parseLibrary, putInLibrary, removeFromLibrary, serializeLibrary } from "../core/library";
-import { parsePrefs, PREFS_FILE, serializePrefs } from "../core/prefs";
+import { parsePrefs, type Prefs, PREFS_FILE, serializePrefs } from "../core/prefs";
 import type { ArchyDoc } from "../core/types";
 import { detectLang, type Lang, setLang, tr } from "../i18n";
 import type { AttrMode } from "../core/attrs";
@@ -24,9 +24,11 @@ interface SessionState {
   offer: Recovery | null;
   /** 속성 보이기 — 앱 설정(prefs.json) */
   attrMode: AttrMode;
+  vncViewer: string | null;
+  hideIp: boolean;
 }
 
-export const useSession = create<SessionState>(() => ({ recent: [], library: [], offer: null, attrMode: "hover" }));
+export const useSession = create<SessionState>(() => ({ recent: [], library: [], offer: null, attrMode: "hover", vncViewer: null, hideIp: false }));
 
 /** 마지막으로 복구본에 쓴 문서 — 같은 문서를 다시 쓰지 않게 */
 let written: ArchyDoc | null = null;
@@ -110,13 +112,28 @@ export async function dismissRecovery() {
 export async function loadPrefs() {
   const p = parsePrefs(await readState(PREFS_FILE));
   setLang(p.lang ?? detectLang(navigator.language));
-  useSession.setState({ attrMode: p.attrMode ?? "hover" });
+  useSession.setState({ attrMode: p.attrMode ?? "hover", vncViewer: p.vncViewer ?? null, hideIp: !!p.hideIp });
+}
+
+/** 설정 한 가지를 바꾸고 기억한다 */
+async function savePref(patch: Prefs) {
+  const p = parsePrefs(await readState(PREFS_FILE));
+  await writeState(PREFS_FILE, serializePrefs({ ...p, ...patch }));
 }
 
 export async function chooseAttrMode(attrMode: AttrMode) {
   useSession.setState({ attrMode });
-  const p = parsePrefs(await readState(PREFS_FILE));
-  await writeState(PREFS_FILE, serializePrefs({ ...p, attrMode }));
+  await savePref({ attrMode });
+}
+
+export async function chooseVncViewer(path: string | null) {
+  useSession.setState({ vncViewer: path });
+  await savePref({ vncViewer: path ?? undefined });
+}
+
+export async function chooseHideIp(hideIp: boolean) {
+  useSession.setState({ hideIp });
+  await savePref({ hideIp });
 }
 
 /** 언어 바꾸기 — 기억해 두고 화면을 다시 그린다 */
