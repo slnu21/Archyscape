@@ -73,6 +73,7 @@ export const en: Dict = {
     badXY: (id: string) => `Element ${id}: coordinates are not numbers`,
     badU: (id: string) => `Element ${id}: invalid U position`,
     badUnits: (id: string) => `Element ${id}: invalid rack height`,
+    badEndpoints: (id: string) => `Element ${id}: invalid endpoints — expected [{ kind, host, port?, user? }]`,
     badAttrs: (id: string) => `Element ${id}: invalid attrs — expected [{ key, value, pin? }]`,
     noParent: (id: string, p: string) => `Element ${id}: no such parent ${p}`,
     parentOtherLayer: (id: string, p: string) => `Element ${id}: parent ${p} is on another layer`,
@@ -310,6 +311,30 @@ export const en: Dict = {
     viewerAll: "Show all attributes",
   },
 
+  endpoints: {
+    title: "Connections",
+    hostPh: "Host or IP",
+    userPh: "User",
+    open: "▶",
+    openTip: (label: string) => `Open ${label}`,
+    remove: "Delete connection",
+    add: "＋ Connection",
+    empty: "Add SSH, RDP, VNC or web console addresses and open them with right-click or double-click. Passwords are never stored — the program asks when it connects.",
+    problem: { host: "The host name or IP has characters that aren't allowed", user: "User names may use letters, digits and . _ - only", port: "Port must be 1–65535", kind: "Unknown kind" } as Record<string, string>,
+    viewer: "VNC viewer",
+    viewerDefault: "the program registered for vnc://",
+    viewerPick: "Choose…",
+    viewerReset: "Default",
+    viewerFilter: "Programs",
+    opened: (label: string, prog: string) => `Opening ${label} (${prog}) — sign in there`,
+    failed: (msg: string) => `Can't open the connection — ${msg}`,
+    appOnly: "Can't open from a browser — use the app",
+    none: "No connections — add one with ＋ Connection in the panel",
+    menuAdd: "＋ Add connection",
+    copy: "Copy address",
+    copied: (t: string) => `Copied ${t}`,
+  },
+
   selection: {
     copied: (n: number) => `Copied ${n} · Ctrl+V to paste`,
   },
@@ -340,6 +365,8 @@ export const en: Dict = {
     mdNote: "A summary to paste into an AI agent's prompt — uses the same ids as the original. (Written in Korean.)",
     jsonNote: "The original model (same content as the .archyscape file).",
     saveFile: "Save to file…",
+    hideIp: "Hide IPs",
+    hideIpTip: "Drop connections and mask IP addresses in names, details, attributes and labels as ••• (all tabs)",
   },
 
   image: {

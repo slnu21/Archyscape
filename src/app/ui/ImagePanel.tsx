@@ -4,6 +4,7 @@ import { imageFileName } from "../core/filename";
 import { layerById, layerIndex } from "../core/query";
 import { tr } from "../i18n";
 import { useEditor } from "../store/editor";
+import type { ArchyDoc } from "../core/types";
 import { useSession } from "./session";
 import { ExplodeScene } from "./ExplodeScene";
 import { exportImage } from "./fileActions";
@@ -14,8 +15,7 @@ import { EXPLODE_ISO } from "./theme";
 const EXPLODE = "__explode";
 
 /** 내보내기 › 이미지 — 레이어 하나 또는 분해도를 SVG/PNG 로. 파워포인트에는 PNG 복사 → 붙여넣기가 가장 쉽다. */
-export function ImagePanel() {
-  const doc = useEditor((s) => s.doc);
+export function ImagePanel({ doc }: { doc: ArchyDoc }) {
   const cur = useEditor((s) => s.layer);
   const attrMode = useSession((s) => s.attrMode);
   const [target, setTarget] = useState(cur);

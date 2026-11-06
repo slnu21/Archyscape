@@ -24,6 +24,7 @@
 - 에이전트 친화: AI 에이전트용 매뉴얼([AGENT-GUIDE.md](AGENT-GUIDE.md))과 의존성 없는 CLI(`validate`·`summary`·`impact`·`list`·`new-id`), 에이전트가 파일을 고치면 앱이 다시 불러오기 제안
 - 한국어·영어 화면(처음엔 OS 언어, **파일 ▾ → 언어**에서 바꾸기). 내보낸 HTML 뷰어도 그 언어로
 - 자유 속성: 요소마다 IP·OS·담당자 같은 키-값을 적고, 마우스 오버 툴팁 또는 카드 아래 늘 표시(📌·항상 표시). Markdown·뷰어에도 나옴
+- 접속: 요소에 SSH·RDP·VNC·웹 주소를 넣고 더블클릭·우클릭으로 바로 열기(비밀번호는 저장하지 않음, 인증은 각 프로그램이). 내보낼 때 **IP 숨기기**
 - 오프라인·로컬 파일(`.archyscape`)
 
 ## 시작하기
@@ -42,6 +43,8 @@
 | 레이어 이동 | 오른쪽 아래 레이어 판 클릭, `PgUp`/`PgDn` |
 | 위·아래 레이어 관계 | 요소 선택 → 오른쪽 패널 "레이어 간 관계"에서 아래 요소와 종류 고르고 추가 |
 | 속성 적기(IP·OS 등) | 요소 선택 → 패널 "속성"에서 ＋ 속성 → 이름·값. 마우스를 올리면 툴팁으로 보이고, 📌 를 누른 것은 카드 아래에 늘 보입니다. 캔버스 위쪽 "속성 ▾"에서 "항상 표시"로 모두 보이게 할 수 있습니다 |
+| 서버에 접속하기 | 요소 선택 → 패널 "접속"에서 ＋ 접속 → SSH·RDP·VNC·웹과 호스트(IP)·포트·사용자(SSH). 요소를 **더블클릭**하면 첫 접속을, **우클릭**하면 메뉴에서 골라 엽니다(SSH 는 Windows Terminal, RDP 는 원격 데스크톱, VNC 는 지정한 뷰어 또는 vnc:// 프로그램, 웹은 기본 브라우저). 비밀번호는 저장하지 않으며, 인증은 그 프로그램이 묻습니다 |
+| 공유할 때 IP 숨기기 | 내보내기 창 위쪽 **IP 숨기기**를 켜면 Markdown·JSON·이미지·뷰어에서 접속 정보가 빠지고 이름·설명·속성·라벨 속 IP 가 `•••` 로 가려집니다 |
 | 쌓아 그리기 | 아래 요소를 끌면 그 위에 놓인 요소들도 따라옵니다(`Shift`+끌기 = 혼자). 한 호스트에 VM 을 여러 개 올리면 나란히 놓이고 호스트가 커지며, 랙·구역도 품을 만큼 넓어집니다. 카드는 고른 뒤 오른쪽 아래 손잡이로 크기를 바꿀 수 있습니다 |
 | 여러 개 다루기 | `Ctrl`+클릭 또는 `Shift`+빈 곳 끌기로 고르기 → 패널에서 정렬·고르게 분배, `Ctrl+C`/`V`/`D` 복사·붙여넣기·복제, 방향키로 조금씩 이동(다른 레이어에 붙이면 같은 자리) |
 | 전체 보기 | `E`(분해도) |
@@ -93,6 +96,7 @@ Infrastructure diagrams are usually a single picture, so it's hard to trace whic
 - Korean and English UI (follows the OS language at first; switch under **File ▾ → Language**). The exported HTML viewer uses the same language. The Markdown/AI export and the CLI stay in Korean
 - Stacking: dragging an element brings what sits on it along (Shift+drag moves it alone). Put several VMs on one host and they line up in a grid while the host grows — and the rack and room widen to fit
 - Free-form attributes: key–value notes per element (IP, OS, owner…), shown as a hover tooltip or always under the card (📌 pin or "Always"); included in the Markdown export and the viewer
+- Connections: store SSH, RDP, VNC or web addresses on an element and open them with double-click or right-click (no passwords are stored; each program handles sign-in). **Hide IPs** when exporting
 - Offline, local files (`.archyscape`)
 
 ## Getting started

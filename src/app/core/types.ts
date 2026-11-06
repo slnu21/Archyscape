@@ -33,6 +33,19 @@ export interface ArchyNode {
   units?: number;
   /** 자유 속성(IP·OS·담당자 등) — 순서대로. pin 이면 카드 아래에 늘 보인다 */
   attrs?: Attr[];
+  /** 접속 정보(SSH·RDP·VNC·웹) — 비밀번호는 넣지 않는다 */
+  endpoints?: Endpoint[];
+}
+
+export type EndpointKind = "ssh" | "rdp" | "vnc" | "web";
+
+export interface Endpoint {
+  kind: EndpointKind;
+  host: string;
+  /** 없으면 종류별 기본(22·3389·5900·443) */
+  port?: number;
+  /** SSH 사용자(선택) */
+  user?: string;
 }
 
 export interface Attr {

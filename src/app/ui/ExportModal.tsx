@@ -1,4 +1,6 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
+import { redactDoc } from "../core/redact";
+import { chooseHideIp, useSession } from "./session";
 import { toJson, toMarkdown } from "../core/exporter";
 import { tr } from "../i18n";
 import { useEditor } from "../store/editor";
@@ -11,7 +13,10 @@ const Loading = () => <div className="vpbody meta">{tr().common.loading}</div>;
 type Tab = "md" | "json" | "image" | "viewer" | "agent";
 
 export function ExportModal({ onClose, onSaveFile }: { onClose: () => void; onSaveFile?: (tab: "md" | "json", text: string) => void }) {
-  const doc = useEditor((s) => s.doc);
+  const raw = useEditor((s) => s.doc);
+  const hideIp = useSession((s) => s.hideIp);
+  // IP 숨기기는 모든 탭(Markdown·JSON·이미지·뷰어)에 — 에이전트 탭은 문서를 싣지 않는다
+  const doc = useMemo(() => (hideIp ? redactDoc(raw) : raw), [raw, hideIp]);
   const impact = useEditor((s) => s.impact);
   const [tab, setTab] = useState<Tab>("md");
   const [copied, setCopied] = useState("");
@@ -54,11 +59,19 @@ export function ExportModal({ onClose, onSaveFile }: { onClose: () => void; onSa
             ✕
           </button>
         </div>
+        {tab !== "agent" && (
+          <div className="mopts">
+            <label className="hideip" title={t.hideIpTip}>
+              <input id="mHideIp" type="checkbox" checked={hideIp} onChange={(e) => void chooseHideIp(e.target.checked)} /> {t.hideIp}
+            </label>
+            {hideIp && <span className="meta">{t.hideIpTip}</span>}
+          </div>
+        )}
         {tab === "image" ? (
-          <ImagePanel />
+          <ImagePanel doc={doc} />
         ) : tab === "viewer" ? (
           <Suspense fallback={<Loading />}>
-            <ViewerPanel />
+            <ViewerPanel doc={doc} />
           </Suspense>
         ) : tab === "agent" ? (
           <Suspense fallback={<Loading />}>

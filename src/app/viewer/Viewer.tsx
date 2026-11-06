@@ -3,6 +3,7 @@ import { explodeBounds, layerBounds, viewBoxAttr } from "../core/bounds";
 
 import { nodeInfo } from "../core/custom";
 import { tipAttrs } from "../core/attrs";
+import { endpointLabel, endpointsOf } from "../core/endpoints";
 import { AttrTip, hoverTarget } from "../ui/AttrTip";
 import { edgeKindLabel, layerKindLabel, tr, typeLabel } from "../i18n";
 import { drifts } from "../core/drift";
@@ -294,6 +295,12 @@ function NodeInfo({ doc, id, impactOn, onImpact, onGo }: { doc: ArchyDoc; id: st
         <dd>
           <code>{n.id}</code>
         </dd>
+        {endpointsOf(n).length > 0 && (
+          <>
+            <dt>{tr().endpoints.title}</dt>
+            <dd className="veps">{endpointsOf(n).map(endpointLabel).join(" · ")}</dd>
+          </>
+        )}
         {tipAttrs(n).map((a, i) => (
           <Fragment key={i}>
             <dt>{a.key}</dt>

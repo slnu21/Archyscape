@@ -303,3 +303,22 @@ select.inl { border: 1px solid var(--line); background: var(--panel-2); border-r
 .attrrow .pin.on { filter: none; opacity: 1; border-color: var(--accent); background: var(--accent-soft); }
 #pAttrs { margin-bottom: 8px; }
 #pAttrs .meta { margin-bottom: 6px; }
+/* 접속 — 패널·우클릭 메뉴·내보내기 IP 숨기기 */
+.eprow { margin-bottom: 6px; }
+.epline { display: grid; grid-template-columns: 54px 1fr 50px 24px 22px; gap: 3px; }
+.eprow select, .eprow input { border: 1px solid var(--line); background: var(--panel-2); border-radius: 7px; padding: 4px 5px; min-width: 0; font-size: 12px; }
+.eprow .eu { width: calc(100% - 107px); margin: 3px 0 0 57px; display: block; }
+.eprow .x { border: 1px solid var(--line); background: var(--panel-2); border-radius: 7px; color: var(--muted); padding: 0; }
+.eprow .x.go { color: var(--accent); }
+.eprow .x:disabled { opacity: .35; }
+.eprow .umsg { margin: 3px 0 0 57px; }
+.epviewer { margin: 2px 0 6px; }
+.linkbtn { border: 0; background: none; color: var(--accent); padding: 0 2px; cursor: pointer; font-size: inherit; }
+#pEndpoints { margin-bottom: 8px; }
+.ctxmenu { position: fixed; top: 0; left: 0; min-width: 220px; z-index: 40; }
+.ctxrow { display: flex; }
+.ctxrow .ep-open { flex: 1; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.ctxrow .ep-copy { flex: 0 0 auto; color: var(--muted); }
+.ctxnone { padding: 4px 10px 6px; max-width: 260px; }
+.mopts { display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-bottom: 1px solid var(--line); font-size: 12px; }
+.hideip { display: flex; align-items: center; gap: 4px; font-weight: 600; white-space: nowrap; }

@@ -4,14 +4,14 @@ import { layerIndex } from "../core/query";
 import { viewerHash, viewerHtml } from "../core/viewerHtml";
 import { tr } from "../i18n";
 import { useEditor } from "../store/editor";
+import type { ArchyDoc } from "../core/types";
 import { Rich } from "./Rich";
 import viewerCss from "../../viewer-dist/viewer.css?raw";
 import viewerJs from "../../viewer-dist/viewer.js?raw";
 import { exportImage } from "./fileActions";
 
 /** 내보내기 › 뷰어 — 앱 없이 브라우저로 여는 HTML 파일 하나(읽기 전용) */
-export function ViewerPanel() {
-  const doc = useEditor((s) => s.doc);
+export function ViewerPanel({ doc }: { doc: ArchyDoc }) {
   const layer = useEditor((s) => s.layer);
   const [start, setStart] = useState<"layer" | "explode">("layer");
   // 시작 화면은 주소의 # 으로 — 받는 사람이 # 를 바꿔 다른 화면을 가리킬 수도 있다

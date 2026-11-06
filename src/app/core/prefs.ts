@@ -10,6 +10,10 @@ export interface Prefs {
   lang?: Lang;
   /** 속성 보이기 — 없으면 마우스 오버 */
   attrMode?: AttrMode;
+  /** VNC 뷰어 exe 절대 경로 — 없으면 vnc:// 에 연결된 프로그램 */
+  vncViewer?: string;
+  /** 내보내기에서 IP 숨기기 */
+  hideIp?: boolean;
 }
 
 export function parsePrefs(text: string | null): Prefs {
@@ -19,6 +23,8 @@ export function parsePrefs(text: string | null): Prefs {
     const out: Prefs = {};
     if (isLang(raw?.lang)) out.lang = raw.lang;
     if (raw?.attrMode === "hover" || raw?.attrMode === "always") out.attrMode = raw.attrMode;
+    if (typeof raw?.vncViewer === "string" && raw.vncViewer) out.vncViewer = raw.vncViewer;
+    if (typeof raw?.hideIp === "boolean") out.hideIp = raw.hideIp;
     return out;
   } catch {
     return {};

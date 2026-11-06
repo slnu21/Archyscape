@@ -95,6 +95,7 @@ const row = (doc: ArchyDoc, n: ArchyNode) => ({
   x: n.x,
   y: n.y,
   attrs: tipAttrs(n),
+  endpoints: n.endpoints ?? [],
 });
 
 export function runCli(argv: string[], read: (path: string) => string): CliResult {
