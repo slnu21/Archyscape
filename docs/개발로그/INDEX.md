@@ -11,6 +11,7 @@
 -->
 
 ## 2026-11-06
+- [(05) notices — THIRD-PARTY-NOTICES 자동 생성(npm 런타임 6 + Rust 간접 포함 230, 전문 중복 제거, MPL-2.0 5개 따로, 카피레프트만이면 실패). 새 도구 없이 package-lock + cargo metadata. vitest 229](2026-11-06-05-notices.md)
 - [(04) endpoints — 접속 정보(SSH·RDP·VNC·웹): 패널·우클릭 메뉴·더블클릭, Rust 가 다시 검사하고 셸 없이 실행(wt/ssh·mstsc·뷰어·explorer), VNC 뷰어 설정, 내보내기 IP 숨기기(redact). cargo 13 · vitest 224 · e2e 212](2026-11-06-04-endpoints.md)
 - [(03) node-attrs — 자유 속성 키-값(attrs): 패널 입력·순서·📌 고정, 마우스 오버 툴팁·카드 아래 늘 표시·"항상 표시"(prefs), 이미지 범위·Markdown·CLI list·뷰어. vitest 216 · e2e 195](2026-11-06-03-node-attrs.md)
 - [(02) anchor-grow — 아래 요소를 끌면 위에 놓인 요소가 따라옴(Shift = 혼자, 방향키 포함), 한 앵커에 여럿이면 격자 + 앵커 자동 확장(부모 그룹·아래 앵커로 연쇄), 일반 카드 크기 w·h. vitest 209 · e2e 183](2026-11-06-02-anchor-grow.md)

@@ -62,7 +62,7 @@ MCP 서버는 사용자 제안에 따라 **에이전트 매뉴얼 + CLI + 앱 �
 
 ## 진행 중
 
-- 3차 계획 5 `notices` — 다음 단계: npm(package-lock.json)·Rust(Cargo.lock + ~/.cargo/registry 의 라이선스 파일) 목록을 모으는 스크립트(새 도구 없이), 생성 결과를 THIRD-PARTY-NOTICES.md 로
+- 3차 계획 마무리 — 다음 단계: 설치 파일 다시 빌드(`npx tauri build`) → `release\` 갱신, e2e 3회 연속, 인수인계
 
 ## 아침 확인 (사용자)
 
@@ -85,7 +85,6 @@ MCP 서버는 사용자 제안에 따라 **에이전트 매뉴얼 + CLI + 앱 �
 - 끌 때 위 레이어 요소가 따라오기(follow) — 지금은 '앵커에 맞추기'에서만 따라옴. 끌기에도 넣을지 결정 필요
 - 내 개체 라이브러리 파일 가져오기/내보내기(다른 PC 와 공유) — 지금은 앱 상태 폴더 library.json 복사
 - 단일 인스턴스(이미 떠 있으면 그 창에서 열기) — tauri-plugin-single-instance, 새 의존성 확인
-- THIRD-PARTY-NOTICES 에 Rust 간접 의존 전체 목록(cargo about) — 공개 전
 - UI 문자열 영어(en) 사전 — 계정 규약상 ko/en 이중언어. 1차는 ko, 문자열을 `app/ui/strings.ts`로 모아 두고 en은 후속.
 - MCP 서버(AI 질의·편집) — 2차 계획 7번 CLI 를 감싸는 얇은 층으로 후속 검토(SDK 는 새 의존성)
 - 커진 카드가 옆 카드와 겹칠 수 있음(가운데 고정으로 커지므로) — 옆 요소를 밀어내기 또는 빈 쪽으로 커지기 검토
