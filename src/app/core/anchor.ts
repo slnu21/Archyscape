@@ -115,7 +115,7 @@ export function createAbove(doc: ArchyDoc, lowerId: string): { doc: ArchyDoc; id
   // addNode 는 격자에 맞추므로, 아래 요소와 정확히 같은 자리로 다시 놓는다
   if (typeInfo(type).group && isGroup(lower)) {
     next = C.placeNodes(next, { [n.id]: { x: lower.x, y: lower.y } });
-    next = C.resizeGroup(next, n.id, lower.w ?? 280, lower.h ?? 180);
+    next = C.resizeNode(next, n.id, lower.w ?? 280, lower.h ?? 180);
   } else if (!typeInfo(type).group) {
     next = C.placeNodes(next, { [n.id]: { x: lower.x, y: lower.y } }, n.id);
   }

@@ -20,7 +20,8 @@ export function placementLink(doc: ArchyDoc, id: string): Link | undefined {
   return cands.sort((a, b) => PRIORITY.indexOf(a.kind) - PRIORITY.indexOf(b.kind))[0];
 }
 
-const inside = (n: ArchyNode, anchor: ArchyNode) => {
+/** 위 요소의 중심이 앵커 상자 안인가 — "그 위에 놓였다" */
+export const inside = (n: ArchyNode, anchor: ArchyNode) => {
   const c = box(n), b = box(anchor);
   return c.cx >= b.x0 && c.cx <= b.x1 && c.cy >= b.y0 && c.cy <= b.y1;
 };
@@ -43,11 +44,18 @@ export function drifts(doc: ArchyDoc, layer?: string): Drift[] {
   return out;
 }
 
-/** 이 요소를 자리 앵커로 삼아 그 위에 제대로 놓여 있던 위 레이어 요소들(재귀) — 함께 따라 움직일 것 */
+/** 이 요소를 자리 앵커로 삼아 그 위에 제대로 놓인 위 레이어 요소들(한 단계, 문서 순서) */
+export function directRiders(doc: ArchyDoc, id: string): ArchyNode[] {
+  const a = nodeById(doc, id);
+  if (!a) return [];
+  return doc.nodes.filter((m) => m.id !== id && placementLink(doc, m.id)?.to === id && inside(m, a));
+}
+
+/** 그 위에 놓인 요소들(재귀) — 함께 따라 움직일 것 */
 function riders(doc: ArchyDoc, id: string, seen = new Set<string>()): string[] {
   const out: string[] = [];
-  for (const m of doc.nodes) {
-    if (seen.has(m.id) || placementLink(doc, m.id)?.to !== id || !inside(m, nodeById(doc, id)!)) continue;
+  for (const m of directRiders(doc, id)) {
+    if (seen.has(m.id)) continue;
     seen.add(m.id);
     out.push(m.id, ...riders(doc, m.id, seen));
   }

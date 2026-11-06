@@ -3,7 +3,7 @@ import { anchorAt, anchorDrop } from "../core/anchor";
 import * as C from "../core/commands";
 import { FLOOR_H, FLOOR_W, NODE_TYPES } from "../core/catalog";
 import { linkKindLabel, tr } from "../i18n";
-import { box } from "../core/geometry";
+import { box, isGroup } from "../core/geometry";
 import { impactOf } from "../core/impact";
 import { layerIndex, nodeById } from "../core/query";
 import type { ArchyDoc } from "../core/types";
@@ -11,6 +11,7 @@ import { fit, toWorld, zoomAt } from "../core/viewport";
 import { addCustomNode, customTypeById } from "../core/custom";
 import { drifts } from "../core/drift";
 import { moveMany, nodesInRect } from "../core/selection";
+import { fitAnchor, fitStack, followersOf, settle } from "../core/stack";
 import { CUSTOM_DRAG, LIB_DRAG } from "./Palette";
 import { placeFromLibrary } from "../core/library";
 import { useSession } from "./session";
@@ -30,8 +31,8 @@ export function fitToStage(el: Element | null) {
 let fitted = false;
 
 type Drag =
-  | { kind: "move"; id: string; base: ArchyDoc; sx: number; sy: number; free: boolean }
-  | { kind: "moveMany"; ids: string[]; base: ArchyDoc; sx: number; sy: number }
+  | { kind: "move"; id: string; base: ArchyDoc; sx: number; sy: number; free: boolean; followers: string[] }
+  | { kind: "moveMany"; ids: string[]; base: ArchyDoc; sx: number; sy: number; followers: string[] }
   | { kind: "marquee"; x0: number; y0: number; add: boolean }
   | { kind: "resize"; id: string; base: ArchyDoc; sx: number; sy: number; w: number; h: number }
   | { kind: "pan"; cx: number; cy: number; vx: number; vy: number };
@@ -98,8 +99,8 @@ export function Canvas() {
     const edgeId = t.closest("[data-edge]")?.getAttribute("data-edge");
     const p = world(ev);
     if (resize) {
-      const n = nodeById(st.history.present, resize)!;
-      drag.current = { kind: "resize", id: resize, base: st.history.present, sx: p.x, sy: p.y, w: n.w ?? 280, h: n.h ?? 180 };
+      const b = box(nodeById(st.history.present, resize)!);
+      drag.current = { kind: "resize", id: resize, base: st.history.present, sx: p.x, sy: p.y, w: b.x1 - b.x0, h: b.y1 - b.y0 };
     } else if (nodeId) {
       if (st.tool === "connect") {
         if (!st.pending) st.set({ pending: nodeId, sel: { type: "node", id: nodeId } });
@@ -121,10 +122,11 @@ export function Canvas() {
       const group = selectedNodes(st);
       if (group.length > 1 && group.includes(nodeId)) {
         // 고른 묶음 안의 요소를 끌면 묶음 전체가 움직인다(앵커 스냅은 하나일 때만)
-        drag.current = { kind: "moveMany", ids: group, base: st.history.present, sx: p.x, sy: p.y };
+        // 위에 놓인 요소들도 따라온다(Shift 를 누르고 끌면 고른 것만)
+        drag.current = { kind: "moveMany", ids: group, base: st.history.present, sx: p.x, sy: p.y, followers: followersOf(st.history.present, group) };
       } else {
         st.select({ type: "node", id: nodeId });
-        drag.current = { kind: "move", id: nodeId, base: st.history.present, sx: p.x, sy: p.y, free: ev.shiftKey };
+        drag.current = { kind: "move", id: nodeId, base: st.history.present, sx: p.x, sy: p.y, free: ev.shiftKey, followers: followersOf(st.history.present, [nodeId]) };
       }
     } else if (edgeId) {
       st.select({ type: "edge", id: edgeId });
@@ -155,15 +157,18 @@ export function Canvas() {
     }
     const dx = Math.round((p.x - d.sx) / 10) * 10, dy = Math.round((p.y - d.sy) / 10) * 10;
     if (d.kind === "resize") {
-      st.preview(C.resizeGroup(d.base, d.id, d.w + dx, d.h + dy));
+      // 카드는 위 요소가 들어갈 만큼보다 작아지지 않고(격자 다시), 커지면 부모 그룹·아래 앵커도 넓힌다
+      const r = C.resizeNode(d.base, d.id, d.w + dx, d.h + dy);
+      st.preview(settle(isGroup(nodeById(r, d.id)!) ? r : fitAnchor(r, d.id), d.id));
       return;
     }
     if (d.kind === "moveMany") {
-      st.preview(moveMany(d.base, d.ids, dx, dy));
+      st.preview(moveMany(d.base, ev.shiftKey ? d.ids : [...d.ids, ...d.followers], dx, dy));
       return;
     }
-    d.free = ev.shiftKey; // Shift = 자유 배치(앵커 스냅 끔)
-    const moved = dx || dy ? C.moveBy(d.base, d.id, dx, dy) : d.base;
+    d.free = ev.shiftKey; // Shift = 자유 배치(앵커 스냅 끔) + 혼자만(위에 놓인 요소는 두고)
+    let moved = dx || dy ? C.moveBy(d.base, d.id, dx, dy) : d.base;
+    if ((dx || dy) && !d.free && d.followers.length) moved = moveMany(moved, d.followers, dx, dy);
     st.preview(moved);
     const n = nodeById(moved, d.id);
     const a = anchorRef && n && !d.free && (dx || dy) ? anchorAt(moved, anchorRef, box(n).cx, box(n).cy) : undefined;
@@ -185,7 +190,8 @@ export function Canvas() {
     if (d?.kind === "move" && anchorId && anchorRef && !d.free) {
       // 놓은 자리의 아래 요소에 맞추고 관계를 만든다 — 이동과 함께 되돌릴 지점 하나
       const r = anchorDrop(st.doc, d.id, anchorRef);
-      st.preview(r.doc);
+      // 그 앵커 위가 붐비면 격자로 놓고 앵커를 키운다(아래로 연쇄) — 같은 되돌릴 지점
+      st.preview(r.anchor ? fitStack(r.doc, r.anchor.id) : r.doc);
       if (r.kind && r.anchor) showToast(`${tr().canvas.linkAdded(r.kind, linkKindLabel(r.kind), r.anchor.name)} · ${tr().canvas.linkAddedDrag}`);
     }
     setAnchorId(null);
@@ -208,7 +214,7 @@ export function Canvas() {
       if (!anchorRef || ev.shiftKey) return r.doc;
       const a = anchorDrop(r.doc, r.id, anchorRef);
       if (a.kind && a.anchor) linkMsg = tr().canvas.linkAdded(a.kind, linkKindLabel(a.kind), a.anchor.name);
-      return a.doc;
+      return a.anchor ? fitStack(a.doc, a.anchor.id) : a.doc;
     });
     st.select({ type: "node", id });
     if (linkMsg) showToast(`${linkMsg} · ${tr().common.undoHint}`);

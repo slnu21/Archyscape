@@ -18,7 +18,9 @@ export function box(n: ArchyNode): Box {
     const w = n.w ?? 280, h = n.h ?? 180;
     return { x0: n.x, y0: n.y, x1: n.x + w, y1: n.y + h, cx: n.x + w / 2, cy: n.y + h / 2 };
   }
-  return { x0: n.x - NODE_W / 2, y0: n.y - NODE_H / 2, x1: n.x + NODE_W / 2, y1: n.y + NODE_H / 2, cx: n.x, cy: n.y };
+  // 일반 카드는 (x,y) 가 중심 — 크기는 기본 150×52, 위에 여러 개를 올리면 커진다(stack.ts)
+  const w = n.w ?? NODE_W, h = n.h ?? NODE_H;
+  return { x0: n.x - w / 2, y0: n.y - h / 2, x1: n.x + w / 2, y1: n.y + h / 2, cx: n.x, cy: n.y };
 }
 
 /**

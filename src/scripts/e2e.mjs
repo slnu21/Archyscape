@@ -333,8 +333,11 @@ const suites = [
     await evaluate(`(() => { const cv = document.getElementById('cv'); const r = cv.getBoundingClientRect(); const dt = new DataTransfer(); dt.setData('text/plain', 'vm');
       const v = ${S}.view; const x = r.left + v.x + 765 * v.k, y = r.top + v.y + 445 * v.k;
       cv.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: x, clientY: y, bubbles: true, cancelable: true })); })()`);
-    const dropped = await evaluate(`(() => { const s = ${S}; const n = s.doc.nodes.at(-1); const l = s.doc.links.at(-1); return n.x + ',' + n.y + ' ' + l.from + '>' + l.kind + '>' + l.to + ' ' + (n.id === l.from); })()`);
-    check("팔레트에서 아래 서버 위에 놓으면 중심 정렬 + runs-on", /^750,435 vm-\d+>runs-on>host-02 true$/.test(dropped), dropped);
+    // host-02 에는 이미 vm-app 이 있다 → 둘이 격자로 나란히 놓이고 host-02 가 커진다(B안)
+    const dropped = await evaluate(`(() => { const s = ${S}; const n = s.doc.nodes.at(-1); const l = s.doc.links.at(-1); const h = s.doc.nodes.find(m => m.id === "host-02"); const a = s.doc.nodes.find(m => m.id === "vm-app");
+      const inH = (m) => Math.abs(m.x - h.x) < (h.w ?? 150) / 2 && Math.abs(m.y - h.y) < (h.h ?? 52) / 2;
+      return l.from + ">" + l.kind + ">" + l.to + " " + (n.id === l.from) + " " + inH(n) + " " + inH(a) + " " + (Math.abs(n.x - a.x) >= 150 || Math.abs(n.y - a.y) >= 52) + " " + (h.w > 150); })()`);
+    check("팔레트에서 아래 서버 위에 놓으면 runs-on + 이미 있던 VM 과 격자로(호스트가 커짐)", /^vm-\d+>runs-on>host-02 true true true true true$/.test(dropped), dropped);
     check("관계 추가 알림", String(await evaluate(`document.getElementById('toast')?.textContent ?? ''`)).includes("runs-on"));
     check("놓기와 관계 추가는 되돌릴 지점 하나", (await evaluate(`${S}.history.past.length`)) === hist0 + 1);
     await key("z", CTRL);
@@ -349,8 +352,8 @@ const suites = [
     check("끄는 동안 아래 후보(host-01)가 강조된다", (await evaluate(`document.querySelectorAll('#cv .anchor-hl').length`)) === 1);
     await mouse("mouseReleased", vm.x - 215 * k, vm.y + 3 * k);
     await sleep(80);
-    const mig = await evaluate(`(() => { const s = ${S}; const n = s.doc.nodes.find(n => n.id === 'vm-app'); return n.x + ',' + n.y + ' ' + s.doc.links.filter(l => l.from === 'vm-app').map(l => l.kind + '>' + l.to).join('|'); })()`);
-    check("다른 호스트에 놓으면 정렬되고 runs-on 이 바뀐다", mig === "530,435 runs-on>host-01", mig);
+    const mig = await evaluate(`(() => { const s = ${S}; const n = s.doc.nodes.find(n => n.id === 'vm-app'); const h = s.doc.nodes.find(m => m.id === "host-01"); const inH = Math.abs(n.x - h.x) < (h.w ?? 150) / 2 && Math.abs(n.y - h.y) < (h.h ?? 52) / 2; return inH + ' ' + s.doc.links.filter(l => l.from === 'vm-app').map(l => l.kind + '>' + l.to).join('|'); })()`);
+    check("다른 호스트에 놓으면 그 위에(vm-web 과 격자) runs-on 이 바뀐다", mig === "true runs-on>host-01", mig);
     check("놓은 뒤 강조가 사라진다", (await evaluate(`document.querySelectorAll('#cv .anchor-hl').length`)) === 0);
     await key("z", CTRL);
 
@@ -369,8 +372,10 @@ const suites = [
     await sleep(60);
     const up = await center("#pAbove");
     await click(up.x, up.y);
-    const made = await evaluate(`(() => { const s = ${S}; const n = s.doc.nodes.find(x => x.id === s.sel.id); const l = s.doc.links.at(-1); return s.layer + ' ' + n.type + ' ' + n.x + ',' + n.y + ' ' + l.kind + '>' + l.to; })()`);
-    check("↑ 위 레이어에 만들기 → L2 같은 자리 VM + runs-on", made === "L2 vm 530,435 runs-on>host-01", made);
+    const made = await evaluate(`(() => { const s = ${S}; const n = s.doc.nodes.find(x => x.id === s.sel.id); const l = s.doc.links.at(-1); const h = s.doc.nodes.find(x => x.id === "host-01"); const w = s.doc.nodes.find(x => x.id === "vm-web");
+      return s.layer + ' ' + n.type + ' ' + l.kind + '>' + l.to + ' ' + (Math.abs(n.x - h.x) < h.w / 2 && Math.abs(n.y - h.y) < h.h / 2) + ' ' + (Math.abs(n.x - w.x) >= 150 || Math.abs(n.y - w.y) >= 52); })()`);
+    // host-01 에는 이미 vm-web 이 있다 → 나란히 격자(호스트가 커짐)
+    check("↑ 위 레이어에 만들기 → L2 VM + runs-on, 이미 있던 VM 과 나란히", made === "L2 vm runs-on>host-01 true true", made);
     await key("z", CTRL);
 
     // 참조 레이어 고르기·끄기, Alt 들여다보기
@@ -524,12 +529,14 @@ const suites = [
     await evaluate(`${S}.select({ type: "node", id: "vm-db" })`);
     await sleep(60);
     check("고르면 앵커까지 안내선·패널 알림", (await evaluate(`!!document.getElementById("driftGuide")`)) === true && String(await evaluate(`document.getElementById("pDrift")?.textContent ?? ""`)).includes("ESXi host-02"));
-    const host2 = await pos("host-02");
+    const on = (id, a) => evaluate(`(() => { const s = ${S}; const n = s.doc.nodes.find((m) => m.id === "${id}"), h = s.doc.nodes.find((m) => m.id === "${a}"); return Math.abs(n.x - h.x) < (h.w ?? 150) / 2 && Math.abs(n.y - h.y) < (h.h ?? 52) / 2; })()`);
+    const svc0 = await pos("svc-db");
     await press("#pAlign");
-    check("앵커에 맞추기 → 호스트 위로, 그 위 서비스도 함께", (await pos("vm-db")) === host2 && (await pos("svc-db")) === host2, (await pos("vm-db")) + " / " + (await pos("svc-db")));
+    // host-02 에는 vm-app 이 있어 둘이 격자로 — vm-db 는 호스트 위, 그 위 서비스는 vm-db 와 같은 자리
+    check("앵커에 맞추기 → 호스트 위로, 그 위 서비스도 함께", (await on("vm-db", "host-02")) && (await pos("svc-db")) === (await pos("vm-db")), (await pos("vm-db")) + " / " + (await pos("svc-db")));
     check("맞춘 뒤 경고·안내선이 사라진다", (await nDrift()) === 0 && (await evaluate(`!!document.getElementById("driftGuide")`)) === false && (await evaluate(`!!document.getElementById("pDrift")`)) === false);
     await key("z", CTRL);
-    check("Ctrl+Z 한 번에 함께 되돌린다", (await nDrift()) === 1 && (await pos("svc-db")) !== host2);
+    check("Ctrl+Z 한 번에 함께 되돌린다", (await nDrift()) === 1 && (await pos("svc-db")) === svc0);
 
     // 아래(호스트)를 옮기면 위(VM)가 어긋나고, 레이어 단위로 한꺼번에 맞춘다
     await evaluate(`${S}.set({ layer: "L1", sel: null })`);
@@ -545,7 +552,7 @@ const suites = [
     await sleep(60);
     check("호스트를 옮기면 그 위 VM 이 어긋난다", (await nDrift()) === 2);
     await press("#pAlignAll");
-    check("모두 앵커에 맞추기", (await nDrift()) === 0 && (await pos("vm-web")) === host1 && (await pos("vm-db")) === host2, (await pos("vm-web")) + " vs " + host1);
+    check("모두 앵커에 맞추기", (await nDrift()) === 0 && (await pos("vm-web")) === host1 && (await on("vm-db", "host-02")), (await pos("vm-web")) + " vs " + host1);
     await key("z", CTRL);
     await key("z", CTRL);
     check("되돌리면 원래대로(어긋남 1)", (await nDrift()) === 1);
@@ -917,6 +924,72 @@ const suites = [
     edit("세 번째 변경");
     check("또 바뀌면 다시 묻는다", await until(async () => (await evaluate(`!!document.getElementById("external")`)) === true, 6000));
     await press("#extReload");
+  },
+
+  // anchor-grow — 아래 요소를 끌면 위 요소가 따라오고(Shift = 혼자), 붐비면 격자 + 앵커가 커진다
+  async ({ send, evaluate }) => {
+    const { mouse, click, dragTo, key, center } = io(send, evaluate);
+    const sample = fs.readFileSync(path.join(here, "fixtures", "sample.archyscape"), "utf8").trim();
+    await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: null, ghost: true, refLayer: null, impact: null })`);
+    await key("f");
+    await sleep(150);
+    const pos = (ids) => evaluate(`(() => { const s = ${S}; return ${JSON.stringify(ids)}.map((id) => { const n = s.doc.nodes.find((m) => m.id === id); return [n.x, n.y, n.w ?? 0, n.h ?? 0]; }); })()`);
+    const k = await evaluate(`${S}.view.k`);
+    const before = await pos(["host-01", "vm-web", "svc-web", "vm-app"]);
+
+    const h = await center('#scene [data-id="host-01"] .card');
+    await dragTo(h.x, h.y, h.x + 40 * k, h.y);
+    const after = await pos(["host-01", "vm-web", "svc-web", "vm-app"]);
+    const dx = after[0][0] - before[0][0];
+    check("호스트를 끌면 그 위 VM·서비스가 같은 만큼 따라온다", dx === 40 && after[1][0] - before[1][0] === 40 && after[2][0] - before[2][0] === 40 && after[3][0] === before[3][0], JSON.stringify([before, after]));
+    const hist = await evaluate(`${S}.history.past.length`);
+    await key("z", CTRL);
+    check("따라온 것까지 Ctrl+Z 한 번에", JSON.stringify(await pos(["host-01", "vm-web", "svc-web"])) === JSON.stringify(before.slice(0, 3)) && (await evaluate(`${S}.history.past.length`)) === hist - 1);
+
+    const h2 = await center('#scene [data-id="host-01"] .card');
+    await mouse("mousePressed", h2.x, h2.y, { modifiers: SHIFT });
+    for (let i = 1; i <= 6; i++) await mouse("mouseMoved", h2.x + (40 * k * i) / 6, h2.y, { modifiers: SHIFT });
+    await mouse("mouseReleased", h2.x + 40 * k, h2.y, { modifiers: SHIFT });
+    await sleep(80);
+    const alone = await pos(["host-01", "vm-web"]);
+    check("Shift+끌기는 혼자만(위 요소는 그대로)", alone[0][0] === before[0][0] + 40 && alone[1][0] === before[1][0], JSON.stringify(alone));
+    await key("z", CTRL);
+
+    // 방향키도 따라온다
+    await evaluate(`${S}.select({ type: "node", id: "host-01" })`);
+    await key("ArrowRight");
+    const nudged = await pos(["host-01", "vm-web"]);
+    check("방향키로 옮겨도 위 요소가 따라온다", nudged[0][0] === before[0][0] + 10 && nudged[1][0] === before[1][0] + 10, JSON.stringify(nudged));
+    await key("z", CTRL);
+
+    // 일반 카드 크기 바꾸기(손잡이) — 왼쪽 위 고정
+    await evaluate(`${S}.select({ type: "node", id: "ups-1" })`);
+    await sleep(80);
+    const u0 = (await pos(["ups-1"]))[0];
+    const hd = await center('#scene [data-resize="ups-1"]');
+    await dragTo(hd.x, hd.y, hd.x + 60 * k, hd.y + 40 * k);
+    const u1 = (await pos(["ups-1"]))[0];
+    check("카드 손잡이로 크기 바꾸기(왼쪽 위 고정)", u1[2] === 210 && u1[3] >= 90 && u1[0] - u1[2] / 2 === u0[0] - 75 && u1[1] - u1[3] / 2 === u0[1] - 26, JSON.stringify([u0, u1]));
+    await key("z", CTRL);
+
+    // 어긋난 vm-db 를 맞추면 host-02 위에서 vm-app 과 격자로, host-02 가 커진다
+    await evaluate(`${S}.set({ layer: "L2" })`);
+    await evaluate(`${S}.select({ type: "node", id: "vm-db" })`);
+    await sleep(80);
+    const al = await center("#pAlign");
+    await click(al.x, al.y);
+    const g = await evaluate(`(() => { const s = ${S}; const f = (id) => s.doc.nodes.find((m) => m.id === id); const h = f("host-02"), a = f("vm-app"), b = f("vm-db");
+      const inH = (m) => Math.abs(m.x - h.x) < h.w / 2 && Math.abs(m.y - h.y) < h.h / 2;
+      return [h.w > 150, inH(a), inH(b), Math.abs(a.x - b.x) >= 150 || Math.abs(a.y - b.y) >= 52, !document.getElementById("pDriftLayer")].join(","); })()`);
+    check("앵커에 맞추기 — 이미 있던 VM 과 격자로, 호스트가 커진다", g === "true,true,true,true,true", g);
+    const rack = await evaluate(`(() => { const s = ${S}; const f = (id) => s.doc.nodes.find((m) => m.id === id); const r = f("rack-a"), h = f("host-02"); return h.x + h.w / 2 <= r.x + r.w && h.y + h.h / 2 <= r.y + r.h; })()`);
+    check("커진 호스트를 랙이 품는다", rack === true);
+    check("커진 호스트는 아래 레이어 비춰 보기에도 크게", (await evaluate(`document.querySelector('#ghost [class~="big"]') !== null`)) === true);
+    await key("z", CTRL);
+
+    await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ layer: "L2", sel: null })`);
   },
 
   // i18n — 파일 메뉴에서 영어로 바꾸면 화면 문자열이 모두 영어(문서 데이터·AI 내보내기·매뉴얼 제외), 기억하고, 되돌린다

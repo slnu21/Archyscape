@@ -116,13 +116,14 @@ describe("scenarios", () => {
 });
 
 describe("기타", () => {
-  it("updateNode·resizeGroup·setTitle", () => {
+  it("updateNode·resizeNode·setTitle", () => {
     const d = C.updateNode(sampleDoc(), "fw", { name: "UTM-1", sub: "FortiGate" });
     expect(nodeById(d, "fw")).toMatchObject({ name: "UTM-1", sub: "FortiGate" });
     expect(C.updateNode(d, "ghost", { name: "x" })).toBe(d);
-    const g = C.resizeGroup(sampleDoc(), "rack-a", 33, 504);
+    const g = C.resizeNode(sampleDoc(), "rack-a", 33, 504);
     expect(nodeById(g, "rack-a")).toMatchObject({ w: 80, h: 500 });
-    expect(C.resizeGroup(g, "fw", 300, 300)).toBe(g);
+    expect(nodeById(C.resizeNode(g, "fw", 300, 300), "fw")).toMatchObject({ w: 300, h: 300 }); // 일반 카드도 크기를 가진다
+    expect(C.resizeNode(g, "ghost", 300, 300)).toBe(g);
     expect(C.setTitle(g, "새 이름").title).toBe("새 이름");
   });
 });
