@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { baseName } from "../core/filename";
 import { isExternalChange } from "../core/session";
 import { fileMtime, readDocument } from "../platform/docio";
+import { tr } from "../i18n";
 import { useEditor } from "../store/editor";
 import { fitToStage } from "./Canvas";
 import { showToast } from "./Toast";
@@ -45,9 +46,9 @@ export async function reloadExternal() {
     known = c.at;
     dismissed = null;
     useWatch.setState({ changed: null });
-    showToast(`다시 불러왔어요: ${baseName(c.path)} · Ctrl+Z 로는 되돌릴 수 없어요`);
+    showToast(tr().file.reloaded(baseName(c.path)));
   } catch (e) {
-    showToast(`다시 불러올 수 없어요 — ${e instanceof Error ? e.message : String(e)}`, true);
+    showToast(tr().file.reloadFailed(e instanceof Error ? e.message : String(e)), true);
   }
 }
 

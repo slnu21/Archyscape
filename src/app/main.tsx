@@ -1,8 +1,10 @@
-import { StrictMode } from "react";
+import { StrictMode, useEffect, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
-import { useEditor } from "./store/editor";
-import { autosaveNow, initSession, useSession } from "./ui/session";
+import { sampleDoc } from "./core/sample";
+import { getLang, subscribeLang } from "./i18n";
+import { isDirty, useEditor } from "./store/editor";
+import { autosaveNow, initSession, loadLanguage, useSession } from "./ui/session";
 
 // 통합 테스트(scripts/e2e.mjs)가 CDP 로 상태를 읽는 창구. 로컬 앱이라 노출해도 무해하다.
 (window as unknown as { __archyscape: typeof useEditor }).__archyscape = useEditor;
@@ -17,8 +19,21 @@ import { autosaveNow, initSession, useSession } from "./ui/session";
   if (h.includes("explode")) useEditor.getState().set({ mode: "explode" });
 }
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+/** 언어가 바뀌면 화면을 통째로 다시 그린다(상태는 스토어에 있어 그대로) */
+function Root() {
+  const lang = useSyncExternalStore(subscribeLang, getLang);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+  return <App key={lang} />;
+}
+
+// 언어를 먼저 정하고 그린다 — 첫 화면부터 그 언어로. 시작 예제도 그 언어로 다시 만든다(아직 아무것도 안 고쳤으므로).
+void loadLanguage().then(() => {
+  if (getLang() !== "ko" && !isDirty(useEditor.getState())) useEditor.getState().load(sampleDoc(), null);
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <Root />
+    </StrictMode>,
+  );
+});

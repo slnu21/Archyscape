@@ -4,6 +4,7 @@ import { baseName } from "../core/filename";
 import { blankDoc, sampleDoc } from "../core/sample";
 import type { ArchyDoc } from "../core/types";
 import { confirmDiscard, DocError, exportData, type ExportExt, exportText, initialFile, openDocument, readDocument, saveDocument } from "../platform/docio";
+import { tr } from "../i18n";
 import { isDirty, useEditor } from "../store/editor";
 import { fitToStage } from "./Canvas";
 import { clearRecovery, forgetRecent, rememberRecent } from "./session";
@@ -12,7 +13,7 @@ import { showToast } from "./Toast";
 
 function fail(e: unknown) {
   if (e instanceof DocError) showToast(`${e.message}${e.details.length ? ` — ${e.details.slice(0, 3).join(" · ")}` : ""}`, true);
-  else showToast(`오류: ${e instanceof Error ? e.message : String(e)}`, true);
+  else showToast(tr().file.error(e instanceof Error ? e.message : String(e)), true);
 }
 
 async function guard(): Promise<boolean> {
@@ -30,7 +31,7 @@ function loadInto(doc: ArchyDoc, path: string | null) {
 export async function newDocument(sample = false) {
   if (!(await guard())) return;
   loadInto(sample ? sampleDoc() : blankDoc(), null);
-  showToast(sample ? "예제 문서를 열었어요" : "새 문서");
+  showToast(sample ? tr().file.openedSample : tr().file.newDoc);
 }
 
 export async function openFile() {
@@ -39,7 +40,7 @@ export async function openFile() {
     const r = await openDocument();
     if (!r) return;
     loadInto(r.doc, r.path);
-    showToast(`열었어요: ${r.path ? baseName(r.path) : r.doc.title}`);
+    showToast(tr().file.opened(r.path ? baseName(r.path) : r.doc.title));
   } catch (e) {
     fail(e);
   }
@@ -53,7 +54,7 @@ export async function saveFile(saveAs = false) {
     const path = await saveDocument(doc, st.filePath, saveAs);
     if (!path) return false;
     useEditor.getState().markSaved(path, doc);
-    showToast(`저장했어요: ${baseName(path)}`);
+    showToast(tr().file.saved(baseName(path)));
     void rememberRecent(path);
     await rememberMtime(path);
     if (!isDirty(useEditor.getState())) void clearRecovery();
@@ -67,7 +68,7 @@ export async function saveFile(saveAs = false) {
 export async function exportFile(kind: "md" | "json", text: string) {
   try {
     const path = await exportText(text, useEditor.getState().doc.title, kind);
-    if (path) showToast(`내보냈어요: ${baseName(path)}`);
+    if (path) showToast(tr().file.exported(baseName(path)));
   } catch (e) {
     fail(e);
   }
@@ -77,7 +78,7 @@ export async function exportFile(kind: "md" | "json", text: string) {
 export async function exportImage(data: string | Uint8Array, name: string, ext: ExportExt) {
   try {
     const path = await exportData(data, name, ext);
-    if (path) showToast(`내보냈어요: ${baseName(path)}`);
+    if (path) showToast(tr().file.exported(baseName(path)));
   } catch (e) {
     fail(e);
   }
@@ -88,7 +89,7 @@ export async function openRecent(path: string) {
   try {
     if (!(await guard())) return;
     loadInto(await readDocument(path), path);
-    showToast(`열었어요: ${baseName(path)}`);
+    showToast(tr().file.opened(baseName(path)));
   } catch (e) {
     fail(e);
     void forgetRecent(path);

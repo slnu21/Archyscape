@@ -1,6 +1,7 @@
 // 문서 편집 명령 — 전부 순수 함수(doc → 새 doc). 스토어가 결과를 히스토리에 쌓는다.
 // 규칙을 어기는 요청(다른 레이어끼리 연결 등)은 문서를 그대로 돌려준다(호출부가 같은 참조로 무변경을 안다).
 
+import { typeLabel, tr } from "../i18n";
 import { DEFAULT_EDGE_KIND, typeInfo } from "./catalog";
 import { box, containerAt, descendants, isGroup, snap } from "./geometry";
 import { layerById, newId, nodeById } from "./query";
@@ -11,8 +12,8 @@ export function addNode(doc: ArchyDoc, type: string, layer: string, at: { x: num
   const id = newId(doc, type);
   const count = doc.nodes.filter((n) => n.type === type).length + 1;
   const n: ArchyNode = info.group
-    ? { id, layer, type, name: `${info.label} ${count}`, x: snap(at.x - 140), y: snap(at.y - 90), w: 280, h: 180 }
-    : { id, layer, type, name: `${info.label} ${count}`, x: snap(at.x), y: snap(at.y) };
+    ? { id, layer, type, name: `${typeLabel(type)} ${count}`, x: snap(at.x - 140), y: snap(at.y - 90), w: 280, h: 180 }
+    : { id, layer, type, name: `${typeLabel(type)} ${count}`, x: snap(at.x), y: snap(at.y) };
   if (!info.group) {
     const par = containerAt(doc, layer, at.x, at.y);
     if (par) n.parent = par.id;
@@ -106,7 +107,7 @@ export function addLink(doc: ArchyDoc, from: string, to: string, kind: LinkKind)
 export const deleteLink = (doc: ArchyDoc, id: string): ArchyDoc => ({ ...doc, links: doc.links.filter((l) => l.id !== id) });
 
 /** 레이어를 맨 위(또는 index 위치)에 추가 */
-export function addLayer(doc: ArchyDoc, name = "새 레이어", kind: LayerKind = "custom", index = doc.layers.length): { doc: ArchyDoc; id: string } {
+export function addLayer(doc: ArchyDoc, name = tr().doc.newLayer, kind: LayerKind = "custom", index = doc.layers.length): { doc: ArchyDoc; id: string } {
   const id = newId(doc, "L");
   const layers = [...doc.layers];
   layers.splice(index, 0, { id, name, kind });
@@ -136,7 +137,7 @@ export function deleteLayer(doc: ArchyDoc, id: string): ArchyDoc {
 
 export const setTitle = (doc: ArchyDoc, title: string): ArchyDoc => ({ ...doc, title });
 
-export function addScenario(doc: ArchyDoc, name = "새 시나리오"): { doc: ArchyDoc; id: string } {
+export function addScenario(doc: ArchyDoc, name = tr().doc.newScenario): { doc: ArchyDoc; id: string } {
   const id = newId(doc, "s");
   return { doc: { ...doc, scenarios: [...doc.scenarios, { id, name, steps: [] }] }, id };
 }

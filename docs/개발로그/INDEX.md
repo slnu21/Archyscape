@@ -10,6 +10,9 @@
 - [(01) export-html 복귀 카드 — .md/.html 내보내기 파이프라인 추가(MarkdownExporter/HtmlExporter). 검증 build 0/0](2026-07-05-01-export-html.md)
 -->
 
+## 2026-11-06
+- [(01) i18n — 영어 UI: ko/en 사전(타입·테스트로 모양 일치), OS 언어 감지 + 파일 ▾ 언어(prefs.json), 영어 예제 문서, HTML 뷰어도 그 언어. 내보내기·CLI 는 한국어. vitest 196 · e2e 영어 화면 한글 0](2026-11-06-01-i18n.md)
+
 ## 2026-11-05
 - [(12) agent-guide — MCP 대신(사용자 제안) AGENT-GUIDE.md + 의존성 없는 CLI(validate·summary·impact·list·new-id, 앱 core 공유) + 밖에서 바뀐 파일 다시 불러오기(mtime). 내보내기 › 에이전트 탭(lazy). vitest 184 · cargo 10 · e2e 152 PASS](2026-11-05-12-agent-guide.md)
 - [(11) custom-library — 내 개체를 앱 상태 library.json 에도(편집기 체크, 새 개체 기본), 다른 문서 팔레트에 점선으로 나와 놓으면 종류 추가+요소 놓기, ✕ 로 빼기. 이름으로 맞춤. vitest 173 · e2e 142 PASS](2026-11-05-11-custom-library.md)

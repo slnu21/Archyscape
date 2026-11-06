@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { isGroup } from "./geometry";
 import { SCHEMA, type ArchyDoc, type EdgeKind, type LayerKind, type LinkKind } from "./types";
 
@@ -5,32 +6,33 @@ const LAYER_KINDS: LayerKind[] = ["site", "infra", "virtual", "service", "custom
 const EDGE_KINDS: EdgeKind[] = ["network", "power", "storage", "data", "logical"];
 const LINK_KINDS: LinkKind[] = ["runs-on", "located-in", "uses", "uplink", "stored-on"];
 
-/** 불변식 위반 목록(사람이 읽는 한국어). 빈 배열이면 유효. ADR 0002 */
+/** 불변식 위반 목록(사람이 읽는 말 — 화면 언어, CLI 는 한국어). 빈 배열이면 유효. ADR 0002 */
 export function validate(doc: ArchyDoc): string[] {
   const errs: string[] = [];
+  const t = tr().validate, W = t.what;
   const ids = new Map<string, string>();
   const claim = (id: string, what: string) => {
-    if (typeof id !== "string" || !id) errs.push(`${what}: id 가 비어 있습니다`);
-    else if (ids.has(id)) errs.push(`id 중복: ${id} (${ids.get(id)}, ${what})`);
+    if (typeof id !== "string" || !id) errs.push(t.emptyId(what));
+    else if (ids.has(id)) errs.push(t.dupId(id, ids.get(id)!, what));
     else ids.set(id, what);
   };
   doc.layers.forEach((l) => {
-    claim(l.id, "레이어");
-    if (!LAYER_KINDS.includes(l.kind)) errs.push(`레이어 ${l.id}: 모르는 종류 ${l.kind}`);
+    claim(l.id, W.layer);
+    if (!LAYER_KINDS.includes(l.kind)) errs.push(t.unknownKind(W.layer, l.id, l.kind));
   });
   const layerIds = new Set(doc.layers.map((l) => l.id));
   const byId = new Map(doc.nodes.map((n) => [n.id, n]));
   doc.nodes.forEach((n) => {
-    claim(n.id, "요소");
-    if (!layerIds.has(n.layer)) errs.push(`요소 ${n.id}: 없는 레이어 ${n.layer}`);
-    if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) errs.push(`요소 ${n.id}: 좌표가 숫자가 아닙니다`);
-    if (n.u !== undefined && !(Number.isInteger(n.u?.pos) && Number.isInteger(n.u?.size) && n.u.pos >= 1 && n.u.size >= 1)) errs.push(`요소 ${n.id}: U 위치가 올바르지 않습니다`);
-    if (n.units !== undefined && !(Number.isInteger(n.units) && n.units >= 1)) errs.push(`요소 ${n.id}: 랙 높이가 올바르지 않습니다`);
+    claim(n.id, W.node);
+    if (!layerIds.has(n.layer)) errs.push(t.noLayer(n.id, n.layer));
+    if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) errs.push(t.badXY(n.id));
+    if (n.u !== undefined && !(Number.isInteger(n.u?.pos) && Number.isInteger(n.u?.size) && n.u.pos >= 1 && n.u.size >= 1)) errs.push(t.badU(n.id));
+    if (n.units !== undefined && !(Number.isInteger(n.units) && n.units >= 1)) errs.push(t.badUnits(n.id));
     if (n.parent !== undefined) {
       const p = byId.get(n.parent);
-      if (!p) errs.push(`요소 ${n.id}: 없는 부모 ${n.parent}`);
-      else if (p.layer !== n.layer) errs.push(`요소 ${n.id}: 부모 ${p.id} 가 다른 레이어입니다`);
-      else if (!isGroup(p)) errs.push(`요소 ${n.id}: 부모 ${p.id} 는 그룹이 아닙니다`);
+      if (!p) errs.push(t.noParent(n.id, n.parent));
+      else if (p.layer !== n.layer) errs.push(t.parentOtherLayer(n.id, p.id));
+      else if (!isGroup(p)) errs.push(t.parentNotGroup(n.id, p.id));
     }
   });
   // 포함 관계 순환
@@ -39,7 +41,7 @@ export function validate(doc: ArchyDoc): string[] {
     let c: string | undefined = n.id;
     while (c) {
       if (seen.has(c)) {
-        errs.push(`요소 ${n.id}: 포함 관계가 순환합니다`);
+        errs.push(t.parentCycle(n.id));
         break;
       }
       seen.add(c);
@@ -47,25 +49,25 @@ export function validate(doc: ArchyDoc): string[] {
     }
   }
   doc.edges.forEach((e) => {
-    claim(e.id, "연결");
+    claim(e.id, W.edge);
     const a = byId.get(e.from), b = byId.get(e.to);
-    if (!a || !b) errs.push(`연결 ${e.id}: 없는 요소를 잇습니다`);
-    else if (a.layer !== b.layer) errs.push(`연결 ${e.id}: 양 끝이 다른 레이어입니다(레이어 간은 관계로)`);
-    if (!EDGE_KINDS.includes(e.kind)) errs.push(`연결 ${e.id}: 모르는 종류 ${e.kind}`);
+    if (!a || !b) errs.push(t.edgeMissing(e.id));
+    else if (a.layer !== b.layer) errs.push(t.edgeCross(e.id));
+    if (!EDGE_KINDS.includes(e.kind)) errs.push(t.unknownKind(W.edge, e.id, e.kind));
   });
   doc.links.forEach((l) => {
-    claim(l.id, "관계");
+    claim(l.id, W.link);
     const a = byId.get(l.from), b = byId.get(l.to);
-    if (!a || !b) errs.push(`관계 ${l.id}: 없는 요소를 잇습니다`);
-    else if (a.layer === b.layer) errs.push(`관계 ${l.id}: 양 끝이 같은 레이어입니다(같은 레이어는 연결로)`);
-    if (!LINK_KINDS.includes(l.kind)) errs.push(`관계 ${l.id}: 모르는 종류 ${l.kind}`);
+    if (!a || !b) errs.push(t.linkMissing(l.id));
+    else if (a.layer === b.layer) errs.push(t.linkSame(l.id));
+    if (!LINK_KINDS.includes(l.kind)) errs.push(t.unknownKind(W.link, l.id, l.kind));
   });
-  doc.scenarios.forEach((s) => claim(s.id, "시나리오"));
+  doc.scenarios.forEach((s) => claim(s.id, W.scenario));
   // 사용자 정의 종류 — 노드가 가리키는 정의가 없어도 기본 종류로 보이므로(fail-soft) 오류로 보지 않는다
-  (doc.types ?? []).forEach((t) => {
-    claim(t.id, "사용자 개체");
-    if (typeof t.label !== "string" || !t.label.trim()) errs.push(`사용자 개체 ${t.id}: 이름이 비어 있습니다`);
-    if (typeof t.base !== "string") errs.push(`사용자 개체 ${t.id}: 기본 종류가 없습니다`);
+  (doc.types ?? []).forEach((ct) => {
+    claim(ct.id, W.type);
+    if (typeof ct.label !== "string" || !ct.label.trim()) errs.push(t.typeNoLabel(ct.id));
+    if (typeof ct.base !== "string") errs.push(t.typeNoBase(ct.id));
   });
   return errs;
 }
@@ -78,14 +80,14 @@ export function parseDoc(text: string): ParseResult {
   try {
     raw = JSON.parse(text);
   } catch (e) {
-    return { ok: false, errors: [`JSON 이 아닙니다: ${(e as Error).message}`] };
+    return { ok: false, errors: [tr().validate.notJson((e as Error).message)] };
   }
-  if (!raw || typeof raw !== "object") return { ok: false, errors: ["문서 객체가 아닙니다"] };
+  if (!raw || typeof raw !== "object") return { ok: false, errors: [tr().validate.notObject] };
   const r = raw as Partial<ArchyDoc>;
-  if (r.schema !== SCHEMA) return { ok: false, errors: [`지원하지 않는 스키마: ${String(r.schema)} (이 버전은 ${SCHEMA})`] };
+  if (r.schema !== SCHEMA) return { ok: false, errors: [tr().validate.badSchema(String(r.schema), SCHEMA)] };
   const doc: ArchyDoc = {
     schema: SCHEMA,
-    title: typeof r.title === "string" ? r.title : "제목 없음",
+    title: typeof r.title === "string" ? r.title : tr().doc.untitled,
     layers: Array.isArray(r.layers) ? r.layers : [],
     nodes: Array.isArray(r.nodes) ? r.nodes : [],
     edges: Array.isArray(r.edges) ? r.edges : [],
@@ -93,7 +95,7 @@ export function parseDoc(text: string): ParseResult {
     scenarios: Array.isArray(r.scenarios) ? r.scenarios : [],
   };
   if (Array.isArray(r.types) && r.types.length) doc.types = r.types;
-  if (!doc.layers.length) return { ok: false, errors: ["레이어가 하나도 없습니다"] };
+  if (!doc.layers.length) return { ok: false, errors: [tr().validate.noLayers] };
   const errors = validate(doc);
   return errors.length ? { ok: false, errors } : { ok: true, doc };
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { explodeBounds, layerBounds, viewBoxAttr } from "../core/bounds";
 import { imageFileName } from "../core/filename";
 import { layerById, layerIndex } from "../core/query";
+import { tr } from "../i18n";
 import { useEditor } from "../store/editor";
 import { ExplodeScene } from "./ExplodeScene";
 import { exportImage } from "./fileActions";
@@ -19,10 +20,11 @@ export function ImagePanel() {
   const [background, setBackground] = useState(true);
   const [status, setStatus] = useState("");
   const ref = useRef<SVGSVGElement>(null);
+  const t = tr().image;
   const explode = target === EXPLODE || !layerById(doc, target);
   const layer = explode ? null : target;
   const rect = layer ? layerBounds(doc, layer) : explodeBounds(doc.layers.length, EXPLODE_ISO);
-  const part = layer ? `L${layerIndex(doc, layer)} ${layerById(doc, layer)!.name}` : "분해도";
+  const part = layer ? `L${layerIndex(doc, layer)} ${layerById(doc, layer)!.name}` : t.explode;
 
   const svg = () => snapshotSvg(ref.current!, { rect, background });
   const png = async () => new Uint8Array(await (await svgToPng(svg(), rect, 2)).arrayBuffer());
@@ -49,9 +51,9 @@ export function ImagePanel() {
     try {
       const blob = await svgToPng(svg(), rect, 2);
       await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-      flash("복사됨 — 파워포인트에 Ctrl+V");
+      flash(t.copied);
     } catch (e) {
-      flash(`복사 실패: ${e instanceof Error ? e.message : String(e)}`);
+      flash(t.copyFailed(e instanceof Error ? e.message : String(e)));
     }
   };
 
@@ -59,20 +61,20 @@ export function ImagePanel() {
     <div className="imgpanel">
       <div className="imgopts">
         <label>
-          대상
+          {t.target}
           <select id="imgTarget" value={explode ? EXPLODE : target} onChange={(e) => setTarget(e.target.value)}>
             {[...doc.layers].reverse().map((L) => (
               <option key={L.id} value={L.id}>
                 L{layerIndex(doc, L.id)} · {L.name}
               </option>
             ))}
-            <option value={EXPLODE}>분해도(전체 레이어)</option>
+            <option value={EXPLODE}>{t.explodeAll}</option>
           </select>
         </label>
         <label>
-          <input id="imgBg" type="checkbox" checked={background} onChange={(e) => setBackground(e.target.checked)} /> 흰 배경
+          <input id="imgBg" type="checkbox" checked={background} onChange={(e) => setBackground(e.target.checked)} /> {t.white}
         </label>
-        <span className="meta">늘 밝은 테마로 내보냅니다 · PNG 는 2배 해상도</span>
+        <span className="meta">{t.note}</span>
       </div>
       <div className={`imgview ${background ? "" : "checker"}`}>
         <svg id="imgSrc" ref={ref} viewBox={viewBoxAttr(rect)} preserveAspectRatio="xMidYMid meet">
@@ -81,16 +83,16 @@ export function ImagePanel() {
       </div>
       <div className="mfoot">
         <span className="meta" id="imgStatus">
-          {status || "SVG 는 확대해도 깨지지 않고, 파워포인트에서 \"도형으로 변환\"하면 고칠 수 있어요."}
+          {status || t.hint}
         </span>
         <button className="btn" id="imgSvg" onClick={() => exportImage(svg(), imageFileName(doc.title, part, "svg"), "svg")}>
-          SVG 저장…
+          {t.saveSvg}
         </button>
         <button className="btn" id="imgPng" onClick={async () => exportImage(await png(), imageFileName(doc.title, part, "png"), "png")}>
-          PNG 저장…
+          {t.savePng}
         </button>
         <button className="btn primary" id="imgCopy" onClick={copy}>
-          PNG 복사
+          {t.copyPng}
         </button>
       </div>
     </div>

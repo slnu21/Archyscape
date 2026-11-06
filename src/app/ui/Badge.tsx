@@ -1,4 +1,5 @@
 import { layerById, layerIndex } from "../core/query";
+import { tr } from "../i18n";
 import { refLayerOf, useEditor } from "../store/editor";
 import { layerColor } from "./theme";
 
@@ -15,16 +16,17 @@ export function Badge() {
   const set = useEditor((s) => s.set);
   const L = layerById(doc, layer);
   const li = layerIndex(doc, layer);
+  const t = tr().badge;
   const tip =
     mode === "explode"
-      ? "평면 이름을 누르면 그 레이어 편집으로 · 요소를 두 번 누르면 그 자리로"
+      ? t.explodeTip
       : tool === "connect"
         ? pending
-          ? "연결할 대상 요소를 클릭"
-          : "연결 시작 요소를 클릭"
+          ? t.connectTo
+          : t.connectFrom
         : ref && layerIndex(doc, ref) < li
-          ? "아래 요소 위에 놓으면 맞춰지고 관계가 생겨요 · Shift = 자유 배치 · Alt = 들여다보기"
-          : "팔레트에서 끌어다 놓기 · 휠 확대 · 빈 곳 드래그 이동";
+          ? t.anchorTip
+          : t.idleTip;
   // 선택 값: "off" = 끔, "" = 바로 아래(자동), 그 밖 = 레이어 id
   const value = !ghost ? "off" : refLayer && refLayer !== layer && layerById(doc, refLayer) ? refLayer : "";
   return (
@@ -34,8 +36,8 @@ export function Badge() {
         L{li} · {L?.name}
       </b>
       {mode === "edit" && (
-        <label title="편집 중인 레이어 밑에 흐리게 비춰 볼 레이어">
-          비춰 보기
+        <label title={t.refTip}>
+          {t.ref}
           <select
             id="refSel"
             value={value}
@@ -45,7 +47,7 @@ export function Badge() {
               else set({ ghost: true, refLayer: v || null });
             }}
           >
-            <option value="">{li > 0 ? `바로 아래(L${li - 1})` : "바로 아래(없음)"}</option>
+            <option value="">{t.below(li)}</option>
             {doc.layers.map((x, i) =>
               x.id === layer ? null : (
                 <option key={x.id} value={x.id}>
@@ -53,7 +55,7 @@ export function Badge() {
                 </option>
               ),
             )}
-            <option value="off">끄기</option>
+            <option value="off">{t.off}</option>
           </select>
         </label>
       )}

@@ -1,5 +1,6 @@
 // 세션 사이에 남기는 것 — 최근 파일 목록과 자동 저장 복구본. 전부 순수 함수(저장은 platform/appstate).
 
+import { tr } from "../i18n";
 import { parseDoc, serializeDoc } from "./serialize";
 import type { ArchyDoc } from "./types";
 
@@ -63,7 +64,7 @@ export function formatWhen(at: number, now = Date.now()): string {
   const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   const n = new Date(now);
   const sameDay = d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
-  return sameDay ? `오늘 ${hm}` : `${d.getMonth() + 1}월 ${d.getDate()}일 ${hm}`;
+  return sameDay ? tr().when.today(hm) : tr().when.day(d.getMonth() + 1, d.getDate(), hm);
 }
 
 /**

@@ -3,6 +3,7 @@
 
 import { pixelSize, type Rect, viewBoxAttr } from "../core/bounds";
 import { referencedIds, resolveCssVars } from "../core/svgtext";
+import { tr } from "../i18n";
 
 const PROPS = [
   "fill",
@@ -118,7 +119,7 @@ export async function svgToPng(svg: string, rect: Rect, scale = 2): Promise<Blob
     canvas.width = w;
     canvas.height = h;
     canvas.getContext("2d")!.drawImage(img, 0, 0, w, h);
-    return await new Promise<Blob>((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("PNG 를 만들 수 없어요"))), "image/png"));
+    return await new Promise<Blob>((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error(tr().image.pngFailed))), "image/png"));
   } finally {
     URL.revokeObjectURL(url);
   }

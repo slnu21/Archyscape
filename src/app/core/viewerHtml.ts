@@ -1,6 +1,7 @@
 // 인터랙티브 뷰어 내보내기 — 문서 + 뷰어 번들(JS·CSS)을 파일 하나로. 순수 함수.
 // 문서·코드 안의 "</script" 가 태그를 닫지 않게 이스케이프한다.
 
+import { getLang, tr } from "../i18n";
 import { serializeDoc } from "./serialize";
 import type { ArchyDoc } from "./types";
 
@@ -19,12 +20,12 @@ export const embedCode = (code: string, tag: "script" | "style") => code.replace
 export function viewerHtml(doc: ArchyDoc, js: string, css: string, startHash = ""): string {
   return [
     "<!doctype html>",
-    '<html lang="ko">',
+    `<html lang="${getLang()}">`,
     "<head>",
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="generator" content="Archyscape">',
-    `<title>${escapeHtml(doc.title)} — Archyscape 뷰어</title>`,
+    `<title>${escapeHtml(tr().viewer.title(doc.title))}</title>`,
     `<style>${embedCode(css, "style")}</style>`,
     "</head>",
     "<body>",

@@ -5,7 +5,9 @@ import { create } from "zustand";
 import { baseName } from "../core/filename";
 import { parseRecent, parseRecovery, pushRecent, RECENT_FILE, RECOVERY_FILE, removeRecent, serializeRecent, serializeRecovery, type Recovery } from "../core/session";
 import { type CustomDef, LIBRARY_FILE, parseLibrary, putInLibrary, removeFromLibrary, serializeLibrary } from "../core/library";
+import { parsePrefs, PREFS_FILE, serializePrefs } from "../core/prefs";
 import type { ArchyDoc } from "../core/types";
+import { detectLang, type Lang, setLang, tr } from "../i18n";
 import { readState, removeState, writeState } from "../platform/appstate";
 import { confirmDiscard, inTauri } from "../platform/docio";
 import { isDirty, useEditor } from "../store/editor";
@@ -92,11 +94,24 @@ export async function acceptRecovery() {
   // saved 를 다른 참조로 두면 isDirty — 복구한 내용은 아직 파일에 없다
   useEditor.setState({ saved: { ...r.doc } });
   written = null;
-  showToast(`복구했어요: ${r.doc.title}${r.filePath ? ` · Ctrl+S 로 ${baseName(r.filePath)} 에 저장` : ""}`);
+  showToast(tr().recovery.restored(r.doc.title, r.filePath ? baseName(r.filePath) : undefined));
 }
 
 export async function dismissRecovery() {
   useSession.setState({ offer: null });
   written = null;
   await removeState(RECOVERY_FILE);
+}
+
+/** 시작할 때(첫 화면 전에) — 고른 언어가 있으면 그것, 없으면 OS 언어 */
+export async function loadLanguage() {
+  const p = parsePrefs(await readState(PREFS_FILE));
+  setLang(p.lang ?? detectLang(navigator.language));
+}
+
+/** 언어 바꾸기 — 기억해 두고 화면을 다시 그린다 */
+export async function chooseLanguage(lang: Lang) {
+  const p = parsePrefs(await readState(PREFS_FILE));
+  setLang(lang);
+  await writeState(PREFS_FILE, serializePrefs({ ...p, lang }));
 }

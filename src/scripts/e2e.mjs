@@ -918,6 +918,100 @@ const suites = [
     check("또 바뀌면 다시 묻는다", await until(async () => (await evaluate(`!!document.getElementById("external")`)) === true, 6000));
     await press("#extReload");
   },
+
+  // i18n — 파일 메뉴에서 영어로 바꾸면 화면 문자열이 모두 영어(문서 데이터·AI 내보내기·매뉴얼 제외), 기억하고, 되돌린다
+  async ({ send, evaluate, tmp }) => {
+    const { click, key, center } = io(send, evaluate);
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    const prefs = () => fs.readFileSync(path.join(tmp, "state", "prefs.json"), "utf8");
+    // 화면의 글자 + title·placeholder·aria-label 중 한글 — 사용자 데이터(내 개체·라이브러리 이름)와 한국어로 두는 내보내기 본문은 뺀다
+    const hangul = () =>
+      evaluate(`(() => {
+        const root = document.body.cloneNode(true);
+        root.querySelectorAll(".item.mine, #mBody, #agentGuide, #toast, #mRecent, #mLang, select option[value^='t-'], #pCustom option").forEach((e) => e.remove());
+        const bits = [root.innerText];
+        root.querySelectorAll("[title],[placeholder],[aria-label]").forEach((e) => bits.push(e.getAttribute("title") ?? "", e.getAttribute("placeholder") ?? "", e.getAttribute("aria-label") ?? ""));
+        return bits.join("\\n").split("\\n").filter((s) => /[가-힣]/.test(s)).slice(0, 5);
+      })()`);
+    const noHangul = async (what) => {
+      const h = await hangul();
+      check(`영어 화면에 한글 없음 — ${what}`, h.length === 0, JSON.stringify(h));
+    };
+
+    await evaluate(`${S}.set({ mode: "edit", sel: null, impact: null })`);
+    const title = await evaluate(`${S}.doc.title`);
+    await press("#bFile");
+    await press('[data-lang="en"]');
+    check("영어로 바꾸면 헤더가 영어", await until(async () => (await evaluate(`document.getElementById("bExport")?.textContent`)) === "Export", 3000));
+    check("고른 언어를 앱 상태에 기억", await until(async () => JSON.parse(prefs()).lang === "en", 2000), prefs());
+    check("언어를 바꿔도 문서는 그대로", (await evaluate(`${S}.doc.title`)) === title);
+
+    await press("#bFile");
+    await press("#mSample");
+    check("영어 예제 문서", await until(async () => (await evaluate(`${S}.doc.title`)) === "HQ IT infrastructure", 3000));
+    await evaluate(`${S}.set({ layer: "L1", sel: null })`);
+    await sleep(150);
+    await noHangul("빈 선택(단축키)");
+    await evaluate(`${S}.set({ sel: { type: "node", id: "ups-1" }, impact: "ups-1" })`);
+    await sleep(150);
+    await noHangul("요소·영향 분석");
+    await evaluate(`${S}.set({ sel: { type: "node", id: "rack-a" }, impact: null })`);
+    await sleep(150);
+    await noHangul("랙");
+    await evaluate(`${S}.set({ sel: { type: "node", id: "host-01" } })`);
+    await sleep(150);
+    await noHangul("랙 안 장비");
+    await evaluate(`${S}.set({ sel: { type: "edge", id: "e1" } })`);
+    await sleep(150);
+    await noHangul("연결");
+    await evaluate(`${S}.selectNodes(["host-01", "host-02", "stor-01"])`);
+    await sleep(150);
+    await noHangul("여러 개");
+    await evaluate(`${S}.set({ layer: "L2", sel: { type: "node", id: "vm-db" }, scenario: "s1", step: 2 })`);
+    await sleep(150);
+    await noHangul("어긋남·타임라인");
+    await evaluate(`${S}.set({ mode: "explode", sel: null })`);
+    await sleep(200);
+    await noHangul("분해도");
+    await evaluate(`${S}.set({ mode: "edit" })`);
+    await press("#ctNew");
+    await sleep(100);
+    await noHangul("새 개체 대화상자");
+    await key("Escape");
+    await press("#bExport");
+    for (const tab of ["md", "json", "image", "viewer", "agent"]) {
+      await press(`[data-tab="${tab}"]`);
+      if (tab === "viewer") await until(async () => (await evaluate("!!window.__archyscapeViewer")) === true, 4000);
+      if (tab === "agent") await until(async () => (await evaluate(`!!document.getElementById("agentGuide")`)) === true, 4000);
+      await sleep(100);
+      await noHangul(`내보내기 › ${tab}`);
+    }
+    await press('[data-tab="viewer"]');
+    await until(async () => (await evaluate("!!window.__archyscapeViewer")) === true, 4000);
+    const html = String(await evaluate("window.__archyscapeViewer.html()"));
+    check("영어로 내보낸 뷰어는 <html lang=en>", html.includes('<html lang="en">') && html.includes("<title>HQ IT infrastructure — Archyscape viewer</title>"));
+    await key("Escape");
+    const vfile = path.join(tmp, "viewer-en.html");
+    fs.writeFileSync(vfile, html);
+    const edge = await openEdge("file:///" + vfile.replace(/\\/g, "/") + "#layer=L2&sel=vm-db&impact=host-02&scenario=s1&step=2");
+    try {
+      await until(async () => (await edge.evaluate(`document.querySelectorAll("#vCanvas .node[data-id]").length`)) > 0, 6000);
+      const vh = await edge.evaluate(`(document.body.innerText + [...document.querySelectorAll("[title],[aria-label]")].map(e => (e.title || "") + (e.getAttribute("aria-label") || "")).join("\\n")).split("\\n").filter(s => /[가-힣]/.test(s)).slice(0, 5)`);
+      check("영어 뷰어 화면에 한글 없음", vh.length === 0, JSON.stringify(vh));
+    } finally {
+      await edge.close();
+    }
+
+    await press("#bFile");
+    await sleep(100);
+    await noHangul("파일 메뉴");
+    await press('[data-lang="ko"]');
+    check("한국어로 되돌리기", await until(async () => (await evaluate(`document.getElementById("bExport")?.textContent`)) === "내보내기", 3000));
+    check("한국어도 기억", JSON.parse(prefs()).lang === "ko");
+  },
 ];
 
 let app;
@@ -925,6 +1019,9 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "archyscape-e2e-"));
 const docPath = path.join(tmp, "본사 인프라.archyscape");
 const stateDir = path.join(tmp, "state");
 fs.copyFileSync(path.join(here, "fixtures", "sample.archyscape"), docPath);
+// 화면 언어는 한국어로 고정(검사 문자열이 한국어) — OS 언어와 상관없이
+fs.mkdirSync(stateDir, { recursive: true });
+fs.writeFileSync(path.join(stateDir, "prefs.json"), JSON.stringify({ lang: "ko" }));
 try {
   app = spawn(exe, [docPath], {
     // 최근 목록·복구본은 임시 폴더로 — 사용자의 실제 앱 상태를 건드리지 않는다
