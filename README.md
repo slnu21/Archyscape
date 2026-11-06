@@ -62,6 +62,7 @@ cd src
 npm install
 npm run tauri dev     # 앱 실행
 npm test              # 단위 테스트
+npm run notices       # THIRD-PARTY-NOTICES.md 다시 만들기(의존성을 바꿨을 때)
 ```
 
 ## 라이선스
