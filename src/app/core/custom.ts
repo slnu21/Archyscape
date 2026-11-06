@@ -1,6 +1,7 @@
 // 사용자 정의 개체 — 문서(doc.types)에 저장되는 "내 개체" 종류와 그 편집 명령. 전부 순수 함수.
 // 노드의 type 은 늘 기본 종류(base)라서 기하·앵커·영향 분석은 그대로 동작하고, custom 은 이름·아이콘만 바꾼다.
 
+import { typeLabel } from "../i18n";
 import { NODE_TYPES, typeInfo, type NodeTypeInfo } from "./catalog";
 import { addNode } from "./commands";
 import { newId } from "./query";
@@ -31,7 +32,7 @@ export interface NodeLook extends NodeTypeInfo {
 
 /** 노드가 화면·내보내기에 보이는 종류 — 정의가 지워졌으면 기본 종류로(fail-soft) */
 export function nodeInfo(doc: ArchyDoc, n: Pick<ArchyNode, "type" | "custom">): NodeLook {
-  const base = typeInfo(n.type);
+  const base = { ...typeInfo(n.type), label: typeLabel(n.type) };
   const c = customTypeById(doc, n.custom);
   if (!c) return base;
   return { ...base, label: c.label, icon: c.icon ?? base.icon, glyph: c.glyph || undefined };

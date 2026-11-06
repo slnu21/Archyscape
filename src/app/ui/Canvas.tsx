@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { anchorAt, anchorDrop } from "../core/anchor";
 import * as C from "../core/commands";
-import { FLOOR_H, FLOOR_W, LINK_KINDS, NODE_TYPES } from "../core/catalog";
+import { FLOOR_H, FLOOR_W, NODE_TYPES } from "../core/catalog";
+import { linkKindLabel, tr } from "../i18n";
 import { box } from "../core/geometry";
 import { impactOf } from "../core/impact";
 import { layerIndex, nodeById } from "../core/query";
@@ -185,7 +186,7 @@ export function Canvas() {
       // 놓은 자리의 아래 요소에 맞추고 관계를 만든다 — 이동과 함께 되돌릴 지점 하나
       const r = anchorDrop(st.doc, d.id, anchorRef);
       st.preview(r.doc);
-      if (r.kind && r.anchor) showToast(`관계 추가: ${r.kind}(${LINK_KINDS[r.kind]}) → ${r.anchor.name} · Ctrl+Z 로 취소, Shift+끌기는 자유 배치`);
+      if (r.kind && r.anchor) showToast(`${tr().canvas.linkAdded(r.kind, linkKindLabel(r.kind), r.anchor.name)} · ${tr().canvas.linkAddedDrag}`);
     }
     setAnchorId(null);
     if (d && d.kind !== "pan") st.commitPreview();
@@ -206,11 +207,11 @@ export function Canvas() {
       id = r.id;
       if (!anchorRef || ev.shiftKey) return r.doc;
       const a = anchorDrop(r.doc, r.id, anchorRef);
-      if (a.kind && a.anchor) linkMsg = `관계 추가: ${a.kind}(${LINK_KINDS[a.kind]}) → ${a.anchor.name}`;
+      if (a.kind && a.anchor) linkMsg = tr().canvas.linkAdded(a.kind, linkKindLabel(a.kind), a.anchor.name);
       return a.doc;
     });
     st.select({ type: "node", id });
-    if (linkMsg) showToast(`${linkMsg} · Ctrl+Z 로 취소`);
+    if (linkMsg) showToast(`${linkMsg} · ${tr().common.undoHint}`);
   };
 
   return (

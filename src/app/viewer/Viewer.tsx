@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { explodeBounds, layerBounds, viewBoxAttr } from "../core/bounds";
-import { EDGE_KINDS, LAYER_KINDS, typeInfo } from "../core/catalog";
+
 import { nodeInfo } from "../core/custom";
+import { edgeKindLabel, layerKindLabel, tr, typeLabel } from "../i18n";
 import { drifts } from "../core/drift";
 import { impactOf } from "../core/impact";
 import { edgesOfLayer, layerById, layerIndex, nodeById, nodesOfLayer } from "../core/query";
@@ -38,6 +39,7 @@ export function Viewer({ doc, initial }: { doc: ArchyDoc; initial: ViewerLink })
   const li = layerIndex(doc, layer);
   const below = li > 0 ? doc.layers[li - 1].id : null;
   const drift = useMemo(() => new Set(drifts(doc, layer).map((d) => d.id)), [doc, layer]);
+  const t = tr().viewer, tl = tr().timeline;
 
   // 주소(#)에 지금 보기를 남긴다 — 링크로 같은 화면을 열 수 있게
   useEffect(() => {
@@ -112,10 +114,10 @@ export function Viewer({ doc, initial }: { doc: ArchyDoc; initial: ViewerLink })
         <b className="vtitle">{doc.title}</b>
         <div className="seg" role="tablist">
           <button className={mode === "layer" ? "on" : ""} id="vModeLayer" onClick={() => setMode("layer")}>
-            레이어
+            {t.layers}
           </button>
           <button className={mode === "explode" ? "on" : ""} id="vModeExplode" onClick={() => setMode("explode")}>
-            분해도
+            {t.explode}
           </button>
         </div>
         {sc && (
@@ -127,25 +129,25 @@ export function Viewer({ doc, initial }: { doc: ArchyDoc; initial: ViewerLink })
                 </option>
               ))}
             </select>
-            <button id="vPrev" title="이전 단계" disabled={step <= 0} onClick={() => (setPlaying(false), goStep(step - 1))}>
+            <button id="vPrev" title={tl.prev} disabled={step <= 0} onClick={() => (setPlaying(false), goStep(step - 1))}>
               ⏮
             </button>
             <button id="vPlay" className="play" disabled={!sc.steps.length} onClick={() => (playing ? setPlaying(false) : (step + 1 >= sc.steps.length && setStep(-1), setPlaying(true)))}>
-              {playing ? "⏸ 정지" : "▶ 재생"}
+              {playing ? tl.stop : tl.play}
             </button>
-            <button id="vNext" title="다음 단계" disabled={step + 1 >= sc.steps.length} onClick={() => (setPlaying(false), goStep(step + 1))}>
+            <button id="vNext" title={tl.next} disabled={step + 1 >= sc.steps.length} onClick={() => (setPlaying(false), goStep(step + 1))}>
               ⏭
             </button>
             <span className="vcap" id="vCap">
-              {cur ? `${step + 1}/${sc.steps.length} · ${cur.label || `${nodeById(doc, cur.from)?.name} → ${nodeById(doc, cur.to)?.name}`}` : `${sc.steps.length}단계`}
+              {cur ? `${step + 1}/${sc.steps.length} · ${cur.label || `${nodeById(doc, cur.from)?.name} → ${nodeById(doc, cur.to)?.name}`}` : t.steps(sc.steps.length)}
             </span>
           </div>
         )}
-        <span className="vbrand">Archyscape 뷰어 · 읽기 전용</span>
+        <span className="vbrand">{t.brand}</span>
       </header>
 
       <div className="vbody">
-        <nav className="vlayers" aria-label="레이어">
+        <nav className="vlayers" aria-label={t.layers}>
           {[...doc.layers].reverse().map((L) => {
             const cnt = impact ? nodesOfLayer(doc, L.id).filter((m) => impact.has(m.id)).length : 0;
             return (
@@ -160,7 +162,7 @@ export function Viewer({ doc, initial }: { doc: ArchyDoc; initial: ViewerLink })
                   L{layerIndex(doc, L.id)} · {L.name}
                 </b>
                 <span className="meta">
-                  {LAYER_KINDS[L.kind]} · {nodesOfLayer(doc, L.id).length}개{cnt ? ` · 영향 ${cnt}` : ""}
+                  {t.layerMeta(layerKindLabel(L.kind), nodesOfLayer(doc, L.id).length, cnt)}
                 </span>
               </button>
             );
@@ -193,19 +195,19 @@ export function Viewer({ doc, initial }: { doc: ArchyDoc; initial: ViewerLink })
               <ExplodeScene doc={doc} flags={{ layer, sel: flags.sel, impact, flow: cur, pulse }} />
             </svg>
           )}
-          <div className="vhint">{mode === "layer" ? "휠 확대 · 끌어서 이동 · 요소를 누르면 관계" : "요소를 두 번 누르면 그 레이어로"}</div>
+          <div className="vhint">{mode === "layer" ? t.hintLayer : t.hintExplode}</div>
         </main>
 
         <aside className="vside" id="vSide">
           {n ? (
             <NodeInfo doc={doc} id={n.id} impactOn={impactId === n.id} onImpact={() => setImpactId(impactId === n.id ? null : n.id)} onGo={(id) => (setSel(id), setLayer(nodeById(doc, id)!.layer))} />
           ) : (
-            <div className="meta">요소를 누르면 정보와 레이어 간 관계가 나옵니다. 영향 분석으로 "이것이 멈추면 무엇이 멈추나"를 봅니다.</div>
+            <div className="meta">{t.sideEmpty}</div>
           )}
           {impact && impactId && (
             <section className="vimpact" id="vImpact">
               <h3>
-                영향 분석 · {nodeById(doc, impactId)?.name} — {impact.size - 1}개
+                {t.impact(nodeById(doc, impactId)?.name ?? "", impact.size - 1)}
               </h3>
               {[...doc.layers].reverse().map((L) => {
                 const ms = nodesOfLayer(doc, L.id).filter((m) => impact.has(m.id) && m.id !== impactId);
@@ -221,7 +223,7 @@ export function Viewer({ doc, initial }: { doc: ArchyDoc; initial: ViewerLink })
                 ) : null;
               })}
               <button className="btn" onClick={() => setImpactId(null)}>
-                해제
+                {tr().panel.clear}
               </button>
             </section>
           )}
@@ -234,6 +236,7 @@ export function Viewer({ doc, initial }: { doc: ArchyDoc; initial: ViewerLink })
 function NodeInfo({ doc, id, impactOn, onImpact, onGo }: { doc: ArchyDoc; id: string; impactOn: boolean; onImpact: () => void; onGo: (id: string) => void }) {
   const n = nodeById(doc, id)!;
   const look = nodeInfo(doc, n);
+  const t = tr().viewer, c = tr().common;
   const down = doc.links.filter((l) => l.from === id);
   const up = doc.links.filter((l) => l.to === id);
   const es = edgesOfLayer(doc, n.layer).filter((e) => e.from === id || e.to === id);
@@ -247,24 +250,24 @@ function NodeInfo({ doc, id, impactOn, onImpact, onGo }: { doc: ArchyDoc; id: st
     <section id="vNode">
       <h3>{n.name}</h3>
       <dl className="kv">
-        <dt>종류</dt>
+        <dt>{c.kind}</dt>
         <dd>
           {look.label}
-          {n.custom ? ` (${typeInfo(n.type).label} 기준)` : ""}
+          {n.custom ? t.basedOn(typeLabel(n.type)) : ""}
         </dd>
         {n.sub && (
           <>
-            <dt>설명</dt>
+            <dt>{c.description}</dt>
             <dd>{n.sub}</dd>
           </>
         )}
-        <dt>레이어</dt>
+        <dt>{c.layer}</dt>
         <dd>
           L{layerIndex(doc, n.layer)} · {layerById(doc, n.layer)?.name}
         </dd>
         {n.parent && (
           <>
-            <dt>포함</dt>
+            <dt>{c.contains}</dt>
             <dd>
               {nodeById(doc, n.parent)?.name}
               {n.u ? ` · ${uLabel(n.u)}` : ""}
@@ -276,14 +279,14 @@ function NodeInfo({ doc, id, impactOn, onImpact, onGo }: { doc: ArchyDoc; id: st
           <code>{n.id}</code>
         </dd>
       </dl>
-      <div className="sub">레이어 간 관계</div>
+      <div className="sub">{tr().panel.links}</div>
       {down.map((l) => ref(l.to, l.kind, "↓"))}
       {up.map((l) => ref(l.from, l.kind, "↑"))}
-      {!down.length && !up.length && <div className="meta">없음</div>}
-      {es.length > 0 && <div className="sub">같은 레이어 연결</div>}
-      {es.map((e) => ref(e.from === id ? e.to : e.from, EDGE_KINDS[e.kind], e.from === id ? "→" : "←"))}
+      {!down.length && !up.length && <div className="meta">{c.none}</div>}
+      {es.length > 0 && <div className="sub">{t.sameLayer}</div>}
+      {es.map((e) => ref(e.from === id ? e.to : e.from, edgeKindLabel(e.kind), e.from === id ? "→" : "←"))}
       <button className={`btn wide ${impactOn ? "on" : ""}`} id="vImpactBtn" onClick={onImpact}>
-        {impactOn ? "영향 분석 끄기" : "영향 분석 — 이것이 멈추면?"}
+        {impactOn ? t.impactOff : t.impactOn}
       </button>
     </section>
   );

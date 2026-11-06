@@ -5,6 +5,7 @@ import { keyAction } from "./core/keymap";
 import { layerIndex } from "./core/query";
 import { windowTitle } from "./core/filename";
 import { zoomAt } from "./core/viewport";
+import { tr } from "./i18n";
 import { confirmDiscard, inTauri } from "./platform/docio";
 import { isDirty, useEditor } from "./store/editor";
 import { Badge } from "./ui/Badge";
@@ -27,6 +28,9 @@ import { copySelection, cutSelection, deleteSelection, duplicate, nudge, paste, 
 import { Timeline } from "./ui/Timeline";
 import { Toast } from "./ui/Toast";
 import "./styles.css";
+
+/** 시작 동작은 한 번만 — 언어를 바꾸면 App 을 다시 그리므로 */
+let started = false;
 
 export default function App() {
   const [exporting, setExporting] = useState(false);
@@ -157,7 +161,10 @@ export default function App() {
   // 시작: 최근 목록·복구본을 먼저 읽고(열기가 복구본을 지우지 않게) 파일 연결로 받은 문서를 연다.
   // 저장 안 한 변경은 주기적으로 복구본에 쓰고, 닫을 때 확인한다.
   useEffect(() => {
-    initSession().then(openInitial);
+    if (!started) {
+      started = true;
+      initSession().then(openInitial);
+    }
     const timer = window.setInterval(() => void autosaveNow(), AUTOSAVE_MS);
     if (!inTauri()) return () => window.clearInterval(timer);
     // 에이전트가 파일을 고쳤는지 — 창에 돌아올 때와 주기적으로
@@ -219,13 +226,13 @@ function ZoomButtons() {
   };
   return (
     <div className="zoom">
-      <button id="zIn" title="확대" onClick={() => zoom(1.2)}>
+      <button id="zIn" title={tr().zoom.in} onClick={() => zoom(1.2)}>
         ＋
       </button>
-      <button id="zOut" title="축소" onClick={() => zoom(1 / 1.2)}>
+      <button id="zOut" title={tr().zoom.out} onClick={() => zoom(1 / 1.2)}>
         －
       </button>
-      <button id="zFit" title="화면 맞춤 (F)" onClick={() => fitToStage(document.getElementById("cv"))}>
+      <button id="zFit" title={tr().zoom.fit} onClick={() => fitToStage(document.getElementById("cv"))}>
         ⤢
       </button>
     </div>

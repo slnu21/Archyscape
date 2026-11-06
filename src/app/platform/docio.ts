@@ -4,12 +4,13 @@
 import { invoke } from "@tauri-apps/api/core";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { DOC_EXT, ensureExt, safeFileStem } from "../core/filename";
+import { tr } from "../i18n";
 import { parseDoc, serializeDoc } from "../core/serialize";
 import type { ArchyDoc } from "../core/types";
 
 export const inTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
-const DOC_FILTER = [{ name: "Archyscape 문서", extensions: [DOC_EXT] }];
+const docFilter = () => [{ name: tr().doc.fileFilter, extensions: [DOC_EXT] }];
 
 export class DocError extends Error {
   constructor(
@@ -22,14 +23,14 @@ export class DocError extends Error {
 
 function parseOrThrow(text: string, name: string): ArchyDoc {
   const r = parseDoc(text);
-  if (!r.ok) throw new DocError(`${name} 을(를) 열 수 없어요`, r.errors);
+  if (!r.ok) throw new DocError(tr().doc.cannotOpen(name), r.errors);
   return r.doc;
 }
 
 /** 열기 대화상자 → 문서. 취소면 null. */
 export async function openDocument(): Promise<{ doc: ArchyDoc; path: string | null } | null> {
   if (inTauri()) {
-    const path = await open({ multiple: false, directory: false, filters: DOC_FILTER });
+    const path = await open({ multiple: false, directory: false, filters: docFilter() });
     if (!path || Array.isArray(path)) return null;
     return { doc: await readDocument(path), path };
   }
@@ -53,7 +54,7 @@ export async function saveDocument(doc: ArchyDoc, path: string | null, saveAs = 
   }
   let target = path;
   if (!target || saveAs) {
-    const picked = await save({ filters: DOC_FILTER, defaultPath: path ?? `${safeFileStem(doc.title)}.${DOC_EXT}` });
+    const picked = await save({ filters: docFilter(), defaultPath: path ?? `${safeFileStem(doc.title)}.${DOC_EXT}` });
     if (!picked) return null;
     target = ensureExt(picked, DOC_EXT);
   }
@@ -101,8 +102,9 @@ function toBase64(bytes: Uint8Array): string {
 
 /** 저장하지 않은 변경을 버려도 되는지 */
 export async function confirmDiscard(): Promise<boolean> {
-  const msg = "저장하지 않은 변경이 있어요. 버리고 계속할까요?";
-  if (inTauri()) return ask(msg, { title: "Archyscape", kind: "warning", okLabel: "버리기", cancelLabel: "취소" });
+  const t = tr();
+  const msg = t.doc.discardAsk;
+  if (inTauri()) return ask(msg, { title: "Archyscape", kind: "warning", okLabel: t.doc.discard, cancelLabel: t.common.cancel });
   return window.confirm(msg);
 }
 

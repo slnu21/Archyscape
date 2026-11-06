@@ -4,6 +4,7 @@ import { FLOOR_H, FLOOR_W } from "../core/catalog";
 import { box, isGroup, pointsAttr, project, projectBox, type Iso } from "../core/geometry";
 import { impactOf } from "../core/impact";
 import { nodesOfLayer } from "../core/query";
+import { tr } from "../i18n";
 import { useEditor } from "../store/editor";
 import { layerColor } from "./theme";
 
@@ -40,8 +41,8 @@ export function Navigator() {
   return (
     <div id="nav">
       <div className="nh">
-        <span>레이어</span>
-        <button id="navAdd" title="맨 위에 레이어 추가" onClick={addLayer}>
+        <span>{tr().nav.title}</span>
+        <button id="navAdd" title={tr().nav.add} onClick={addLayer}>
           ＋
         </button>
       </div>

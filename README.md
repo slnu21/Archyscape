@@ -21,6 +21,7 @@
 - 내 개체: 기본 목록에 없는 장비(CCTV·PLC 등)를 이름·아이콘(또는 글자)을 붙여 만들어 쓰기. 동작은 고른 기본 종류를 따름
 - 인터랙티브 HTML 뷰어 내보내기: 파일 하나로 브라우저에서 레이어·분해도·관계·영향 분석·흐름 재생(읽기 전용·오프라인·`#` 링크)
 - 에이전트 친화: AI 에이전트용 매뉴얼([AGENT-GUIDE.md](AGENT-GUIDE.md))과 의존성 없는 CLI(`validate`·`summary`·`impact`·`list`·`new-id`), 에이전트가 파일을 고치면 앱이 다시 불러오기 제안
+- 한국어·영어 화면(처음엔 OS 언어, **파일 ▾ → 언어**에서 바꾸기). 내보낸 HTML 뷰어도 그 언어로
 - 오프라인·로컬 파일(`.archyscape`)
 
 ## 시작하기
@@ -85,6 +86,7 @@ Infrastructure diagrams are usually a single picture, so it's hard to trace whic
 - Custom objects: name your own element types (e.g. CCTV, PLC) with an icon or 1–2 letter glyph; they behave like a chosen built-in type
 - Interactive HTML viewer export: one self-contained file anyone can open in a browser (layers, exploded view, relations, impact analysis, flow playback; read-only, offline, deep links via `#`)
 - Agent-friendly: a manual for AI agents ([AGENT-GUIDE.md](AGENT-GUIDE.md)) and a dependency-free CLI (`validate`, `summary`, `impact`, `list`, `new-id`); the app offers to reload when an agent edits the open file
+- Korean and English UI (follows the OS language at first; switch under **File ▾ → Language**). The exported HTML viewer uses the same language. The Markdown/AI export and the CLI stay in Korean
 - Offline, local files (`.archyscape`)
 
 ## Getting started

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as C from "../core/commands";
 import { nodeById } from "../core/query";
 import { resolveStep } from "../core/scenario";
+import { tr } from "../i18n";
 import { useEditor } from "../store/editor";
 import { playStep, resetPlayback, stepBy, togglePlay } from "./playback";
 
@@ -22,6 +23,7 @@ export function Timeline() {
   const chipsRef = useRef<HTMLDivElement>(null);
   const sc = doc.scenarios.find((s) => s.id === scenarioId) ?? null;
   const cur = sc?.steps[step];
+  const t = tr().timeline;
 
   useEffect(() => {
     chipsRef.current?.querySelector(".chip.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -63,15 +65,15 @@ export function Timeline() {
     set({ playing: false, step: to });
   };
 
-  const name = (id: string) => nodeById(doc, id)?.name ?? "(삭제됨)";
+  const name = (id: string) => nodeById(doc, id)?.name ?? tr().common.deleted;
   const startName = chainStart && name(chainStart);
   const addHint = !sel
-    ? "요소나 연결을 선택하면 단계로 추가할 수 있어요"
+    ? t.hintNoSel
     : sel.type === "edge"
-      ? "선택한 연결을 단계로"
+      ? t.hintEdge
       : sc?.steps.length || chainStart
         ? `${startName ?? name(sc!.steps.at(-1)!.to)} → ${name(sel.id)}`
-        : `시작점으로 ${name(sel.id)}`;
+        : t.hintStart(name(sel.id));
 
   return (
     <div id="tl">
@@ -94,7 +96,7 @@ export function Timeline() {
               resetPlayback();
             }}
           >
-            {!doc.scenarios.length && <option value="">시나리오 없음</option>}
+            {!doc.scenarios.length && <option value="">{t.none}</option>}
             {doc.scenarios.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -102,17 +104,17 @@ export function Timeline() {
             ))}
           </select>
         )}
-        <button id="bNewSc" title="새 시나리오" onClick={newScenario}>
+        <button id="bNewSc" title={t.new} onClick={newScenario}>
           ＋
         </button>
         {sc && (
           <>
-            <button id="bRenameSc" title="시나리오 이름 바꾸기" onClick={() => setRenaming(true)}>
+            <button id="bRenameSc" title={t.rename} onClick={() => setRenaming(true)}>
               ✎
             </button>
             <button
               id="bDelSc"
-              title="시나리오 삭제 (Ctrl+Z 로 되돌리기)"
+              title={t.delete}
               onClick={() => {
                 apply((d) => C.deleteScenario(d, sc.id));
                 resetPlayback();
@@ -122,25 +124,25 @@ export function Timeline() {
             </button>
           </>
         )}
-        <button id="bPrev" title="이전 단계" disabled={!sc?.steps.length} onClick={() => stepBy(-1)}>
+        <button id="bPrev" title={t.prev} disabled={!sc?.steps.length} onClick={() => stepBy(-1)}>
           ⏮
         </button>
-        <button id="bPlay" className="play" disabled={!sc?.steps.length} onClick={togglePlay} title="재생/정지 (Space)">
-          {playing ? "⏸ 정지" : "▶ 재생"}
+        <button id="bPlay" className="play" disabled={!sc?.steps.length} onClick={togglePlay} title={t.playTip}>
+          {playing ? t.stop : t.play}
         </button>
-        <button id="bNext" title="다음 단계" disabled={!sc?.steps.length} onClick={() => stepBy(1)}>
+        <button id="bNext" title={t.next} disabled={!sc?.steps.length} onClick={() => stepBy(1)}>
           ⏭
         </button>
         {cur && !playing ? (
           <input
             id="stepLabel"
             value={cur.label}
-            placeholder={`${name(cur.from)} → ${name(cur.to)} 설명`}
+            placeholder={t.stepPh(name(cur.from), name(cur.to))}
             onChange={(e) => apply((d) => C.updateStep(d, sc!.id, step, { label: e.target.value }), `step-label:${sc!.id}:${step}`)}
             style={{ flex: 1 }}
           />
         ) : (
-          <span id="tlCap">{cur ? `${step + 1}/${sc!.steps.length} · ${cur.label || `${name(cur.from)} → ${name(cur.to)}`}` : sc ? `${sc.steps.length}단계 · 재생하면 흐름을 따라 레이어를 오갑니다` : "시나리오를 만들어 흐름을 기록하세요"}</span>
+          <span id="tlCap">{cur ? `${step + 1}/${sc!.steps.length} · ${cur.label || `${name(cur.from)} → ${name(cur.to)}`}` : sc ? t.steps(sc.steps.length) : t.empty}</span>
         )}
       </div>
       {sc && (
@@ -153,7 +155,7 @@ export function Timeline() {
                   key={i}
                   className={`chip ${i === step ? "on" : i < step ? "done" : ""} ${bad ? "bad" : ""} ${dropAt === i && dragFrom !== null && dragFrom !== i ? (dragFrom < i ? "dropafter" : "dropbefore") : ""}`}
                   data-step={i}
-                  title={st.label ? `${st.label} · 끌어서 순서 바꾸기` : "끌어서 순서 바꾸기"}
+                  title={st.label ? `${st.label} · ${t.dragTip}` : t.dragTip}
                   draggable
                   onDragStart={(e) => {
                     e.dataTransfer.setData("text/x-archyscape-step", String(i));
@@ -185,7 +187,7 @@ export function Timeline() {
                     <button
                       className="cx mv"
                       id="bStepEarlier"
-                      title="이 단계를 앞으로"
+                      title={t.earlier}
                       disabled={i <= 0}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -200,7 +202,7 @@ export function Timeline() {
                     <button
                       className="cx mv"
                       id="bStepLater"
-                      title="이 단계를 뒤로"
+                      title={t.later}
                       disabled={i >= sc.steps.length - 1}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -212,7 +214,7 @@ export function Timeline() {
                   )}
                   <button
                     className="cx"
-                    title="단계 삭제"
+                    title={t.removeStep}
                     onClick={(e) => {
                       e.stopPropagation();
                       apply((d) => C.removeStep(d, sc.id, i));
@@ -225,10 +227,10 @@ export function Timeline() {
               );
             })}
             <button className="chip" id="bAddStep" title={addHint} disabled={!sel} onClick={addFromSelection}>
-              ＋ 단계 {sel ? `(${addHint})` : ""}
+              {t.addStep} {sel ? `(${addHint})` : ""}
             </button>
           </div>
-          {!sc.steps.length && <div className="tlempty">{chainStart ? `시작: ${startName} — 다음 요소를 선택하고 ＋ 단계` : "요소를 차례로 선택하며 ＋ 단계를 누르면 흐름이 기록됩니다(레이어를 넘나들어도 됩니다)."}</div>}
+          {!sc.steps.length && <div className="tlempty">{chainStart ? t.started(startName ?? "") : t.howTo}</div>}
         </>
       )}
     </div>

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { baseName } from "../core/filename";
 import { newDocument, openFile, openRecent, saveFile } from "./fileActions";
-import { useSession } from "./session";
+import { DICTS, getLang, LANGS, tr } from "../i18n";
+import { chooseLanguage, useSession } from "./session";
 
 /** 헤더의 파일 메뉴 — 새 문서·예제·열기·저장·다른 이름으로 */
 export function FileMenu() {
@@ -20,33 +21,34 @@ export function FileMenu() {
     setOpen(false);
     fn();
   };
+  const t = tr().file;
   return (
     <div className="filemenu" ref={ref}>
       <button className="btn" id="bFile" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-        파일 ▾
+        {t.menu}
       </button>
       {open && (
         <div className="dropdown" role="menu">
           <button id="mNew" onClick={run(() => newDocument(false))}>
-            새 문서 <kbd>Ctrl+N</kbd>
+            {t.new} <kbd>Ctrl+N</kbd>
           </button>
           <button id="mSample" onClick={run(() => newDocument(true))}>
-            예제 문서 열기
+            {t.sample}
           </button>
           <button id="mOpen" onClick={run(openFile)}>
-            열기… <kbd>Ctrl+O</kbd>
+            {t.open} <kbd>Ctrl+O</kbd>
           </button>
           <hr />
           <button id="mSaveDoc" onClick={run(() => saveFile(false))}>
-            저장 <kbd>Ctrl+S</kbd>
+            {t.save} <kbd>Ctrl+S</kbd>
           </button>
           <button id="mSaveAs" onClick={run(() => saveFile(true))}>
-            다른 이름으로 저장… <kbd>Ctrl+Shift+S</kbd>
+            {t.saveAs} <kbd>Ctrl+Shift+S</kbd>
           </button>
           {recent.length > 0 && (
             <>
               <hr />
-              <div className="dsub">최근 파일</div>
+              <div className="dsub">{t.recent}</div>
               <div id="mRecent">
                 {recent.map((p) => (
                   <button key={p} className="recent" data-path={p} title={p} onClick={run(() => openRecent(p))}>
@@ -57,6 +59,15 @@ export function FileMenu() {
               </div>
             </>
           )}
+          <hr />
+          <div className="dsub">{t.language}</div>
+          <div className="langs" id="mLang">
+            {LANGS.map((l) => (
+              <button key={l} data-lang={l} className={l === getLang() ? "on" : ""} onClick={run(() => chooseLanguage(l))}>
+                {DICTS[l].langName}
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>

@@ -53,6 +53,8 @@ header { display: flex; align-items: center; gap: 12px; padding: 0 14px; backgro
 .tools button { border: 1px solid var(--line); background: var(--panel-2); border-radius: 8px; padding: 6px; font-weight: 600; font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 5px; }
 .tools button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .tools kbd { font: 11px ui-monospace, Consolas, monospace; color: var(--muted); }
+/* 영어 이름은 길어 단축키 글자를 뺀다(툴팁에 있음) */
+:lang(en) .tools kbd { display: none; }
 .cat { margin: 12px 0 6px; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .3px; }
 .items { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); cursor: grab; font-size: 11.5px; text-align: center; user-select: none; }
@@ -237,6 +239,9 @@ select.inl { border: 1px solid var(--line); background: var(--panel-2); border-r
 .cticon:hover { border-color: var(--accent); }
 .cticon.on { border-color: var(--accent); background: var(--accent); color: #fff; }
 .dropdown .dsub { font-size: 11px; font-weight: 700; color: var(--muted); padding: 4px 10px 2px; }
+.dropdown .langs { display: flex; gap: 4px; padding: 0 4px 2px; }
+.dropdown .langs button { flex: 1; justify-content: center; border: 1px solid var(--line); }
+.dropdown .langs button.on { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
 .dropdown button.recent { flex-direction: column; align-items: flex-start; gap: 1px; max-width: 340px; }
 .recent .rname { font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recent .rdir { font-size: 11px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

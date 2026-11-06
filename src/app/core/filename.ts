@@ -1,5 +1,7 @@
 // 파일 이름 계산 — 순수 문자열 로직(테스트 대상).
 
+import { tr } from "../i18n";
+
 export const DOC_EXT = "archyscape";
 
 /** 경로의 마지막 조각 */
@@ -25,6 +27,6 @@ export function ensureExt(path: string, ext: string): string {
 
 /** 창 제목: "● 이름 — Archyscape" (변경 있으면 점) */
 export function windowTitle(filePath: string | null, title: string, dirty: boolean): string {
-  const name = filePath ? baseName(filePath) : title || "새 아키텍처";
+  const name = filePath ? baseName(filePath) : title || tr().doc.newTitle;
   return `${dirty ? "● " : ""}${name} — Archyscape`;
 }

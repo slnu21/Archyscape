@@ -1,7 +1,13 @@
+import { getLang, tr } from "../i18n";
 import { SCHEMA, type ArchyDoc, type LinkKind } from "./types";
 
-/** 예제 문서 — 본사 온프레미스 인프라(아래→위: 건물·장비·가상화·서비스). 목업과 같은 내용. */
+/** 예제 문서 — 본사 온프레미스 인프라(아래→위: 건물·장비·가상화·서비스). 목업과 같은 내용. 화면 언어가 영어면 이름도 영어로. */
 export function sampleDoc(): ArchyDoc {
+  const doc = sampleKo();
+  return getLang() === "en" ? toEnglish(doc) : doc;
+}
+
+function sampleKo(): ArchyDoc {
   const link = (i: number, from: string, to: string, kind: LinkKind) => ({ id: `l-${i}`, from, to, kind });
   return {
     schema: SCHEMA,
@@ -109,19 +115,79 @@ export function sampleDoc(): ArchyDoc {
 }
 
 /** 새 문서 — 온프레미스 기본 4레이어, 비어 있음 */
-export function blankDoc(title = "새 아키텍처"): ArchyDoc {
+export function blankDoc(title = tr().doc.newTitle): ArchyDoc {
+  const names = tr().doc.blankLayers;
   return {
     schema: SCHEMA,
     title,
     layers: [
-      { id: "L0", name: "건물·공간", kind: "site" },
-      { id: "L1", name: "인프라 장비", kind: "infra" },
-      { id: "L2", name: "가상화", kind: "virtual" },
-      { id: "L3", name: "서비스·사용자", kind: "service" },
+      { id: "L0", name: names[0], kind: "site" },
+      { id: "L1", name: names[1], kind: "infra" },
+      { id: "L2", name: names[2], kind: "virtual" },
+      { id: "L3", name: names[3], kind: "service" },
     ],
     nodes: [],
     edges: [],
     links: [],
     scenarios: [],
+  };
+}
+
+/** 예제의 영어판 이름 — id 로 짝짓는다(좌표·관계는 같다) */
+const EN: Record<string, string | [string, string]> = {
+  title: "HQ IT infrastructure",
+  L0: "Building & space",
+  L1: "Infrastructure",
+  L2: "Virtualization",
+  L3: "Services & users",
+  bldg: "HQ building",
+  "z-office": "Office 3F",
+  "z-dc": "Server room A",
+  "z-ups": "Electrical room",
+  "ws-01": ["Dev PC-07", "Windows 11"],
+  "sw-acc": ["Access switch", "3F · 48 ports"],
+  rtr: ["Edge router", "ISP line"],
+  fw: ["Firewall", "UTM"],
+  "sw-core": ["Core switch", "L3 · 10G"],
+  "stor-01": ["SAN storage", "40TB"],
+  cl: "vSphere cluster",
+  user: ["Employees", "Internal users"],
+  sys: "Order system",
+  "svc-web": ["Web portal", "Nginx"],
+  "svc-api": ["Order API", "Spring Boot"],
+  "svc-db": ["Order DB", "PostgreSQL 15"],
+  s1: "Internal login request",
+  s2: "Outside → web portal",
+};
+const EN_STEPS: Record<string, string[]> = {
+  s1: [
+    "Employee opens the portal in a PC browser",
+    "HTTPS packets sent",
+    "Uplink to the core",
+    "VLAN 10 → host-01",
+    "Hypervisor hands off to web-01",
+    "Nginx receives",
+    "Calls /auth/login",
+    "User lookup query",
+    "Query result returned",
+    "Session token issued",
+  ],
+  s2: ["Request comes in on the ISP line", "Passes policy (443 allowed)", "DMZ VLAN → host-01", "web-01 vNIC receives", "Nginx handles it"],
+};
+
+function toEnglish(doc: ArchyDoc): ArchyDoc {
+  const name = (id: string, cur: string) => {
+    const e = EN[id];
+    return e === undefined ? cur : typeof e === "string" ? e : e[0];
+  };
+  return {
+    ...doc,
+    title: EN.title as string,
+    layers: doc.layers.map((l) => ({ ...l, name: name(l.id, l.name) })),
+    nodes: doc.nodes.map((n) => {
+      const e = EN[n.id];
+      return Array.isArray(e) ? { ...n, name: e[0], sub: e[1] } : { ...n, name: name(n.id, n.name) };
+    }),
+    scenarios: doc.scenarios.map((s) => ({ ...s, name: name(s.id, s.name), steps: s.steps.map((st, i) => ({ ...st, label: EN_STEPS[s.id]?.[i] ?? st.label })) })),
   };
 }

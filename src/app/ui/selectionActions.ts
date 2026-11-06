@@ -2,6 +2,7 @@
 
 import { nodesOfLayer } from "../core/query";
 import * as S from "../core/selection";
+import { tr } from "../i18n";
 import { selectedNodes, useEditor } from "../store/editor";
 import { showToast } from "./Toast";
 
@@ -27,7 +28,7 @@ export function copySelection(): boolean {
   clip = c;
   pasted = 0;
   fromCut = false;
-  showToast(`${c.nodes.length}개 복사 · Ctrl+V 로 붙여넣기`);
+  showToast(tr().selection.copied(c.nodes.length));
   return true;
 }
 

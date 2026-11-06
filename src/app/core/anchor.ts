@@ -1,6 +1,7 @@
 // 앵커 스냅 — "올려놓는 것이 곧 관계를 만드는 것".
 // 위 레이어 요소를 참조 레이어(보통 바로 아래) 요소 위에 놓으면 위치를 맞추고 관계 종류를 제안한다.
 
+import { typeLabel } from "../i18n";
 import { typeInfo } from "./catalog";
 import * as C from "./commands";
 import { box, isGroup } from "./geometry";
@@ -118,7 +119,7 @@ export function createAbove(doc: ArchyDoc, lowerId: string): { doc: ArchyDoc; id
   } else if (!typeInfo(type).group) {
     next = C.placeNodes(next, { [n.id]: { x: lower.x, y: lower.y } }, n.id);
   }
-  const name = typeInfo(type).group ? lower.name : `${typeInfo(type).label} on ${lower.name}`;
+  const name = typeInfo(type).group ? lower.name : `${typeLabel(type)} on ${lower.name}`;
   next = C.updateNode(next, n.id, { name });
   next = C.addLink(next, n.id, lower.id, suggestLinkKind(next, nodeById(next, n.id)!, lower)).doc;
   return { doc: next, id: n.id };
