@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isNavPos, nearestCorner, panelMode } from "./layout";
+import { fitPad, isNavPos, nearestCorner, panelMode } from "./layout";
 
 describe("layout", () => {
   it("가장 가까운 모서리", () => {
@@ -25,5 +25,17 @@ describe("layout", () => {
     expect(panelMode({ ...none, impact: true })).toBe("float");
     expect(panelMode({ ...none, layer: true })).toBe("float");
     expect(panelMode({ ...none, pinned: true, sel: true })).toBe("dock");
+  });
+});
+
+describe("화면 맞춤 여백", () => {
+  it("지도는 그 옆으로, 타임라인은 아래로, 뜬 패널은 오른쪽으로 피한다", () => {
+    const st = { w: 1200, h: 800 };
+    expect(fitPad(st, { w: 340, h: 300, pos: "br" }, 90)).toEqual({ left: 20, top: 64, right: 376, bottom: 114 });
+    expect(fitPad(st, { w: 340, h: 300, pos: "tl" }, 40).left).toBe(376);
+    expect(fitPad(st, null, 0, 316)).toEqual({ left: 20, top: 64, right: 336, bottom: 24 });
+  });
+  it("좁은 창에서 지도가 절반 넘으면 피하지 않는다", () => {
+    expect(fitPad({ w: 600, h: 500 }, { w: 340, h: 300, pos: "br" }, 0).right).toBe(20);
   });
 });

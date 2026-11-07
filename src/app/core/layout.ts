@@ -18,3 +18,17 @@ export function panelMode(p: { pinned: boolean; sel: boolean; impact: boolean; l
   if (p.pinned) return "dock";
   return p.sel || p.impact || p.layer ? "float" : null;
 }
+
+/**
+ * 화면 맞춤 여백 — 떠 있는 것(레이어 지도·타임라인·뜬 패널)을 피한다. 지도는 옆으로 피한다(아래로 피하면 너무 좁아짐).
+ * nav: 펼친 지도의 크기와 자리(접었으면 null), tlH: 타임라인 높이, cover: 뜬 패널 폭.
+ */
+export function fitPad(stage: { w: number; h: number }, nav: { w: number; h: number; pos: NavPos } | null, tlH: number, cover = 0) {
+  const pad = { left: 20, top: 64, right: 20 + cover, bottom: Math.max(24, tlH + 24) };
+  // 지도가 화면의 절반 넘게 차지하는 좁은 창이면 피하지 않는다(그림이 너무 작아짐)
+  if (nav && nav.w < stage.w * 0.5) {
+    if (nav.pos.endsWith("r")) pad.right += nav.w + 16;
+    else pad.left += nav.w + 16;
+  }
+  return pad;
+}

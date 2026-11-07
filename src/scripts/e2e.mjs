@@ -360,8 +360,9 @@ const suites = [
     // Shift + 끌기 = 자유 배치(관계 없음)
     const vm2 = await center('#scene [data-id="vm-app"] .card');
     await mouse("mousePressed", vm2.x, vm2.y, { modifiers: SHIFT });
-    for (let i = 1; i <= 6; i++) await mouse("mouseMoved", vm2.x - (215 * k * i) / 6, vm2.y + 3 * k, { modifiers: SHIFT });
-    await mouse("mouseReleased", vm2.x - 215 * k, vm2.y + 3 * k, { modifiers: SHIFT });
+    // 격자(10) 경계에 걸치지 않는 거리 — 750 → 540(배율이 바뀌어도 반올림이 흔들리지 않게)
+    for (let i = 1; i <= 6; i++) await mouse("mouseMoved", vm2.x - (210 * k * i) / 6, vm2.y + 3 * k, { modifiers: SHIFT });
+    await mouse("mouseReleased", vm2.x - 210 * k, vm2.y + 3 * k, { modifiers: SHIFT });
     await sleep(80);
     const free = await evaluate(`(() => { const s = ${S}; const n = s.doc.nodes.find(n => n.id === 'vm-app'); return n.x + ' ' + s.doc.links.filter(l => l.from === 'vm-app').map(l => l.to).join('|'); })()`);
     check("Shift+끌기는 자유 배치(정렬·관계 변경 없음)", free === "540 host-02", free);
@@ -1628,6 +1629,9 @@ const suites = [
     await press("#pPin"); // 고정 풀기
     await evaluate(`${S}.set({ sel: null })`);
     await key("f");
+    await sleep(100);
+    // 화면 맞춤은 이제 지도·패널 자리를 비워 두므로, UPS-1 이 오른쪽 끝(뜬 패널 자리)에 오게 옮겨 둔다
+    await evaluate(`(() => { const s = ${S}; const r = document.getElementById("cv").getBoundingClientRect(); const u = s.doc.nodes.find((n) => n.id === "ups-1"); s.set({ view: { ...s.view, x: r.width - 150 - (u.x + 75) * s.view.k } }); })()`);
     await sleep(100);
     check("평소 안내는 ⓘ 하나로", (await evaluate(`document.getElementById("badgeTip").textContent.trim()`)) === "ⓘ");
     const before = await rect('#scene [data-id="ups-1"] .card');

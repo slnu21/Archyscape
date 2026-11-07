@@ -28,7 +28,9 @@ describe("검사 — Rust(launch.rs)와 같은 규칙", () => {
     for (const bad of ["-l", "a b", "a@b", "domain\\user"]) expect(validUser(bad), bad).toBe(false);
     expect(endpointProblem({ kind: "ssh", host: "h", user: "-oX" })).toBe("user");
     expect(endpointProblem({ kind: "ssh", host: "h", port: 0 })).toBe("port");
-    expect(endpointProblem({ kind: "ssh", host: "" })).toBe("host");
+    expect(endpointProblem({ kind: "ssh", host: "" })).toBe("noHost");
+    expect(endpointProblem({ kind: "ssh", host: "  " })).toBe("noHost");
+    expect(endpointProblem({ kind: "ssh", host: "a b" })).toBe("host");
     expect(endpointProblem({ kind: "telnet" as "ssh", host: "h" })).toBe("kind");
     expect(endpointProblem({ kind: "rdp", host: "ts01", user: "-x" })).toBeNull(); // RDP 는 사용자를 쓰지 않는다
   });
