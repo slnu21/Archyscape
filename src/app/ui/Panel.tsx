@@ -36,7 +36,7 @@ function NodeRef({ doc, id, rel, dir }: { doc: ArchyDoc; id: string; rel: string
   if (!m) return null;
   return (
     <button className="lk" onClick={() => jump(id)}>
-      {dir} <span className="rel">{rel}</span> {m.name}
+      {dir} <span className="rel" title={rel}>{linkKindLabel(rel)}</span> {m.name}
       <em>L{layerIndex(doc, m.layer)}</em>
     </button>
   );
@@ -324,9 +324,9 @@ function NodeSection({ id }: { id: string }) {
               </option>
             ))}
           </select>
-          <select value={linkKind} onChange={(e) => setLinkKind(e.target.value as LinkKind)} title={linkKindLabel(linkKind)}>
+          <select value={linkKind} onChange={(e) => setLinkKind(e.target.value as LinkKind)} title={linkKind}>
             {Object.keys(LINK_KINDS).map((k) => (
-              <option key={k}>{k}</option>
+              <option key={k} value={k}>{linkKindLabel(k)}</option>
             ))}
           </select>
           <button id="pLinkAdd" onClick={() => target && apply((d) => C.addLink(d, n.id, target, linkKind).doc)}>
@@ -511,11 +511,11 @@ export function Panel() {
   const edge = sel?.type === "edge" && doc.edges.some((e) => e.id === sel.id);
   return (
     <aside id="panel">
+      <ImpactSection />
       <LayerSection />
       {node && <NodeSection key={sel!.id} id={sel!.id} />}
       {many && <MultiSection />}
       {edge && <EdgeSection key={sel!.id} id={sel!.id} />}
-      <ImpactSection />
       {!sel && (
         <section>
           <h3>{tr().panel.keys}</h3>

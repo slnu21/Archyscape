@@ -20,7 +20,7 @@ export function Navigator() {
   const impact = useMemo(() => (impactId ? impactOf(doc, impactId) : null), [doc, impactId]);
   const iso = NAV_ISO;
   const n = doc.layers.length;
-  const x0 = -FLOOR_H * 0.866 * iso.scale - 6, x1 = FLOOR_W * 0.866 * iso.scale + 136;
+  const x0 = -FLOOR_H * 0.866 * iso.scale - 6, x1 = FLOOR_W * 0.866 * iso.scale + 158;
   const y0 = -(n - 1) * iso.gap - 18, y1 = (FLOOR_W + FLOOR_H) * 0.5 * iso.scale + 8;
 
   const addLayer = () => {
@@ -65,7 +65,8 @@ export function Navigator() {
                 return <circle key={m.id} className="nd" cx={cx} cy={cy} r={2.3} />;
               })}
               <text x={rx + 12} y={ry + 4}>
-                L{i} {L.name.length > 12 ? L.name.slice(0, 12) + "…" : L.name}
+                <title>{L.name}</title>
+                L{i} {L.name.length > 16 ? L.name.slice(0, 15) + "…" : L.name}
               </text>
               {ic > 0 && (
                 <>
