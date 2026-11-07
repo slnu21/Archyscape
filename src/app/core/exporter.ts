@@ -7,6 +7,7 @@ import { impactOf } from "./impact";
 import { rackUnits, uLabel } from "./rack";
 import { edgesOfLayer, nodeById, nodesOfLayer } from "./query";
 import type { ArchyDoc } from "./types";
+import type { Bundle } from "./bundle";
 
 /**
  * AI 에이전트 프롬프트에 그대로 붙이는 Markdown 컨텍스트.
@@ -69,3 +70,27 @@ export function toMarkdown(doc: ArchyDoc, opts: { impactOf?: string } = {}): str
 }
 
 export const toJson = (doc: ArchyDoc) => JSON.stringify(doc, null, 2);
+
+/**
+ * 연결 파일까지 Markdown 하나로 — 맨 위 문서 다음에 파일마다 절(제목은 한 단계 내림).
+ * id 는 파일마다 따로라 같은 id 가 다른 파일에 또 있을 수 있다.
+ */
+export function toMarkdownBundle(b: Bundle, opts: { impactOf?: string } = {}): string {
+  const [root, ...rest] = b.files;
+  const out = [toMarkdown(root.doc, opts)];
+  if (rest.length || b.missing.length) out.push("---", "", `> 아래는 ↗ 로 연결한 다른 파일 ${rest.length}개. id 는 파일마다 따로다(경로는 \`${root.key}\` 폴더 기준).`, "");
+  for (const f of rest) {
+    const from = b.files.find((x) => x.key === f.via?.file);
+    const node = from ? nodeById(from.doc, f.via!.node) : undefined;
+    out.push(`# 연결 파일 \`${f.key}\` — ${f.doc.title}`);
+    if (f.via) out.push(`> \`${f.via.file}\` 의 **${node?.name ?? f.via.node}**(\`${f.via.node}\`)에서 연결`);
+    out.push("", toMarkdown(f.doc).replace(/^#/gm, "##"));
+  }
+  if (b.missing.length) {
+    out.push("## 열 수 없던 연결 파일");
+    for (const m of b.missing) out.push(`- \`${m.file}\` 의 \`${m.node}\` → \`${m.ref}\` — ${m.error}`);
+    out.push("");
+  }
+  if (b.truncated) out.push(`> 연결 파일이 많아 ${b.files.length}개까지만 넣었다.`, "");
+  return out.join("\n");
+}

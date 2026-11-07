@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { imageFileName } from "../core/filename";
 import { layerIndex } from "../core/query";
-import { viewerHash, viewerHtml } from "../core/viewerHtml";
+import { viewerHash, viewerHtml, type ViewerLinked } from "../core/viewerHtml";
 import { tr } from "../i18n";
 import { useEditor } from "../store/editor";
 import type { ArchyDoc } from "../core/types";
@@ -11,14 +11,14 @@ import viewerJs from "../../viewer-dist/viewer.js?raw";
 import { exportImage } from "./fileActions";
 
 /** 내보내기 › 뷰어 — 앱 없이 브라우저로 여는 HTML 파일 하나(읽기 전용) */
-export function ViewerPanel({ doc }: { doc: ArchyDoc }) {
+export function ViewerPanel({ doc, linked }: { doc: ArchyDoc; linked?: ViewerLinked }) {
   const layer = useEditor((s) => s.layer);
   const [start, setStart] = useState<"layer" | "explode">("layer");
   // 시작 화면은 주소의 # 으로 — 받는 사람이 # 를 바꿔 다른 화면을 가리킬 수도 있다
   const hash = viewerHash(start === "explode" ? { mode: "explode" } : { mode: "layer", layer });
-  const html = () => viewerHtml(doc, viewerJs, viewerCss, hash);
+  const html = () => viewerHtml(doc, viewerJs, viewerCss, hash, linked);
   const t = tr().viewerPanel;
-  const kb = Math.round((viewerJs.length + viewerCss.length + JSON.stringify(doc).length) / 1024);
+  const kb = Math.round((viewerJs.length + viewerCss.length + JSON.stringify(doc).length + (linked ? JSON.stringify(linked).length : 0)) / 1024);
 
   useEffect(() => {
     const w = window as unknown as { __archyscapeViewer?: object };
