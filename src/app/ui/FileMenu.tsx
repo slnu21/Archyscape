@@ -3,6 +3,7 @@ import { baseName } from "../core/filename";
 import { newDocument, openFile, openRecent, saveFile } from "./fileActions";
 import { DICTS, getLang, LANGS, tr } from "../i18n";
 import { chooseLanguage, useSession } from "./session";
+import { importCsv } from "./ImportModal";
 
 /** 헤더의 파일 메뉴 — 새 문서·예제·열기·저장·다른 이름으로 */
 export function FileMenu() {
@@ -47,6 +48,9 @@ export function FileMenu() {
           </button>
           <button id="mOpen" onClick={run(openFile)}>
             {t.open} <kbd>Ctrl+O</kbd>
+          </button>
+          <button id="mImport" onClick={run(() => void importCsv())}>
+            {t.importCsv}
           </button>
           <hr />
           <button id="mSaveDoc" onClick={run(() => saveFile(false))}>

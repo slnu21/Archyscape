@@ -31,6 +31,12 @@ fn read_text_file(path: String) -> Result<String, String> {
     fileio::read_text(&PathBuf::from(path))
 }
 
+/// 가져오기(CSV) — 글자 인코딩(UTF-8·EUC-KR)은 앱이 가린다. 날 바이트로 돌려준다.
+#[tauri::command]
+fn read_binary_file(path: String) -> Result<tauri::ipc::Response, String> {
+    fileio::read_bytes(&PathBuf::from(path)).map(tauri::ipc::Response::new)
+}
+
 /// 임시 파일에 쓴 뒤 바꿔치기 — 쓰다 실패해도 원본이 남는다.
 #[tauri::command]
 fn write_text_file(path: String, contents: String) -> Result<(), String> {
@@ -73,6 +79,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             read_text_file,
+            read_binary_file,
             write_text_file,
             write_binary_file,
             file_mtime,

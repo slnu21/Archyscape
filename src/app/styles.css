@@ -238,6 +238,33 @@ kbd { font: 11px ui-monospace, Consolas, monospace; border: 1px solid var(--line
 .item .glyph, .ctpreview .glyph { font-size: inherit; }
 select.inl { border: 1px solid var(--line); background: var(--panel-2); border-radius: 6px; padding: 1px 4px; max-width: 100%; }
 .mbox.ctype { width: min(520px, calc(100vw - 32px)); height: auto; max-height: 90vh; overflow: auto; }
+/* CSV 가져오기 미리 보기 */
+.mbox.imp { width: min(900px, 94vw); }
+.mbox.imp .mhead b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.impsum { display: flex; gap: 14px; align-items: baseline; padding: 10px 14px 4px; }
+.impsum span { color: var(--muted); font-size: 12px; }
+.impcols { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 4px 14px 8px; font-size: 12px; color: var(--muted); }
+.impcols .chip { font-size: 11px; color: var(--text); }
+.impcols .chip.attr { color: var(--muted); }
+.imptable { flex: 1; overflow: auto; margin: 0 14px; border: 1px solid var(--line); border-radius: 8px; }
+.imptable table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.imptable th { position: sticky; top: 0; background: var(--panel-2); text-align: left; font-weight: 650; }
+.imptable th, .imptable td { padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.imptable td:last-child { white-space: normal; color: var(--muted); }
+.imptable tr.skip td { color: var(--danger); }
+.imptable tr.update td:nth-child(5) { color: var(--accent); }
+.mbox.imp > .meta { padding: 6px 14px 0; font-size: 12px; }
+/* 찾기 */
+#find { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); width: min(460px, calc(100% - 40px)); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 8px; z-index: 5; }
+#find input { width: 100%; border: 1px solid var(--accent); background: var(--panel-2); border-radius: 8px; padding: 7px 10px; font-size: 14px; }
+#findList { list-style: none; margin: 6px 0 0; padding: 0; max-height: 320px; overflow: auto; }
+#findList button { width: 100%; display: flex; gap: 8px; align-items: baseline; border: 0; background: none; border-radius: 7px; padding: 5px 8px; text-align: left; }
+#findList button.on { background: var(--accent-soft); }
+#findList em { font-style: normal; font-size: 11px; color: var(--muted); flex: none; }
+#findList b { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#findList span { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#findList .none { padding: 6px 8px; color: var(--muted); font-size: 12px; }
+#find .fhint { margin-top: 6px; font-size: 11px; color: var(--muted); }
 .mbox.ctype .mhead b { flex: 1; }
 .ctbody { display: grid; grid-template-columns: 92px 1fr; gap: 14px; padding: 14px 16px 4px; align-items: start; }
 .ctpreview .item { cursor: default; padding: 12px 4px; }

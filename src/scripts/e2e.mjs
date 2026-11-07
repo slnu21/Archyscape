@@ -1339,6 +1339,53 @@ const suites = [
     await evaluate(`${S}.load(${sample}, null)`);
     await evaluate(`${S}.set({ layer: "L2", sel: null })`);
   },
+
+  // find-import — Ctrl+F 찾아 가기, CSV 가져오기 미리 보기 → 넣기 → 한 번에 되돌리기
+  async ({ send, evaluate }) => {
+    const { click, key, center } = io(send, evaluate);
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    const sample = fs.readFileSync(path.join(here, "fixtures", "sample.archyscape"), "utf8").trim();
+    await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ mode: "edit", layer: "L3", sel: null, impact: null })`);
+    await key("f", CTRL);
+    check("Ctrl+F — 찾기 칸에 글자 입력", await until(async () => (await evaluate(`document.activeElement?.id`)) === "findQ", 2000));
+    await send("Input.insertText", { text: "host-02" });
+    check("찾기 결과", await until(async () => String(await evaluate(`document.getElementById("findList")?.textContent ?? ""`)).includes("ESXi host-02"), 2000));
+    await key("Enter");
+    await sleep(150);
+    const got = await evaluate(`(() => { const s = ${S}; const r = document.getElementById("cv").getBoundingClientRect(); const n = s.doc.nodes.find((m) => m.id === "host-02"); const cx = s.view.x + n.x * s.view.k, cy = s.view.y + n.y * s.view.k; return [s.layer, s.sel?.id, Math.abs(cx - r.width / 2) < 2 && Math.abs(cy - r.height / 2) < 2, !!document.getElementById("find")].join(","); })()`);
+    check("Enter — 그 레이어로 가서 고르고 화면 가운데, 찾기 닫힘", got === "L1,host-02,true,false", got);
+    await press("#zFind");
+    check("돋보기 단추로도 열린다", (await evaluate(`!!document.getElementById("findQ")`)) === true);
+    await key("Escape");
+    check("Esc 로 찾기 닫기", (await evaluate(`!!document.getElementById("find")`)) === false);
+
+    // CSV 가져오기
+    await press("#bFile");
+    check("파일 메뉴에 CSV 가져오기", (await evaluate(`!!document.getElementById("mImport")`)) === true);
+    await key("Escape");
+    const csv = "이름,종류,소속,올려놓을 곳,IP\\nRack C,랙,,,\\nesx-31,서버,Rack C,,10.3.0.31\\nesx-32,서버,Rack C,,10.3.0.32\\nvm-31a,가상 머신,,esx-31,10.3.1.1\\nvm-31b,가상 머신,,esx-31,10.3.1.2\\nesx-31,서버,,,\\n";
+    await evaluate(`window.__archyscapeImport("자산.csv", "${csv}")`);
+    check("미리 보기 — 추가·건너뜀 개수", await until(async () => String(await evaluate(`document.getElementById("impSum")?.textContent ?? ""`)).startsWith("추가 5 · 갱신 0 · 건너뜀 1"), 2000), await evaluate(`document.getElementById("impSum")?.textContent ?? ""`));
+    check("미리 보기 — 건너뛴 줄과 이유", String(await evaluate(`document.querySelector('.imptable tr[data-line="7"]')?.textContent ?? ""`)).includes("파일 안에서 이름이 겹쳐요"));
+    const n0 = await evaluate(`${S}.doc.nodes.length`);
+    const hist = await evaluate(`${S}.history.past.length`);
+    await press("#impRun");
+    check("가져오기 — 5개 추가 알림·창 닫힘", String(await evaluate(`document.getElementById("toast")?.textContent ?? ""`)).startsWith("5개 추가") && (await evaluate(`!!document.getElementById("modal")`)) === false);
+    const placed = await evaluate(`(() => { const s = ${S}; const f = (nm) => s.doc.nodes.find((n) => n.name === nm); const b = (n) => { if (["rack","zone","zoneDashed","cluster"].includes(n.type)) return [n.x, n.y, n.x + n.w, n.y + n.h]; const w = n.w ?? 150, h = n.h ?? 52; return [n.x - w / 2, n.y - h / 2, n.x + w / 2, n.y + h / 2]; };
+      const inn = (a, c) => { const p = b(a), q = b(c); return p[0] >= q[0] && p[1] >= q[1] && p[2] <= q[2] && p[3] <= q[3]; };
+      const r = f("Rack C"), h = f("esx-31"), v = f("vm-31a");
+      return [s.doc.nodes.length, inn(h, r), inn(f("esx-32"), r), inn(v, h), inn(f("vm-31b"), h), s.doc.links.some((l) => l.from === v.id && l.to === h.id), h.attrs?.[0]?.value].join(","); })()`);
+    check("랙 안 격자, VM 은 호스트 위(관계), 속성", placed === `${n0 + 5},true,true,true,true,true,10.3.0.31`, placed);
+    check("가져오기는 되돌릴 지점 하나", (await evaluate(`${S}.history.past.length`)) === hist + 1);
+    await key("z", CTRL);
+    check("Ctrl+Z 로 한 번에 취소", (await evaluate(`${S}.doc.nodes.length`)) === n0);
+    await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ layer: "L2", sel: null })`);
+  },
 ];
 
 let app;
