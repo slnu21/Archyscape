@@ -8,6 +8,7 @@
 
 ## 2026-11-07
 
+- [(17) walkthrough — 진행표 과제 6개를 처음 쓰는 사람처럼 따라가기(CDP·캡처) → 화면 맞춤이 지도·타임라인·뜬 패널을 피하게(fitPad, 지도가 UPS-1 을 덮던 것), 빈 호스트 안내. 2차 평가 문서·본인용 확인표, release\ 갱신. vitest 293 · e2e OK(331)](2026-11-07-17-walkthrough.md)
 - [(16) cross-file — 상세 파일까지 영향 분석(걸린 상세 파일은 전체, 아래로 끝까지 — ADR 0004)·Ctrl+F 찾기·AI 컨텍스트 줄. core/crossImpact, useLinkedBundle. vitest 291 · e2e OK(331)](2026-11-07-16-cross-file.md)
 - [(15) ui-tidy — 뜬 패널이 가리면 가로로 비키기(끄는 중엔 놓은 뒤), 캔버스 Tab/Shift+Tab 요소 차례·Enter 패널, 평소 안내는 ⓘ, 탭 끌어 순서, 스토리지 아이콘 디스크 모양. vitest 287 · e2e OK(324)](2026-11-07-15-ui-tidy.md)
 - [(14) link-flow — "연결 파일"→상세 파일, 새 상세 파일 만들기(요소를 받침으로), 상세 파일로 떼어 내기(core/extract: 올라앉은 것까지·이용/업링크 제외, 경계 같은 레이어 선은 상자로 다시 잇기, 시나리오 정리), 찾을 수 없는 상세 파일 ↗ 빨간 점선. vitest 281 · e2e OK(317)](2026-11-07-14-link-flow.md)

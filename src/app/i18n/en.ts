@@ -433,14 +433,14 @@ export const en: Dict = {
 
   endpoints: {
     title: "Connections",
-    hostPh: "Host or IP",
+    hostPh: "IP·host",
     userPh: "User",
     open: "▶",
     openTip: (label: string) => `Open ${label}`,
     remove: "Delete connection",
     add: "＋ Connection",
     empty: "Add SSH, RDP, VNC or web console addresses and open them with right-click or double-click. Passwords are never stored — the program asks when it connects.",
-    problem: { host: "The host name or IP has characters that aren't allowed", user: "User names may use letters, digits and . _ - only", port: "Port must be 1–65535", kind: "Unknown kind" } as Record<string, string>,
+    problem: { noHost: "Enter a host name or IP first", host: "The host name or IP has characters that aren't allowed", user: "User names may use letters, digits and . _ - only", port: "Port must be 1–65535", kind: "Unknown kind" } as Record<string, string>,
     viewer: "VNC viewer",
     viewerDefault: "the program registered for vnc://",
     viewerPick: "Choose…",

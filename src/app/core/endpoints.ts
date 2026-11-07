@@ -15,11 +15,13 @@ export const validHost = (h: string) => h.length > 0 && h.length <= 253 && !h.st
 export const validUser = (u: string) => u.length > 0 && u.length <= 64 && !u.startsWith("-") && /^[A-Za-z0-9._-]+$/.test(u);
 export const validPort = (p: number) => Number.isInteger(p) && p >= 1 && p <= 65535;
 
-export type EndpointProblem = "host" | "user" | "port" | "kind";
+export type EndpointProblem = "noHost" | "host" | "user" | "port" | "kind";
 
 /** 접속을 열 수 없는 까닭(없으면 null) */
 export function endpointProblem(e: Endpoint): EndpointProblem | null {
   if (!ENDPOINT_KINDS.includes(e.kind)) return "kind";
+  // 비었으면 "적으세요" — "쓸 수 없는 글자"로 알리면 헷갈린다(walkthrough 에서 드러남)
+  if (!e.host.trim()) return "noHost";
   if (!validHost(e.host)) return "host";
   if (e.port !== undefined && !validPort(e.port)) return "port";
   if (e.kind === "ssh" && e.user && !validUser(e.user)) return "user";

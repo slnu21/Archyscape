@@ -9,6 +9,7 @@ import { impactOf } from "../core/impact";
 import { layerIndex, nodeById } from "../core/query";
 import type { ArchyDoc } from "../core/types";
 import { fit, toWorld, zoomAt } from "../core/viewport";
+import { fitPad } from "../core/layout";
 import { drifts } from "../core/drift";
 import { moveMany, nodesInRect } from "../core/selection";
 import { fitAnchor, fitStack, followersOf, newGrowLog, settle } from "../core/stack";
@@ -29,7 +30,12 @@ import { useRefCheck } from "./detail";
 export function fitToStage(el: Element | null) {
   if (!el) return;
   const r = el.getBoundingClientRect();
-  const view = fit({ x: 0, y: 0, w: FLOOR_W, h: FLOOR_H }, { w: r.width, h: r.height }, { left: 20, top: 64, right: r.width > 900 ? 150 : 20, bottom: 140 });
+  // 떠 있는 레이어 지도·타임라인·뜬 패널에 그림이 가리지 않게
+  const nav = document.getElementById("navsvg") ? document.getElementById("nav")!.getBoundingClientRect() : null;
+  const tl = document.getElementById("tl")?.getBoundingClientRect();
+  const cover = document.querySelector("#panel.float") ? 316 : 0;
+  const pad = fitPad({ w: r.width, h: r.height }, nav && { w: nav.width, h: nav.height, pos: useSession.getState().navPos }, tl?.height ?? 0, cover);
+  const view = fit({ x: 0, y: 0, w: FLOOR_W, h: FLOOR_H }, { w: r.width, h: r.height }, pad);
   useEditor.getState().set({ view });
 }
 

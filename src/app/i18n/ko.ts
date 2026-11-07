@@ -414,14 +414,14 @@ export const ko = {
 
   endpoints: {
     title: "접속",
-    hostPh: "호스트 또는 IP",
+    hostPh: "IP·호스트",
     userPh: "사용자",
     open: "▶",
     openTip: (label: string) => `${label} 열기`,
     remove: "접속 삭제",
     add: "＋ 접속",
     empty: "SSH·RDP·VNC·웹 관리 화면 주소를 넣으면 우클릭·더블클릭으로 바로 엽니다. 비밀번호는 저장하지 않아요 — 접속할 때 그 프로그램이 묻습니다.",
-    problem: { host: "호스트 이름·IP 에 쓸 수 없는 글자가 있어요", user: "사용자 이름은 영문·숫자·. _ - 만", port: "포트는 1–65535", kind: "모르는 종류" } as Record<string, string>,
+    problem: { noHost: "호스트 이름이나 IP 를 먼저 적어 주세요", host: "호스트 이름·IP 에 쓸 수 없는 글자가 있어요", user: "사용자 이름은 영문·숫자·. _ - 만", port: "포트는 1–65535", kind: "모르는 종류" } as Record<string, string>,
     viewer: "VNC 뷰어",
     viewerDefault: "vnc:// 에 연결된 프로그램",
     viewerPick: "지정…",
