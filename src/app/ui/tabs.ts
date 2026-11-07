@@ -83,9 +83,9 @@ export function focusTabOf(path: string | null): boolean {
   return true;
 }
 
-/** 문서를 새 탭으로(같은 파일이 열려 있으면 그 탭으로) */
-export function openInTab(doc: ArchyDoc, path: string, parent: string | null) {
-  const had = tabOfPath(path);
+/** 문서를 새 탭으로(같은 파일이 열려 있으면 그 탭으로). dirty: 아직 파일에 없는 내용(복구) */
+export function openInTab(doc: ArchyDoc, path: string | null, parent: string | null, dirty = false) {
+  const had = path ? tabOfPath(path) : undefined;
   if (had) return switchTab(had);
   resetPlayback();
   useEditor.getState().commitPreview();
@@ -93,10 +93,32 @@ export function openInTab(doc: ArchyDoc, path: string, parent: string | null) {
   const id = `t${++seq}`;
   useTabs.setState({ tabs: insertTab(t.tabs, { id, parent }), snaps: { ...t.snaps, [t.active]: snapActive() }, active: id });
   useEditor.getState().load(doc, path);
-  useEditor.setState({ mode: "edit", tool: "select", layerPanel: false });
+  // saved 를 다른 참조로 두면 isDirty
+  useEditor.setState({ mode: "edit", tool: "select", layerPanel: false, ...(dirty ? { saved: { ...doc } } : {}) });
   requestAnimationFrame(() => fitToStage(document.getElementById("cv")));
   void rememberRecent(path);
   void rememberMtime(path);
+}
+
+/** 저장 안 한 탭의 문서 — 지금 탭이 먼저(복구본) */
+export function dirtyTabDocs(): { doc: ArchyDoc; filePath: string | null }[] {
+  const { tabs, active } = useTabs.getState();
+  const ids = [active, ...tabs.map((t) => t.id).filter((id) => id !== active)];
+  return ids.filter(tabDirty).map((id) => {
+    const s = tabState(id)!;
+    return { doc: s.history.present, filePath: s.filePath };
+  });
+}
+
+/** 복구 — 첫 문서는 지금 탭에, 나머지는 새 탭에(모두 저장 안 됨). 지금 탭으로 돌아온다 */
+export function restoreTabs(items: { doc: ArchyDoc; filePath: string | null }[]) {
+  const [first, ...rest] = items;
+  useEditor.getState().load(first.doc, first.filePath);
+  useEditor.setState({ saved: { ...first.doc } });
+  const home = useTabs.getState().active;
+  for (const r of rest) openInTab(r.doc, r.filePath, null, true);
+  switchTab(home);
+  requestAnimationFrame(() => fitToStage(document.getElementById("cv")));
 }
 
 export async function closeTab(id: string) {

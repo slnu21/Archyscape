@@ -448,7 +448,8 @@ export const en: Dict = {
     restore: "Restore",
     discard: "Discard",
     discardTip: "Delete the recovery copy",
-    restored: (title: string, file?: string) => `Restored ${title}${file ? ` · Ctrl+S saves to ${file}` : ""}`,
+    more: (n: number) => ` and ${n} more`,
+    restored: (title: string, file?: string, more = 0) => `Restored ${title}${more ? ` and ${more} more (tabs)` : ""}${file ? ` · Ctrl+S saves to ${file}` : ""}`,
   },
 
   external: {

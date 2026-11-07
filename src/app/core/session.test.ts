@@ -31,19 +31,26 @@ describe("최근 파일", () => {
 
 describe("복구본", () => {
   const doc = { ...sampleDoc(), title: "고치던 문서" };
-  it("저장했다 읽으면 문서·경로·시각이 같다", () => {
-    const r = parseRecovery(serializeRecovery({ doc, filePath: "C:/문서/a.archyscape", at: 1762345678000 }));
-    expect(r?.doc).toEqual(doc);
-    expect(r?.filePath).toBe("C:/문서/a.archyscape");
+  const other = { ...sampleDoc(), title: "다른 탭" };
+  it("저장했다 읽으면 탭마다 문서·경로, 시각이 같다", () => {
+    const r = parseRecovery(serializeRecovery({ items: [{ doc, filePath: "C:/문서/a.archyscape" }, { doc: other, filePath: null }], at: 1762345678000 }));
+    expect(r?.items.map((x) => x.doc)).toEqual([doc, other]);
+    expect(r?.items.map((x) => x.filePath)).toEqual(["C:/문서/a.archyscape", null]);
     expect(r?.at).toBe(1762345678000);
-    expect(parseRecovery(serializeRecovery({ doc, filePath: null, at: 1 }))?.filePath).toBeNull();
   });
-  it("깨졌거나 문서가 유효하지 않으면 null", () => {
+  it("옛 형식(문서 하나)도 읽는다", () => {
+    const old = JSON.stringify({ recovery: 1, filePath: "C:/a.archyscape", at: 5, doc });
+    expect(parseRecovery(old)).toEqual({ items: [{ doc, filePath: "C:/a.archyscape" }], at: 5 });
+  });
+  it("깨진 문서는 빼고, 하나도 없거나 깨졌으면 null", () => {
     expect(parseRecovery(null)).toBeNull();
     expect(parseRecovery("x")).toBeNull();
-    expect(parseRecovery('{"recovery":2,"at":1,"doc":{}}')).toBeNull();
-    const bad = JSON.parse(serializeRecovery({ doc, filePath: null, at: 1 }));
-    bad.doc.layers = [];
+    expect(parseRecovery('{"recovery":2,"at":1,"items":[]}')).toBeNull();
+    expect(parseRecovery('{"recovery":3,"at":1,"items":[]}')).toBeNull();
+    const bad = JSON.parse(serializeRecovery({ items: [{ doc, filePath: null }, { doc: other, filePath: "C:/b" }], at: 1 }));
+    bad.items[0].doc.layers = [];
+    expect(parseRecovery(JSON.stringify(bad))?.items.map((x: { doc: { title: string } }) => x.doc.title)).toEqual(["다른 탭"]);
+    bad.items[1].doc.layers = [];
     expect(parseRecovery(JSON.stringify(bad))).toBeNull();
   });
   it("시각 표시 — 오늘이면 '오늘'", () => {

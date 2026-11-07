@@ -11,10 +11,11 @@ export function RecoveryBar() {
   return (
     <div id="recovery" role="alert">
       <span>
-        {t.left} <b>{offer.doc.title}</b>
+        {t.left} <b>{offer.items[0].doc.title}</b>
+        {offer.items.length > 1 && t.more(offer.items.length - 1)}
         <span className="meta">
           {" "}
-          · {offer.filePath ? baseName(offer.filePath) : t.neverSaved} · {formatWhen(offer.at)}
+          · {offer.items[0].filePath ? baseName(offer.items[0].filePath) : t.neverSaved} · {formatWhen(offer.at)}
         </span>
       </span>
       <button className="btn primary" id="recAccept" onClick={() => void acceptRecovery()}>

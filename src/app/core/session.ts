@@ -32,27 +32,38 @@ export function parseRecent(text: string | null): string[] {
 
 export const serializeRecent = (list: string[]) => JSON.stringify(list, null, 2) + "\n";
 
-/** 복구본 — 문서와 함께 원래 파일 경로·저장 시각을 담는다 */
-export interface Recovery {
+/** 복구본의 문서 하나 — 원래 파일 경로와 함께 */
+export interface RecoveryItem {
   doc: ArchyDoc;
   filePath: string | null;
+}
+
+/** 복구본 — 저장 안 한 탭 전부(지금 탭이 먼저)와 저장 시각. ADR 0003 의 "탭마다 복구본" */
+export interface Recovery {
+  items: RecoveryItem[];
   /** ms since epoch */
   at: number;
 }
 
 export function serializeRecovery(r: Recovery): string {
-  return JSON.stringify({ recovery: 1, filePath: r.filePath, at: r.at, doc: JSON.parse(serializeDoc(r.doc)) }, null, 2) + "\n";
+  const items = r.items.map((x) => ({ filePath: x.filePath, doc: JSON.parse(serializeDoc(x.doc)) }));
+  return JSON.stringify({ recovery: 2, at: r.at, items }, null, 2) + "\n";
 }
 
-/** 깨졌거나 문서가 유효하지 않으면 null — 복구 제안을 하지 않는다 */
+const toItem = (v: { doc?: unknown; filePath?: unknown }): RecoveryItem | null => {
+  const r = parseDoc(JSON.stringify(v?.doc));
+  return r.ok ? { doc: r.doc, filePath: typeof v.filePath === "string" && v.filePath ? v.filePath : null } : null;
+};
+
+/** 깨졌거나 문서가 하나도 유효하지 않으면 null — 복구 제안을 하지 않는다. 옛 형식(문서 하나, recovery: 1)도 읽는다 */
 export function parseRecovery(text: string | null): Recovery | null {
   if (!text) return null;
   try {
     const v = JSON.parse(text);
-    if (!v || v.recovery !== 1 || typeof v.at !== "number") return null;
-    const r = parseDoc(JSON.stringify(v.doc));
-    if (!r.ok) return null;
-    return { doc: r.doc, filePath: typeof v.filePath === "string" && v.filePath ? v.filePath : null, at: v.at };
+    if (!v || typeof v.at !== "number") return null;
+    const raw: unknown[] = v.recovery === 1 ? [v] : v.recovery === 2 && Array.isArray(v.items) ? v.items : [];
+    const items = raw.map((x) => toItem(x as { doc?: unknown; filePath?: unknown })).filter((x): x is RecoveryItem => !!x);
+    return items.length ? { items, at: v.at } : null;
   } catch {
     return null;
   }
