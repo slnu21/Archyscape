@@ -23,6 +23,7 @@ import { connectFirst } from "./connect";
 import { LayerScene } from "./LayerScene";
 import { showToast } from "./Toast";
 import { openRef } from "./tabs";
+import { useRefCheck } from "./detail";
 
 /** 화면 맞춤 — 네비게이터(우하단)·타임라인(좌하단)을 피해 위쪽에 맞춘다 */
 export function fitToStage(el: Element | null) {
@@ -73,6 +74,7 @@ export function Canvas() {
   const impact = useMemo(() => (impactId ? impactOf(doc, impactId) : null), [doc, impactId]);
   const driftList = useMemo(() => drifts(doc, layer), [doc, layer]);
   const drift = useMemo(() => new Set(driftList.map((d) => d.id)), [driftList]);
+  const broken = useRefCheck((s) => s.missing);
   // 화면에 보이는 월드 범위(+ 둘레 25%) — 요소가 많은 레이어는 이 밖을 그리지 않는다
   const stageW = svgRef.current?.clientWidth ?? 0, stageH = svgRef.current?.clientHeight ?? 0;
   const clip = useMemo(() => {
@@ -293,7 +295,7 @@ export function Canvas() {
           />
         )}
         <g id="scene">
-          <LayerScene doc={doc} layer={layer} flags={{ sel, multi, drift, pending, impact, flow, pulse }} attrMode={attrMode} far={view.k < FAR_K} clip={clip} />
+          <LayerScene doc={doc} layer={layer} flags={{ sel, multi, drift, broken, pending, impact, flow, pulse }} attrMode={attrMode} far={view.k < FAR_K} clip={clip} />
         </g>
         {driftFrom && driftTo && (
           <g id="driftGuide">

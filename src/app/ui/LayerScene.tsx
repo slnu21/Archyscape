@@ -18,6 +18,8 @@ export interface SceneFlags {
   multi?: string[];
   /** 앵커에서 어긋난 요소 */
   drift?: Set<string>;
+  /** 상세 파일을 찾을 수 없는 요소 */
+  broken?: Set<string>;
   pending: string | null;
   impact: Set<string> | null;
   flow: Step | null;
@@ -36,7 +38,7 @@ export function NodeIcon({ look, x, y, size }: { look: NodeLook; x: number; y: n
   );
 }
 
-/** 연결 파일 표시 ↗ — 누르면 탭으로(캔버스가 data-ref 를 본다) */
+/** 상세 파일 표시 ↗ — 누르면 탭으로(캔버스가 data-ref 를 본다) */
 function RefMark({ n, x, y }: { n: ArchyNode; x: number; y: number }) {
   if (!n.ref) return null;
   return (
@@ -87,6 +89,7 @@ export function LayerScene({ doc, layer, ghost, flags = NONE, attrMode = "hover"
       f.impact?.has(n.id) ? "imp" : "",
       f.pulse === n.id ? "pulse" : "",
       f.drift?.has(n.id) ? "drift" : "",
+      f.broken?.has(n.id) ? "refbad" : "",
     ].join(" ");
 
   // 요소·연결마다 memo — 끄는 동안 바뀌지 않은 것(같은 객체)은 다시 그리지 않는다(요소 수천 개에서 프레임 시간을 좌우)

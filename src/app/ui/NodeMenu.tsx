@@ -6,6 +6,8 @@ import { useEditor } from "../store/editor";
 import { connect, copyTarget } from "./connect";
 import { refName } from "../core/ref";
 import { openRef, pickRef } from "./tabs";
+import { createDetail, extractToDetail } from "./detail";
+import { canExtract } from "../core/extract";
 
 /** 요소 우클릭 메뉴 — 접속 열기·주소 복사·접속 추가·영향 분석 */
 export function NodeMenu({ id, x, y, onClose }: { id: string; x: number; y: number; onClose: () => void }) {
@@ -67,9 +69,19 @@ export function NodeMenu({ id, x, y, onClose }: { id: string; x: number; y: numb
           {tr().ref.menuOpen(refName(n.ref))}
         </button>
       ) : (
-        <button id="ctxPickRef" onClick={run(() => void pickRef(id))}>
-          {tr().ref.menuPick}
-        </button>
+        <>
+          <button id="ctxNewRef" onClick={run(() => void createDetail(id))}>
+            {tr().ref.create}
+          </button>
+          <button id="ctxPickRef" onClick={run(() => void pickRef(id))}>
+            {tr().ref.menuPick}
+          </button>
+          {canExtract(doc, id) && (
+            <button id="ctxExtract" title={tr().ref.extractTip} onClick={run(() => void extractToDetail(id))}>
+              {tr().ref.extract}
+            </button>
+          )}
+        </>
       )}
       <button
         id="ctxAddEp"

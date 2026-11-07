@@ -36,7 +36,7 @@ export function toMarkdown(doc: ArchyDoc, opts: { impactOf?: string } = {}): str
       if (at.length) out.push(`  - 속성: ${at.map(attrText).join(" · ")}`);
       const ep = endpointsOf(n);
       if (ep.length) out.push(`  - 접속: ${ep.map(endpointLabel).join(" · ")}`);
-      if (n.ref) out.push(`  - 연결 파일: \`${n.ref}\` (이 문서 폴더 기준 — 그 파일에 자세한 구성)`);
+      if (n.ref) out.push(`  - 상세 파일: \`${n.ref}\` (이 문서 폴더 기준 — 그 파일에 자세한 구성)`);
     }
     const es = edgesOfLayer(doc, L.id);
     if (es.length) {
@@ -72,7 +72,7 @@ export function toMarkdown(doc: ArchyDoc, opts: { impactOf?: string } = {}): str
 export const toJson = (doc: ArchyDoc) => JSON.stringify(doc, null, 2);
 
 /**
- * 연결 파일까지 Markdown 하나로 — 맨 위 문서 다음에 파일마다 절(제목은 한 단계 내림).
+ * 상세 파일까지 Markdown 하나로 — 맨 위 문서 다음에 파일마다 절(제목은 한 단계 내림).
  * id 는 파일마다 따로라 같은 id 가 다른 파일에 또 있을 수 있다.
  */
 export function toMarkdownBundle(b: Bundle, opts: { impactOf?: string } = {}): string {
@@ -82,15 +82,15 @@ export function toMarkdownBundle(b: Bundle, opts: { impactOf?: string } = {}): s
   for (const f of rest) {
     const from = b.files.find((x) => x.key === f.via?.file);
     const node = from ? nodeById(from.doc, f.via!.node) : undefined;
-    out.push(`# 연결 파일 \`${f.key}\` — ${f.doc.title}`);
+    out.push(`# 상세 파일 \`${f.key}\` — ${f.doc.title}`);
     if (f.via) out.push(`> \`${f.via.file}\` 의 **${node?.name ?? f.via.node}**(\`${f.via.node}\`)에서 연결`);
     out.push("", toMarkdown(f.doc).replace(/^#/gm, "##"));
   }
   if (b.missing.length) {
-    out.push("## 열 수 없던 연결 파일");
+    out.push("## 열 수 없던 상세 파일");
     for (const m of b.missing) out.push(`- \`${m.file}\` 의 \`${m.node}\` → \`${m.ref}\` — ${m.error}`);
     out.push("");
   }
-  if (b.truncated) out.push(`> 연결 파일이 많아 ${b.files.length}개까지만 넣었다.`, "");
+  if (b.truncated) out.push(`> 상세 파일이 많아 ${b.files.length}개까지만 넣었다.`, "");
   return out.join("\n");
 }

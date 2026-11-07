@@ -23,7 +23,7 @@ import { EXPLODE_ISO, layerColor } from "../ui/theme";
 const PLAY_MS = 1400;
 const MAX_FIT = 1.2;
 
-/** 연결 파일 묶음을 오가는 뷰어 — ↗ 로 들어가고, 위쪽 경로로 돌아온다. 묶음이 없으면 문서 하나 */
+/** 상세 파일 묶음을 오가는 뷰어 — ↗ 로 들어가고, 위쪽 경로로 돌아온다. 묶음이 없으면 문서 하나 */
 export function ViewerHost({ docs, links, root, initial }: { docs: Record<string, ArchyDoc>; links: Record<string, Record<string, string>>; root: string; initial: ViewerLink }) {
   const start = initial.file && docs[initial.file] ? initial.file : root;
   const [trail, setTrail] = useState<string[]>(start === root ? [root] : [root, start]);
@@ -52,9 +52,9 @@ export function ViewerHost({ docs, links, root, initial }: { docs: Record<string
 }
 
 interface FileNav {
-  /** 연결 파일 key — 맨 위 문서면 없음(주소 # 에 남긴다) */
+  /** 상세 파일 key — 맨 위 문서면 없음(주소 # 에 남긴다) */
   fileKey?: string;
-  /** 요소 id → 묶음 안 연결 파일 key */
+  /** 요소 id → 묶음 안 상세 파일 key */
   links?: Record<string, string>;
   trail?: { key: string; title: string }[];
   onOpen?: (key: string) => void;

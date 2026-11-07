@@ -17,7 +17,7 @@ const root = createRoot(document.getElementById("root")!);
 const r = parseDoc(document.getElementById(VIEWER_DOC_ID)?.textContent ?? "");
 if (r.ok) {
   document.title = tr().viewer.title(r.doc.title);
-  // 연결 파일 묶음(있으면) — 읽을 수 없는 파일은 빼고 연다(fail-soft)
+  // 상세 파일 묶음(있으면) — 읽을 수 없는 파일은 빼고 연다(fail-soft)
   let linked: ViewerLinked = { root: "", files: [], links: {} };
   try {
     linked = JSON.parse(document.getElementById(VIEWER_LINKED_ID)?.textContent ?? "null") ?? linked;

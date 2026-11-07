@@ -21,7 +21,7 @@ describe("viewerHtml", () => {
     expect(viewerHtml(doc, "", "")).not.toContain("replaceState");
     expect(viewerHtml(doc, "", "", "#</script>")).not.toContain("#</script>");
   });
-  it("연결 파일 묶음은 따로 — 없으면 블록도 없다", () => {
+  it("상세 파일 묶음은 따로 — 없으면 블록도 없다", () => {
     expect(html).not.toContain(VIEWER_LINKED_ID);
     const child = { ...sampleDoc(), title: "</script>랙" };
     const linked = { root: "hq.archyscape", files: [{ key: "racks/r.archyscape", doc: child }], links: { "hq.archyscape": { "rack-a": "racks/r.archyscape" } } };

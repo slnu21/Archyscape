@@ -1,5 +1,5 @@
 // 탭 — 편집기 스토어 = 지금 탭, 다른 탭은 그 상태의 스냅숏(바꿀 때 바꿔 끼운다). ADR 0003.
-// 연결 파일(↗)은 새 탭으로 열고, 연 탭을 부모로 기억한다(경로 표시·Alt+←).
+// 상세 파일(↗)은 새 탭으로 열고, 연 탭을 부모로 기억한다(경로 표시·Alt+←).
 
 import { create } from "zustand";
 import * as C from "../core/commands";
@@ -144,7 +144,7 @@ export function goParentTab() {
   if (c.length > 1) switchTab(c[c.length - 2]);
 }
 
-/** 요소의 연결 파일 열기(↗·우클릭) — 없으면 알리고 연결은 그대로 둔다 */
+/** 요소의 상세 파일 열기(↗·우클릭) — 없으면 알리고 연결은 그대로 둔다 */
 export async function openRef(id: string) {
   const st = useEditor.getState();
   const ref = nodeById(st.doc, id)?.ref;
@@ -162,7 +162,7 @@ export async function openRef(id: string) {
   }
 }
 
-/** 연결 파일 고르기(패널·우클릭) — 이 문서 폴더 기준 상대 경로로 적는다 */
+/** 상세 파일 고르기(패널·우클릭) — 이 문서 폴더 기준 상대 경로로 적는다 */
 export async function pickRef(id: string) {
   const from = useEditor.getState().filePath;
   if (!inTauri()) return showToast(tr().ref.desktopOnly, true);

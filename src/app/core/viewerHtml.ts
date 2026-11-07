@@ -6,13 +6,13 @@ import { serializeDoc } from "./serialize";
 import type { ArchyDoc } from "./types";
 
 export const VIEWER_DOC_ID = "archy-doc";
-/** 연결 파일 묶음(있을 때만) — 맨 위 문서는 VIEWER_DOC_ID 그대로라 옛 뷰어 형식과 같다 */
+/** 상세 파일 묶음(있을 때만) — 맨 위 문서는 VIEWER_DOC_ID 그대로라 옛 뷰어 형식과 같다 */
 export const VIEWER_LINKED_ID = "archy-linked";
 
 export interface ViewerLinked {
   /** 맨 위 문서의 key */
   root: string;
-  /** 맨 위 문서를 뺀 연결 파일 */
+  /** 맨 위 문서를 뺀 상세 파일 */
   files: { key: string; doc: ArchyDoc }[];
   /** 파일 key → 요소 id → 연결된 파일 key */
   links: Record<string, Record<string, string>>;
@@ -54,7 +54,7 @@ export function viewerHtml(doc: ArchyDoc, js: string, css: string, startHash = "
 /** 뷰어 상태 중 주소(#)로 남기는 것 — 링크로 같은 화면을 다시 열 수 있게 */
 export interface ViewerLink {
   mode: "layer" | "explode";
-  /** 연결 파일 key(맨 위 문서면 없음) */
+  /** 상세 파일 key(맨 위 문서면 없음) */
   file?: string;
   layer?: string;
   sel?: string;
