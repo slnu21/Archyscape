@@ -286,6 +286,7 @@ export const ko = {
     dsY: ["세로 고르게", "세로 간격을 고르게(3개 이상)"],
     duplicate: "복제",
     multiHint: "Ctrl+클릭으로 넣고 빼기 · Shift+빈 곳 끌기로 사각형 고르기 · 방향키로 조금씩 옮기기",
+    aboveShort: (li: number, type: string) => `↑ L${li} ${type}`,
     impactTitle: (name: string) => `영향 분석 · ${name}`,
     impactMeta: (n: number) => `이 요소가 멈추면 **${n}개** 요소가 함께 영향을 받습니다.`,
     crossTitle: "상세 파일까지",

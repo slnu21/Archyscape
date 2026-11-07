@@ -1579,6 +1579,9 @@ const suites = [
     await evaluate(`${S}.load(${sample}, ${JSON.stringify(docPath)})`);
     await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: { type: "node", id: "rack-a" }, impact: null })`);
     await sleep(100);
+    check("상세 파일 칸은 칩으로 접혀 있다", (await has("#pRefShow")) && !(await has("#pRefNew")));
+    await evaluate(`document.getElementById("pRefShow").click()`);
+    await sleep(80);
     check("패널에 새로 만들기·고르기·떼어 내기", (await has("#pRefNew")) && (await has("#pRefPick")) && (await has("#pRefExtract")));
     // 새로 만들기
     const upsFile = path.join(tmp, "UPS-1.archyscape");
@@ -1661,6 +1664,18 @@ const suites = [
     await sleep(150);
     check("영향 분석을 누르면 패널이 맨 위로(결과가 보인다)", (await evaluate(`document.getElementById("panel").scrollTop`)) === 0 && (await evaluate(`!!document.querySelector("#panel .impact")`)) === true);
     await key("Escape");
+    // 요소 패널 — 자주 쓰는 동작이 위, 빈 칸은 칩
+    await evaluate(`${S}.set({ sel: { type: "node", id: "rtr" } })`);
+    await sleep(100);
+    check("자주 쓰는 동작(영향 분석·위 레이어·삭제)이 속성 칸보다 위", (await evaluate(`document.getElementById("pActs").getBoundingClientRect().top < document.getElementById("pChips").getBoundingClientRect().top`)) === true);
+    check("비어 있는 속성·접속·상세 파일은 칩", (await evaluate(`[...document.querySelectorAll("#pChips .chip")].map((b) => b.id).join(",")`)) === "pAttrAdd,pEpAdd,pRefShow");
+    // 긴 이름은 카드 안에서 말줄임
+    await evaluate(`${S}.apply((d) => ({ ...d, nodes: [...d.nodes, { id: "long-1", layer: "L1", type: "server", name: "주문 처리 데이터베이스 서버 Windows Server 2022", sub: "아주 긴 설명 문장이 카드 밖으로 나가면 안 됩니다", x: 300, y: 650 }] }))`);
+    await evaluate(`${S}.set({ sel: null, view: { x: 0, y: 0, k: 1 } })`);
+    await sleep(150);
+    const ovf = await evaluate(`[...document.querySelectorAll('#scene .node[data-id]')].filter((g) => { const c = g.querySelector('.card').getBoundingClientRect(); return [...g.querySelectorAll('.nm, .sb')].some((t) => t.getBoundingClientRect().right > c.right - 1); }).map((g) => g.dataset.id).join(",")`);
+    check("긴 이름·설명이 카드 오른쪽을 넘지 않는다", ovf === "", ovf);
+    await key("z", CTRL);
     // 연결 중에는 할 일을 글로
     await key("c");
     check("연결 도구에서는 안내를 글로", String(await evaluate(`document.getElementById("badgeTip").textContent`)).includes("클릭"));

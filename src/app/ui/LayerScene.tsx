@@ -6,7 +6,7 @@ import { uLabel } from "../core/rack";
 import { box, groupsBySize, isGroup, pathD, route, type Box } from "../core/geometry";
 import { edgesOfLayer, nodeById, nodesOfLayer } from "../core/query";
 import { stepTouches } from "../core/scenario";
-import { clipText as clip } from "../core/text";
+import { clipPx } from "../core/text";
 import { refName } from "../core/ref";
 import type { ArchyDoc, ArchyNode, CustomType, Edge, Step } from "../core/types";
 import type { Selection } from "../store/editor";
@@ -53,7 +53,7 @@ function RefMark({ n, x, y }: { n: ArchyNode; x: number; y: number }) {
 }
 
 /** 카드·그룹 아래(안)에 늘 보이는 속성 줄 — 넘치면 "+N" */
-function AttrLines({ n, mode, x, y }: { n: ArchyNode; mode: AttrMode; x: number; y: number }) {
+function AttrLines({ n, mode, x, y, w }: { n: ArchyNode; mode: AttrMode; x: number; y: number; w: number }) {
   const list = shownAttrs(n, mode);
   if (!list.length) return null;
   const lines = list.slice(0, MAX_ATTR_LINES).map(attrText);
@@ -62,7 +62,7 @@ function AttrLines({ n, mode, x, y }: { n: ArchyNode; mode: AttrMode; x: number;
     <text className="attrs" x={x} y={y}>
       {lines.map((l, i) => (
         <tspan key={i} x={x} dy={i ? 12 : 0}>
-          {clip(l, 26)}
+          {clipPx(l, w, 10)}
         </tspan>
       ))}
     </text>
@@ -136,9 +136,9 @@ const GroupEl = memo(function GroupEl({ n, types, cls, ghost, selected, attrMode
       <rect className={`gbox ${t.dashed ? "dash" : ""}`} x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} rx={14} />
       <NodeIcon look={t} x={b.x0 + 12} y={b.y0 + 10} size={17} />
       <text className="glabel" x={b.x0 + 35} y={b.y0 + 23}>
-        {n.name}
+        {clipPx(n.name, b.x1 - b.x0 - 43 - (n.ref && !ghost ? 28 : 0), 12.5)}
       </text>
-      {!ghost && <AttrLines n={n} mode={attrMode} x={b.x0 + 35} y={b.y0 + 38} />}
+      {!ghost && <AttrLines n={n} mode={attrMode} x={b.x0 + 35} y={b.y0 + 38} w={b.x1 - b.x0 - 43} />}
       {!ghost && <RefMark n={n} x={b.x1 - 28} y={b.y0 + 8} />}
       {selected && <rect className="resize" data-resize={n.id} x={b.x1 - 9} y={b.y1 - 9} width={14} height={14} rx={3} />}
     </g>
@@ -156,25 +156,26 @@ const CardEl = memo(function CardEl({ n, types, cls, ghost, selected, attrMode, 
       </g>
     );
   const t = lookOf(types, n);
-  // 넓어진 카드는 이름을 더 보여 준다
-  const more = Math.floor((w - 150) / 7);
+  // 이름·설명 칸 — 아이콘(46) 오른쪽부터 오른쪽 여백(8)까지, ↗·U 표시 자리는 뺀다
+  const nameW = w - 54 - (n.ref && !ghost ? 22 : 0);
+  const subW = w - 54 - (n.u ? 36 : 0);
   return (
     <g className={`node ${cls} ${w > 150 || h > 52 ? "big" : ""}`} data-id={ghost ? undefined : n.id} transform={`translate(${b.x0},${b.y0})`}>
       <rect className="card" width={w} height={h} rx={10} />
       <rect className="ibg" x={10} y={12} width={28} height={28} rx={8} />
       <NodeIcon look={t} x={14} y={16} size={20} />
       <text className="nm" x={46} y={24}>
-        {clip(n.name, 13 + more)}
+        {clipPx(n.name, nameW, 12.5)}
       </text>
       <text className="sb" x={46} y={40}>
-        {clip(n.sub || t.label, (n.u ? 10 : 15) + more)}
+        {clipPx(n.sub || t.label, subW, 11)}
       </text>
       {n.u && (
         <text className="ubadge" x={w - 8} y={40}>
           {uLabel(n.u)}
         </text>
       )}
-      {!ghost && <AttrLines n={n} mode={attrMode} x={4} y={h + 12} />}
+      {!ghost && <AttrLines n={n} mode={attrMode} x={4} y={h + 12} w={Math.max(w, 150) - 4} />}
       {!ghost && <RefMark n={n} x={w - 24} y={4} />}
       {selected && <rect className="resize" data-resize={n.id} x={w - 9} y={h - 9} width={14} height={14} rx={3} />}
     </g>

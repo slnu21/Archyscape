@@ -117,16 +117,19 @@ function LayerSection() {
   );
 }
 
+/** 속성 한 줄 넣고 그 이름 칸으로 */
+function addAttrFocus(id: string) {
+  useEditor.getState().apply((d) => addAttr(d, id));
+  setTimeout(() => ([...document.querySelectorAll("#pAttrs .attrrow .ak")].at(-1) as HTMLInputElement | undefined)?.focus(), 30);
+}
+
 /** 자유 속성 — 키·값·📌(카드에 늘 보이기)·순서·삭제 */
 function AttrsSection({ id }: { id: string }) {
   const doc = useEditor((s) => s.doc);
   const apply = useEditor((s) => s.apply);
   const list = attrsOf(nodeById(doc, id) ?? {});
   const t = tr().attrs;
-  const add = () => {
-    apply((d) => addAttr(d, id));
-    setTimeout(() => ([...document.querySelectorAll("#pAttrs .attrrow .ak")].at(-1) as HTMLInputElement | undefined)?.focus(), 30);
-  };
+  const add = () => addAttrFocus(id);
   return (
     <div id="pAttrs">
       <div className="sub">{t.title}</div>
@@ -187,9 +190,6 @@ function RefSection({ id }: { id: string }) {
         </div>
       ) : (
         <>
-          <p className="meta" style={{ margin: "0 0 6px" }}>
-            {t.hint}
-          </p>
           <button className="btn wide" id="pRefNew" style={{ marginTop: 0 }} title={t.createTip} onClick={() => void createDetail(id)}>
             {t.create}
           </button>
@@ -299,6 +299,20 @@ function NodeSection({ id }: { id: string }) {
   const [linkKind, setLinkKind] = useState<LinkKind>("runs-on");
   const target = below.some((m) => m.id === linkTo) ? linkTo : below[0]?.id ?? "";
   const drift = drifts(doc, n.layer).find((d) => d.id === n.id);
+  const hasAttrs = attrsOf(n).length > 0;
+  const hasEps = endpointsOf(n).length > 0;
+  /** 상세 파일 칸 — 연결이 없으면 칩을 눌러야 펼친다 */
+  const [refOpen, setRefOpen] = useState(false);
+  const makeAbove = () => {
+    let made: string | null = null;
+    apply((d) => {
+      const r = createAbove(d, n.id);
+      made = r.id;
+      // 이미 위에 놓인 게 있으면 격자로 나란히(앵커가 커진다)
+      return r.id ? fitStack(r.doc, n.id) : r.doc;
+    });
+    if (made && above) set({ layer: above.id, sel: { type: "node", id: made } });
+  };
 
   return (
     <section>
@@ -313,6 +327,20 @@ function NodeSection({ id }: { id: string }) {
           <input id="pSub" value={n.sub ?? ""} placeholder={look.label} onChange={(e) => apply((d) => C.updateNode(d, n.id, { sub: e.target.value || undefined }), `node-sub:${n.id}`)} />
         </label>
       )}
+      {/* 자주 쓰는 동작은 위에 — 아래 칸이 길어도 스크롤 없이 */}
+      <div className="pacts" id="pActs">
+        <button className="btn" id="pImpact" onClick={() => set({ impact: n.id })}>
+          {t.impact}
+        </button>
+        {above && (
+          <button className="btn" id="pAbove" title={`${t.above(nli + 1, typeLabel(aboveType(n.type)))} — ${t.aboveTip}`} onClick={makeAbove}>
+            {t.aboveShort(nli + 1, typeLabel(aboveType(n.type)))}
+          </button>
+        )}
+        <button className="btn danger" id="pDel" onClick={() => apply((d) => C.deleteNode(d, n.id))}>
+          {c.delete}
+        </button>
+      </div>
       <dl className="kv">
         <dt>{c.kind}</dt>
         <dd>
@@ -351,9 +379,28 @@ function NodeSection({ id }: { id: string }) {
           <code>{n.id}</code>
         </dd>
       </dl>
-      <AttrsSection id={n.id} />
-      <EndpointsSection id={n.id} />
-      <RefSection id={n.id} />
+      {(!hasAttrs || !hasEps || (!n.ref && !refOpen)) && (
+        <div className="pchips" id="pChips">
+          {!hasAttrs && (
+            <button className="chip" id="pAttrAdd" title={tr().attrs.empty} onClick={() => addAttrFocus(n.id)}>
+              ＋ {tr().attrs.title}
+            </button>
+          )}
+          {!hasEps && (
+            <button className="chip" id="pEpAdd" title={tr().endpoints.empty} onClick={() => apply((d) => addEndpoint(d, n.id))}>
+              ＋ {tr().endpoints.title}
+            </button>
+          )}
+          {!n.ref && !refOpen && (
+            <button className="chip" id="pRefShow" title={tr().ref.hint} onClick={() => setRefOpen(true)}>
+              ＋ {tr().ref.title}
+            </button>
+          )}
+        </div>
+      )}
+      {hasAttrs && <AttrsSection id={n.id} />}
+      {hasEps && <EndpointsSection id={n.id} />}
+      {(n.ref || refOpen) && <RefSection id={n.id} />}
       {isRack(n) && <RackSection id={n.id} />}
       {rackOf(doc, n.id) && <UField key={n.id} id={n.id} />}
 
@@ -414,33 +461,6 @@ function NodeSection({ id }: { id: string }) {
       ))}
       {!es.length && <div className="meta">{t.noEdges}</div>}
 
-      {above && (
-        <button
-          className="btn wide"
-          id="pAbove"
-          title={t.aboveTip}
-          onClick={() => {
-            let id: string | null = null;
-            apply((d) => {
-              const r = createAbove(d, n.id);
-              id = r.id;
-              // 이미 위에 놓인 게 있으면 격자로 나란히(앵커가 커진다)
-              return r.id ? fitStack(r.doc, n.id) : r.doc;
-            });
-            if (id) set({ layer: above.id, sel: { type: "node", id } });
-          }}
-        >
-          {t.above(nli + 1, typeLabel(aboveType(n.type)))}
-        </button>
-      )}
-      <div className="row">
-        <button className="btn" id="pImpact" onClick={() => set({ impact: n.id })}>
-          {t.impact}
-        </button>
-        <button className="btn danger" id="pDel" onClick={() => apply((d) => C.deleteNode(d, n.id))}>
-          {c.delete}
-        </button>
-      </div>
     </section>
   );
 }
