@@ -35,6 +35,7 @@ export function toMarkdown(doc: ArchyDoc, opts: { impactOf?: string } = {}): str
       if (at.length) out.push(`  - 속성: ${at.map(attrText).join(" · ")}`);
       const ep = endpointsOf(n);
       if (ep.length) out.push(`  - 접속: ${ep.map(endpointLabel).join(" · ")}`);
+      if (n.ref) out.push(`  - 연결 파일: \`${n.ref}\` (이 문서 폴더 기준 — 그 파일에 자세한 구성)`);
     }
     const es = edgesOfLayer(doc, L.id);
     if (es.length) {

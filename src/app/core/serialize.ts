@@ -1,6 +1,7 @@
 import { tr } from "../i18n";
 import { validAttrs } from "./attrs";
 import { validEndpoints } from "./endpoints";
+import { validRef } from "./ref";
 import { isGroup } from "./geometry";
 import { SCHEMA, type ArchyDoc, type EdgeKind, type LayerKind, type LinkKind } from "./types";
 
@@ -32,6 +33,7 @@ export function validate(doc: ArchyDoc): string[] {
     if (n.units !== undefined && !(Number.isInteger(n.units) && n.units >= 1)) errs.push(t.badUnits(n.id));
     if (n.attrs !== undefined && !validAttrs(n.attrs)) errs.push(t.badAttrs(n.id));
     if (n.endpoints !== undefined && !validEndpoints(n.endpoints)) errs.push(t.badEndpoints(n.id));
+    if (n.ref !== undefined && !validRef(n.ref)) errs.push(t.badRef(n.id));
     if (n.parent !== undefined) {
       const p = byId.get(n.parent);
       if (!p) errs.push(t.noParent(n.id, n.parent));

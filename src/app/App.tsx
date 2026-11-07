@@ -30,6 +30,8 @@ import { AUTOSAVE_MS, autosaveNow, chooseFold, clearRecovery, initSession, useSe
 import { togglePlay } from "./ui/playback";
 import { copySelection, cutSelection, deleteSelection, duplicate, nudge, paste, selectAll } from "./ui/selectionActions";
 import { Timeline } from "./ui/Timeline";
+import { TabBar } from "./ui/TabBar";
+import { anyDirty, closeTab, cycleTab, goParentTab, useTabs } from "./ui/tabs";
 import { Toast } from "./ui/Toast";
 import "./styles.css";
 
@@ -132,6 +134,16 @@ export default function App() {
         case "togglePlay":
           togglePlay();
           break;
+        case "tabParent":
+          goParentTab();
+          break;
+        case "tabNext":
+        case "tabPrev":
+          cycleTab(action === "tabNext" ? 1 : -1);
+          break;
+        case "tabClose":
+          void closeTab(useTabs.getState().active);
+          break;
         case "toggleNav":
           if (st.mode === "edit") void chooseFold("navFolded", !useSession.getState().navFolded);
           break;
@@ -187,7 +199,8 @@ export default function App() {
     const win = getCurrentWindow();
     const off = win.onCloseRequested(async (ev) => {
       ev.preventDefault();
-      if (isDirty(useEditor.getState()) && !(await confirmDiscard())) return;
+      // 저장 안 한 탭이 하나라도 있으면 묻는다
+      if (anyDirty() && !(await confirmDiscard())) return;
       // 버리기로 했거나 깨끗하면 복구본은 필요 없다(복구 제안에 답하지 않았으면 남긴다)
       if (!useSession.getState().offer) await clearRecovery();
       await win.destroy();
@@ -210,6 +223,7 @@ export default function App() {
     <>
       <IconSprite />
       <Header onExport={() => setExporting(true)} fileMenu={<FileMenu />} />
+      <TabBar />
       <div className={`app ${panel ? `p-${panel}` : ""} ${rail ? "rail" : ""}`}>
         <Palette />
         <main id="stage" className={`nav-${navPos}`}>

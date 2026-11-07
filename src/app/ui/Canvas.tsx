@@ -22,6 +22,7 @@ import { NodeMenu } from "./NodeMenu";
 import { connectFirst } from "./connect";
 import { LayerScene } from "./LayerScene";
 import { showToast } from "./Toast";
+import { openRef } from "./tabs";
 
 /** 화면 맞춤 — 네비게이터(우하단)·타임라인(좌하단)을 피해 위쪽에 맞춘다 */
 export function fitToStage(el: Element | null) {
@@ -115,6 +116,11 @@ export function Canvas() {
     if (ev.button !== 0) return;
     const st = useEditor.getState();
     const t = ev.target as Element;
+    const refId = t.closest("[data-ref]")?.getAttribute("data-ref");
+    if (refId && st.tool === "select") {
+      void openRef(refId);
+      return;
+    }
     const resize = t.closest("[data-resize]")?.getAttribute("data-resize");
     const nodeId = t.closest("[data-id]")?.getAttribute("data-id");
     const edgeId = t.closest("[data-edge]")?.getAttribute("data-edge");

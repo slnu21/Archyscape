@@ -12,6 +12,13 @@ export const inTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS
 
 const docFilter = () => [{ name: tr().doc.fileFilter, extensions: [DOC_EXT] }];
 
+/** 연결할 다른 저장 파일 고르기 — 경로만(읽지 않음). 브라우저에서는 경로를 알 수 없어 null */
+export async function pickDocPath(): Promise<string | null> {
+  if (!inTauri()) return null;
+  const p = await open({ multiple: false, directory: false, filters: docFilter() });
+  return !p || Array.isArray(p) ? null : p;
+}
+
 /** 가져올 표 파일(CSV·TSV) 고르기 → 이름과 글자. UTF-8 이 아니면 EUC-KR(한국어 엑셀 기본)로 읽는다. 취소면 null. */
 export async function pickTableFile(): Promise<{ name: string; text: string } | null> {
   let name: string, bytes: ArrayBuffer;

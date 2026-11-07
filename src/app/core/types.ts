@@ -35,6 +35,8 @@ export interface ArchyNode {
   attrs?: Attr[];
   /** 접속 정보(SSH·RDP·VNC·웹) — 비밀번호는 넣지 않는다 */
   endpoints?: Endpoint[];
+  /** 연결한 다른 저장 파일 — 이 문서 폴더 기준 상대 경로(`/`), 드라이브가 다르면 절대 경로. ADR 0003 */
+  ref?: string;
 }
 
 export type EndpointKind = "ssh" | "rdp" | "vnc" | "web";

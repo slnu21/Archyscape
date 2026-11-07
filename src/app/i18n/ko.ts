@@ -55,6 +55,7 @@ export const ko = {
     badU: (id: string) => `요소 ${id}: U 위치가 올바르지 않습니다`,
     badUnits: (id: string) => `요소 ${id}: 랙 높이가 올바르지 않습니다`,
     badEndpoints: (id: string) => `요소 ${id}: 접속 정보(endpoints)가 올바르지 않습니다 — [{ kind, host, port?, user? }]`,
+    badRef: (id: string) => `요소 ${id}: 연결 파일(ref)은 비어 있지 않은 경로 글자여야 합니다`,
     badAttrs: (id: string) => `요소 ${id}: 속성(attrs)이 올바르지 않습니다 — [{ key, value, pin? }]`,
     noParent: (id: string, p: string) => `요소 ${id}: 없는 부모 ${p}`,
     parentOtherLayer: (id: string, p: string) => `요소 ${id}: 부모 ${p} 가 다른 레이어입니다`,
@@ -300,6 +301,7 @@ export const ko = {
       "[[Del]] 선택 삭제 · [[Esc]] 해제",
       "[[Ctrl]]+클릭·[[Shift]]+끌기 여러 개 · [[Ctrl+A]] 모두",
       "[[Ctrl+C]]/[[V]]/[[D]] 복사·붙이기·복제 · 방향키 이동",
+      "[[Ctrl+Tab]] 다음 탭 · [[Alt+←]] 연결해 온 파일 · [[Ctrl+W]] 탭 닫기",
     ],
     example: "예: **UPS-1**을 선택하고 **영향 분석**을 눌러 보세요.",
   },
@@ -366,6 +368,31 @@ export const ko = {
     more: (n: number) => `+${n}`,
     suggest: ["IP", "OS", "담당자", "모델", "시리얼", "위치", "용도"],
     viewerAll: "속성 모두 보기",
+  },
+
+  ref: {
+    title: "연결 파일",
+    hint: "이 요소의 자세한 구성을 다른 저장 파일로 나눠 두고 연결하세요(예: 전산실 A → 전산실A.archyscape). 카드의 ↗ 로 탭에서 엽니다.",
+    pick: "＋ 연결 파일 고르기…",
+    change: "바꾸기",
+    open: "열기",
+    openTip: (name: string) => `연결 파일 열기 — ${name}`,
+    cardTip: (name: string) => `연결 파일: ${name} — 눌러서 탭으로 열기`,
+    unlink: "연결 빼기(파일은 그대로)",
+    menuOpen: (name: string) => `↗ 연결 파일 열기 · ${name}`,
+    menuPick: "연결 파일 고르기…",
+    needSaved: "먼저 이 문서를 저장하세요 — 연결 파일은 이 문서 폴더 기준으로 찾습니다",
+    desktopOnly: "연결 파일은 데스크톱 앱에서 고를 수 있어요",
+    self: "지금 문서 자신은 연결할 수 없어요",
+    linked: (name: string) => `연결했어요: ${name} · Ctrl+Z 로 되돌리기`,
+    opened: (name: string) => `탭으로 열었어요: ${name} · Alt+← 로 돌아가기`,
+    missing: (ref: string, msg: string) => `연결 파일을 열 수 없어요(${ref}) — ${msg} · 패널에서 다시 고를 수 있어요`,
+  },
+
+  tabs: {
+    label: "열린 파일",
+    close: "탭 닫기 (Ctrl+W)",
+    parentTip: "연결해 온 길 — Alt+← 로 위 파일",
   },
 
   endpoints: {

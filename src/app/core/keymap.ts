@@ -26,7 +26,11 @@ export type KeyAction =
   | "nudgeUp"
   | "nudgeDown"
   | "find"
-  | "toggleNav";
+  | "toggleNav"
+  | "tabParent"
+  | "tabNext"
+  | "tabPrev"
+  | "tabClose";
 
 export interface KeyInput {
   key: string;
@@ -46,6 +50,8 @@ export function keyAction(k: KeyInput): KeyAction | null {
     if (key === "n") return "new";
     // 찾기는 입력 중에도(찾기 칸에서 다시 누르면 전체 선택)
     if (key === "f") return "find";
+    if (key === "Tab") return k.shift ? "tabPrev" : "tabNext";
+    if (key === "w") return "tabClose";
     if (k.typing) return null;
     if (key === "z") return k.shift ? "redo" : "undo";
     if (key === "y") return "redo";
@@ -57,7 +63,7 @@ export function keyAction(k: KeyInput): KeyAction | null {
     return null;
   }
   if (k.typing) return key === "Escape" ? "escape" : null;
-  if (k.alt) return null;
+  if (k.alt) return key === "ArrowLeft" ? "tabParent" : null;
   switch (key) {
     case "v":
       return "toolSelect";

@@ -7,6 +7,7 @@ import { box, groupsBySize, isGroup, pathD, route, type Box } from "../core/geom
 import { edgesOfLayer, nodeById, nodesOfLayer } from "../core/query";
 import { stepTouches } from "../core/scenario";
 import { clipText as clip } from "../core/text";
+import { refName } from "../core/ref";
 import type { ArchyDoc, ArchyNode, CustomType, Edge, Step } from "../core/types";
 import type { Selection } from "../store/editor";
 import { layerColor } from "./theme";
@@ -32,6 +33,20 @@ export function NodeIcon({ look, x, y, size }: { look: NodeLook; x: number; y: n
     <text className="glyph" x={x + size / 2} y={y + size / 2} fontSize={size * (look.glyph.length > 1 ? 0.55 : 0.75)}>
       {look.glyph}
     </text>
+  );
+}
+
+/** 연결 파일 표시 ↗ — 누르면 탭으로(캔버스가 data-ref 를 본다) */
+function RefMark({ n, x, y }: { n: ArchyNode; x: number; y: number }) {
+  if (!n.ref) return null;
+  return (
+    <g className="reflink" data-ref={n.id} transform={`translate(${x},${y})`}>
+      <title>{tr().ref.cardTip(refName(n.ref))}</title>
+      <rect width={20} height={18} rx={5} />
+      <text x={10} y={13}>
+        ↗
+      </text>
+    </g>
   );
 }
 
@@ -121,6 +136,7 @@ const GroupEl = memo(function GroupEl({ n, types, cls, ghost, selected, attrMode
         {n.name}
       </text>
       {!ghost && <AttrLines n={n} mode={attrMode} x={b.x0 + 35} y={b.y0 + 38} />}
+      {!ghost && <RefMark n={n} x={b.x1 - 28} y={b.y0 + 8} />}
       {selected && <rect className="resize" data-resize={n.id} x={b.x1 - 9} y={b.y1 - 9} width={14} height={14} rx={3} />}
     </g>
   );
@@ -156,6 +172,7 @@ const CardEl = memo(function CardEl({ n, types, cls, ghost, selected, attrMode, 
         </text>
       )}
       {!ghost && <AttrLines n={n} mode={attrMode} x={4} y={h + 12} />}
+      {!ghost && <RefMark n={n} x={w - 24} y={4} />}
       {selected && <rect className="resize" data-resize={n.id} x={w - 9} y={h - 9} width={14} height={14} rx={3} />}
     </g>
   );
