@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { NODE_H, NODE_W } from "./catalog";
 import * as C from "./commands";
 import { drifts } from "./drift";
-import { box, type Box } from "./geometry";
+import { box, isGroup, type Box } from "./geometry";
 import { nodeById } from "./query";
 import { sampleDoc } from "./sample";
-import { alignAllAndFit, alignAndFit, fitAnchor, fitStack, followersOf, moveWithRiders, settle } from "./stack";
+import { alignAllAndFit, alignAndFit, fitAnchor, fitStack, followersOf, moveWithRiders, newGrowLog, pushApart, settle } from "./stack";
 import type { ArchyDoc } from "./types";
 
 const B = (d: ArchyDoc, id: string) => box(nodeById(d, id)!);
@@ -107,6 +107,54 @@ describe("격자·키우기(B안)", () => {
     const n = fitStack(moved, "z-office");
     expect(nodeById(n, "sw-acc")!.x).toBe(z.x1 - 20);
     expect(within(B(n, "sw-acc"), B(n, "z-office"))).toBe(true);
+  });
+});
+
+describe("밀어내기 — 커진 카드가 옆 카드와 겹치지 않게", () => {
+  /** 같은 레이어 일반 카드끼리 겹침 쌍 */
+  const clashes = (d: ArchyDoc, layer: string) => {
+    const ns = d.nodes.filter((n) => n.layer === layer && !isGroup(n));
+    const out: string[] = [];
+    ns.forEach((a, i) => ns.slice(i + 1).forEach((b) => overlap(B(d, a.id), B(d, b.id)) && out.push(`${a.id}/${b.id}`)));
+    return out;
+  };
+  it("host-02 가 커지면 host-01·SAN 을 밀어내고, 랙이 모두 품는다", () => {
+    const d = sampleDoc();
+    const log = newGrowLog();
+    let n = d;
+    for (let i = 0; i < 3; i++) n = addVmOn(n, "host-02").doc;
+    n = fitStack(n, "host-02", log);
+    expect(nodeById(n, "host-02")!.w).toBeGreaterThan(NODE_W);
+    expect(clashes(n, "L1")).toEqual([]);
+    for (const id of ["host-01", "host-02", "stor-01"]) expect(within(B(n, id), B(n, "rack-a"))).toBe(true);
+    expect([...log.grown]).toContain("host-02");
+    expect(log.pushed.size).toBeGreaterThan(0);
+    // 커진 카드는 가운데 그대로, 밀린 카드는 위 요소와 함께 움직였다
+    expect([nodeById(n, "host-02")!.x, nodeById(n, "host-02")!.y]).toEqual([nodeById(d, "host-02")!.x, nodeById(d, "host-02")!.y]);
+    for (const p of log.pushed) for (const f of followersOf(d, [p])) {
+      expect(nodeById(n, f)!.x - nodeById(d, f)!.x).toBe(nodeById(n, p)!.x - nodeById(d, p)!.x);
+    }
+  });
+  it("겹치지 않으면 아무것도 밀지 않는다", () => {
+    const log = newGrowLog();
+    const { doc } = addVmOn(sampleDoc(), "ups-1");
+    fitStack(doc, "ups-1", log);
+    expect(log.pushed.size).toBe(0);
+  });
+  it("다른 부모(구역)의 카드는 밀지 않는다", () => {
+    const d = sampleDoc();
+    const n = pushApart({ ...d, nodes: d.nodes.map((m) => (m.id === "ups-1" ? { ...m, w: 1200, h: 800 } : m)) }, "ups-1");
+    expect(nodeById(n, "host-01")).toEqual(nodeById(d, "host-01"));
+  });
+  it("연쇄 — 민 카드가 또 다른 카드와 겹치면 그것도 민다", () => {
+    let d = sampleDoc();
+    // 같은 부모(없음)에 세로로 붙은 카드 셋, 첫째를 키운다 — 덜 겹친 축(세로)으로 b 를, 그 b 가 c 를 민다
+    for (const [id, y] of [["a", 900], ["b", 970], ["c", 1040]] as const) d = { ...d, nodes: [...d.nodes, { id, layer: "L3", type: "web", name: id, x: 100, y }] };
+    const n = pushApart({ ...d, nodes: d.nodes.map((m) => (m.id === "a" ? { ...m, h: 200 } : m)) }, "a");
+    expect(clashes(n, "L3").filter((p) => /^[abc]\//.test(p))).toEqual([]);
+    expect(nodeById(n, "a")!.y).toBe(900);
+    expect(nodeById(n, "c")!.y).toBeGreaterThan(1040);
+    expect(nodeById(n, "c")!.x).toBe(100);
   });
 });
 

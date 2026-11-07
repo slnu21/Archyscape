@@ -12,7 +12,8 @@ import { fit, toWorld, zoomAt } from "../core/viewport";
 import { addCustomNode, customTypeById } from "../core/custom";
 import { drifts } from "../core/drift";
 import { moveMany, nodesInRect } from "../core/selection";
-import { fitAnchor, fitStack, followersOf, settle } from "../core/stack";
+import { fitAnchor, fitStack, followersOf, newGrowLog, settle } from "../core/stack";
+import { growNote } from "./growNote";
 import { CUSTOM_DRAG, LIB_DRAG } from "./Palette";
 import { placeFromLibrary } from "../core/library";
 import { useSession } from "./session";
@@ -208,8 +209,12 @@ export function Canvas() {
       // 놓은 자리의 아래 요소에 맞추고 관계를 만든다 — 이동과 함께 되돌릴 지점 하나
       const r = anchorDrop(st.doc, d.id, anchorRef);
       // 그 앵커 위가 붐비면 격자로 놓고 앵커를 키운다(아래로 연쇄) — 같은 되돌릴 지점
-      st.preview(r.anchor ? fitStack(r.doc, r.anchor.id) : r.doc);
-      if (r.kind && r.anchor) showToast(`${tr().canvas.linkAdded(r.kind, linkKindLabel(r.kind), r.anchor.name)} · ${tr().canvas.linkAddedDrag}`);
+      const log = newGrowLog();
+      const fitted = r.anchor ? fitStack(r.doc, r.anchor.id, log) : r.doc;
+      st.preview(fitted);
+      const grew = growNote(fitted, log);
+      if (r.kind && r.anchor) showToast(`${tr().canvas.linkAdded(r.kind, linkKindLabel(r.kind), r.anchor.name)}${grew ? ` · ${grew}` : ""} · ${tr().canvas.linkAddedDrag}`);
+      else if (grew) showToast(`${grew} · ${tr().common.undoHint}`);
     }
     setAnchorId(null);
     if (d && d.kind !== "pan") st.commitPreview();
@@ -230,8 +235,11 @@ export function Canvas() {
       id = r.id;
       if (!anchorRef || ev.shiftKey) return r.doc;
       const a = anchorDrop(r.doc, r.id, anchorRef);
-      if (a.kind && a.anchor) linkMsg = tr().canvas.linkAdded(a.kind, linkKindLabel(a.kind), a.anchor.name);
-      return a.anchor ? fitStack(a.doc, a.anchor.id) : a.doc;
+      const log = newGrowLog();
+      const fitted = a.anchor ? fitStack(a.doc, a.anchor.id, log) : a.doc;
+      const grew = growNote(fitted, log);
+      if (a.kind && a.anchor) linkMsg = tr().canvas.linkAdded(a.kind, linkKindLabel(a.kind), a.anchor.name) + (grew ? ` · ${grew}` : "");
+      return fitted;
     });
     st.select({ type: "node", id });
     if (linkMsg) showToast(`${linkMsg} · ${tr().common.undoHint}`);

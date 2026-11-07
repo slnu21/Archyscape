@@ -185,6 +185,7 @@ export const en: Dict = {
   canvas: {
     linkAdded: (_kind: string, label: string, name: string) => `Relation added: ${label} → ${name}`,
     linkAddedDrag: "Ctrl+Z to undo, Shift+drag places freely",
+    grew: (name: string, more: number, pushed: number) => `${name}${more ? ` and ${more} more` : ""} grew${pushed ? ` · pushed ${pushed} neighbor(s) aside` : ""}`,
   },
 
   nav: { title: "Layers", add: "Add a layer on top", fold: "Collapse the layer map", unfold: "Expand the layer map" },

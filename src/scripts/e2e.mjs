@@ -1316,6 +1316,29 @@ const suites = [
     await sleep(200);
     await evaluate(`${S}.set({ layer: "L2", sel: null })`);
   },
+
+  // grow-no-overlap — 커진 호스트가 옆 카드를 밀어내 겹치지 않고, 알림에 커짐·밀어냄
+  async ({ send, evaluate }) => {
+    const { click, key, center } = io(send, evaluate);
+    const sample = fs.readFileSync(path.join(here, "fixtures", "sample.archyscape"), "utf8").trim();
+    await evaluate(`${S}.load(${sample}, null)`);
+    // host-02 위에 VM 을 둘 더 얹어 두고(같은 자리 + runs-on) 어긋난 vm-db 를 맞춘다 → 4개 격자로 크게 커진다
+    await evaluate(`${S}.apply((d) => { const h = d.nodes.find((n) => n.id === "host-02"); const vms = [1, 2].map((i) => ({ id: "vm-x" + i, layer: "L2", type: "vm", name: "VM x" + i, x: h.x, y: h.y })); return { ...d, nodes: [...d.nodes, ...vms], links: [...d.links, ...vms.map((v) => ({ id: "l-" + v.id, from: v.id, to: "host-02", kind: "runs-on" }))] }; })`);
+    await evaluate(`${S}.set({ mode: "edit", layer: "L2", sel: { type: "node", id: "vm-db" }, impact: null })`);
+    await sleep(100);
+    const al = await center("#pAlign");
+    await click(al.x, al.y);
+    const toast = String(await evaluate(`document.getElementById("toast")?.textContent ?? ""`));
+    check("앵커에 맞추기 — 알림에 커짐·밀어냄", toast.includes("커짐") && toast.includes("밀어냄"), toast);
+    const clash = await evaluate(`(() => { const s = ${S}; const groups = new Set(["rack", "zone", "zoneDashed", "cluster"]); const ns = s.doc.nodes.filter((n) => n.layer === "L1" && !groups.has(n.type));
+      const b = (n) => { const w = n.w ?? 150, h = n.h ?? 52; return [n.x - w / 2, n.y - h / 2, n.x + w / 2, n.y + h / 2]; };
+      const out = []; ns.forEach((a, i) => ns.slice(i + 1).forEach((c) => { const p = b(a), q = b(c); if (p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3]) out.push(a.id + "/" + c.id); })); return out.join(","); })()`);
+    check("커진 호스트가 옆 카드와 겹치지 않는다", clash === "", clash);
+    await key("z", CTRL);
+    check("되돌리기 한 번에 원래대로", (await evaluate(`${S}.doc.nodes.find((n) => n.id === "host-02").w ?? 0`)) === 0);
+    await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ layer: "L2", sel: null })`);
+  },
 ];
 
 let app;

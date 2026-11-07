@@ -2,6 +2,7 @@
 // - 따라오기: 아래 요소를 옮기면 그 위에 놓인 요소들(재귀)도 같이 옮긴다.
 // - 키우기(B안): 일반 카드 앵커 위에 여러 개를 올리면 레이어별 격자로 놓고, 모자라면 앵커를 키운다(가운데 고정).
 //   커진 요소는 자기 그룹(부모)과 자기 아래 앵커가 품도록 그쪽도 넓힌다 — 아래로 연쇄.
+// - 밀어내기: 커진 카드가 같은 부모 안의 옆 카드와 겹치면 옆 카드를(위 요소와 함께) 덜 겹친 쪽으로 민다 — 연쇄.
 
 import { NODE_H, NODE_W } from "./catalog";
 import { alignAllDrifts, alignToAnchor, directRiders, drifts, inside, placementLink } from "./drift";
@@ -21,6 +22,13 @@ const size = (n: ArchyNode) => {
   const b = box(n);
   return { w: b.x1 - b.x0, h: b.y1 - b.y0 };
 };
+
+/** 키우기·밀어내기 결과 — 알림용(fitStack 등에 넘기면 채운다) */
+export interface GrowLog {
+  grown: Set<string>;
+  pushed: Set<string>;
+}
+export const newGrowLog = (): GrowLog => ({ grown: new Set(), pushed: new Set() });
 
 /** ids(와 그 그룹 자손)를 앵커로 그 위에 놓인 요소들 — 재귀, ids 자신은 빼고 */
 export function followersOf(doc: ArchyDoc, ids: string[]): string[] {
@@ -88,7 +96,7 @@ function growGroupTo(doc: ArchyDoc, id: string, b: Box, pad = PAD, head = GROUP_
  * - 그룹: 위 요소 상자를 품도록 넓힌다(옮기지는 않음). 위의 그룹(랙 위 클러스터처럼 같은 크기로 겹쳐 그린 것)은 여백 없이 품는다.
  * 바뀐 게 없으면 같은 문서를 돌려준다.
  */
-export function fitAnchor(doc: ArchyDoc, anchorId: string): ArchyDoc {
+export function fitAnchor(doc: ArchyDoc, anchorId: string, log?: GrowLog): ArchyDoc {
   const a = nodeById(doc, anchorId);
   if (!a) return doc;
   const riders = directRiders(doc, anchorId);
@@ -109,7 +117,11 @@ export function fitAnchor(doc: ArchyDoc, anchorId: string): ArchyDoc {
     if (need.h > h) h = ceil10(need.h);
   }
   let next = doc;
-  if (w !== cur.w || h !== cur.h) next = { ...next, nodes: next.nodes.map((n) => (n.id === anchorId ? { ...n, w, h } : n)) };
+  if (w !== cur.w || h !== cur.h) {
+    next = { ...next, nodes: next.nodes.map((n) => (n.id === anchorId ? { ...n, w, h } : n)) };
+    log?.grown.add(anchorId);
+    next = pushApart(next, anchorId, log);
+  }
   const ab = box(nodeById(next, anchorId)!);
   for (const rs of byLayer.values()) {
     const at = cells(ab, rs);
@@ -120,14 +132,50 @@ export function fitAnchor(doc: ArchyDoc, anchorId: string): ArchyDoc {
     });
   }
   // 옮긴 위 요소의 부모 그룹(예: 클러스터)이 품도록 — 이 앵커는 다시 맞추지 않는다
-  for (const rs of byLayer.values()) for (const r of rs) next = settle(next, r.id, new Set([anchorId]));
+  for (const rs of byLayer.values()) for (const r of rs) next = settle(next, r.id, new Set([anchorId]), log);
+  return next;
+}
+
+const overlap = (a: Box, b: Box, gap: number) => ({ x: Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) + gap, y: Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) + gap });
+
+/**
+ * 커진 카드 id 와 겹치는(사이 GAP 보다 가까운) 같은 레이어·같은 부모의 일반 카드를 덜 겹친 축으로 밀어낸다.
+ * 밀린 카드는 위 요소와 함께 옮기고, 그 카드가 다시 다른 카드와 겹치면 이어서 민다. id 자신은 움직이지 않는다.
+ */
+export function pushApart(doc: ArchyDoc, id: string, log?: GrowLog): ArchyDoc {
+  const a = nodeById(doc, id);
+  if (!a || isGroup(a)) return doc;
+  let next = doc;
+  const pushed: string[] = [];
+  const queue = [id];
+  for (let guard = 0; queue.length && guard < 200; guard++) {
+    const cur = nodeById(next, queue.shift()!)!;
+    const cb = box(cur);
+    for (const m of next.nodes) {
+      if (m.id === id || m.id === cur.id || m.layer !== a.layer || isGroup(m) || (m.parent ?? null) !== (a.parent ?? null)) continue;
+      const mb = box(m);
+      const o = overlap(cb, mb, GAP);
+      if (o.x <= 0 || o.y <= 0) continue;
+      // 덜 겹친 축으로, 가운데가 있는 쪽으로(같으면 오른쪽·아래)
+      const dx = o.x <= o.y ? ceil10(o.x) * (mb.cx >= cb.cx ? 1 : -1) : 0;
+      const dy = o.x <= o.y ? 0 : ceil10(o.y) * (mb.cy >= cb.cy ? 1 : -1);
+      next = shiftWithRiders(next, [m.id], dx, dy);
+      if (!pushed.includes(m.id)) pushed.push(m.id);
+      queue.push(m.id);
+    }
+  }
+  // 밀린 카드와 그 위 요소가 부모 그룹 안에 남도록 넓힌다
+  for (const p of pushed) {
+    log?.pushed.add(p);
+    for (const f of [p, ...followersOf(next, [p])]) next = settle(next, f, new Set([id]), log);
+  }
   return next;
 }
 
 /**
  * id 가 커졌거나 옮겨졌을 때 — 같은 레이어 부모 그룹이 품도록, 자기가 놓인 아래 앵커가 품도록(격자 포함) 넓힌다. 아래로 연쇄.
  */
-export function settle(doc: ArchyDoc, id: string, seen = new Set<string>()): ArchyDoc {
+export function settle(doc: ArchyDoc, id: string, seen = new Set<string>(), log?: GrowLog): ArchyDoc {
   if (seen.has(id)) return doc;
   seen.add(id);
   let next = doc;
@@ -135,36 +183,36 @@ export function settle(doc: ArchyDoc, id: string, seen = new Set<string>()): Arc
   if (!n) return doc;
   if (n.parent && nodeById(next, n.parent)) {
     const grown = growGroupTo(next, n.parent, box(n));
-    if (grown !== next) next = settle(grown, n.parent, seen);
+    if (grown !== next) next = settle(grown, n.parent, seen, log);
   }
   const l = placementLink(next, id);
   const a = l && nodeById(next, l.to);
   const me = nodeById(next, id)!;
   if (a && inside(me, a) && !seen.has(a.id)) {
-    const fitted = fitAnchor(next, a.id);
-    if (fitted !== next) next = settle(fitted, a.id, seen);
+    const fitted = fitAnchor(next, a.id, log);
+    if (fitted !== next) next = settle(fitted, a.id, seen, log);
   }
   return next;
 }
 
 /** 앵커에 위 요소가 늘었을 때 — 격자·키우기 후 아래로 연쇄 */
-export function fitStack(doc: ArchyDoc, anchorId: string): ArchyDoc {
-  const fitted = fitAnchor(doc, anchorId);
-  return fitted === doc ? doc : settle(fitted, anchorId);
+export function fitStack(doc: ArchyDoc, anchorId: string, log?: GrowLog): ArchyDoc {
+  const fitted = fitAnchor(doc, anchorId, log);
+  return fitted === doc ? doc : settle(fitted, anchorId, new Set(), log);
 }
 
 /** "앵커에 맞추기" + 그 앵커 위가 붐비면 격자로 */
-export function alignAndFit(doc: ArchyDoc, id: string): ArchyDoc {
+export function alignAndFit(doc: ArchyDoc, id: string, log?: GrowLog): ArchyDoc {
   const anchor = placementLink(doc, id)?.to;
   const next = alignToAnchor(doc, id);
-  return next !== doc && anchor ? fitStack(next, anchor) : next;
+  return next !== doc && anchor ? fitStack(next, anchor, log) : next;
 }
 
 /** "모두 앵커에 맞추기" + 맞춘 앵커마다 격자 */
-export function alignAllAndFit(doc: ArchyDoc, layer?: string): ArchyDoc {
+export function alignAllAndFit(doc: ArchyDoc, layer?: string, log?: GrowLog): ArchyDoc {
   const anchors = [...new Set(drifts(doc, layer).map((d) => d.anchor))];
   let next = alignAllDrifts(doc, layer);
-  for (const a of anchors) next = fitStack(next, a);
+  for (const a of anchors) next = fitStack(next, a, log);
   return next;
 }
 
