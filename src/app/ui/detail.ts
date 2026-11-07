@@ -5,12 +5,12 @@ import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { type Bundle, collectLinked } from "../core/bundle";
 import * as C from "../core/commands";
-import { canExtract, extractDetail } from "../core/extract";
+import { canExtract, extractDetail, type ExtractResult } from "../core/extract";
 import { DOC_EXT, safeFileStem } from "../core/filename";
 import { nodeById } from "../core/query";
 import { refName, relRef, resolveRef, samePath } from "../core/ref";
 import type { ArchyDoc } from "../core/types";
-import { tr } from "../i18n";
+import { linkKindLabel, tr } from "../i18n";
 import { askYes, fileMtime, inTauri, pickSaveDocPath, readDocument, writeDocument } from "../platform/docio";
 import { useEditor } from "../store/editor";
 import { openInTab, useTabs } from "./tabs";
@@ -62,14 +62,24 @@ export async function extractToDetail(id: string, path?: string, confirmed = fal
   const r = extractDetail(st.history.present, id)!;
   const t = tr().ref;
   const summary = t.extractSummary(r.moved.length - 1, r.rewired.edges + r.rewired.links, r.cut.edges.length + r.cut.links.length);
-  if (!confirmed && !(await askYes(`${t.extractAsk(nodeById(st.doc, id)!.name)}\n\n${summary}`, t.extractOk))) return;
+  // 끊는 선은 무엇인지 보여 준다 — 확인 창엔 8개까지, 알림엔 2개까지
+  const cut = cutLines(st.history.present, r);
+  const list = (n: number) => cut.slice(0, n).join(", ") + (cut.length > n ? t.extractMore(cut.length - n) : "");
+  const detail = cut.length ? `\n\n${t.extractCutHead}\n${cut.slice(0, 8).map((l) => `· ${l}`).join("\n")}${cut.length > 8 ? `\n${t.extractMore(cut.length - 8)}` : ""}` : "";
+  if (!confirmed && !(await askYes(`${t.extractAsk(nodeById(st.doc, id)!.name)}\n\n${summary}${detail}`, t.extractOk))) return;
   const target = await targetFor(id, path);
   if (!target) return;
   if (!(await write(r.child, target))) return;
   const from = useEditor.getState().filePath!;
   useEditor.getState().apply(() => C.setNodeRef(r.parent, id, relRef(from, target)));
   useEditor.getState().set({ sel: { type: "node", id }, impact: null });
-  showToast(`${t.extracted(refName(target))} · ${summary} · ${t.extractUndo}`);
+  showToast(`${t.extracted(refName(target))} · ${summary}${cut.length ? ` (${list(2)})` : ""} · ${t.extractUndo}`);
+}
+
+/** 끊는 선·관계를 사람이 읽게 — "vSwitch0 → VM web-01" */
+export function cutLines(doc: ArchyDoc, r: ExtractResult): string[] {
+  const nm = (x: string) => nodeById(doc, x)?.name ?? x;
+  return [...r.cut.edges.map((e) => `${nm(e.from)} → ${nm(e.to)}`), ...r.cut.links.map((l) => `${nm(l.from)} → ${nm(l.to)} (${linkKindLabel(l.kind)})`)];
 }
 
 /** 찾을 수 없는 상세 파일(요소 id) — 파일을 열 때·창으로 돌아올 때 확인한다 */

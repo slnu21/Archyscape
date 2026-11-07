@@ -848,9 +848,9 @@ const suites = [
     await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: null })`);
     await make("NAS", "storage");
     await make("PLC", "server");
-    const lib = JSON.parse(fs.readFileSync(libFile, "utf8"));
-    // 앞 묶음(custom-object)에서 만든 "카메라"도 라이브러리에 있다 — 새로 넣은 것이 맨 앞
-    check("라이브러리 파일(앱 상태 폴더)에 저장", lib.types.map((d) => d.label).slice(0, 2).join() === "PLC,NAS", lib.types.map((d) => d.label).join());
+    // 앞 묶음(custom-object)에서 만든 "카메라"도 라이브러리에 있다 — 새로 넣은 것이 맨 앞. 파일은 늦게 써질 수 있어 기다린다
+    const libLabels = () => JSON.parse(fs.readFileSync(libFile, "utf8")).types.map((d) => d.label);
+    check("라이브러리 파일(앱 상태 폴더)에 저장", await until(async () => libLabels().slice(0, 2).join() === "PLC,NAS", 3000), libLabels().join());
 
     // 다른 문서에서 — 문서엔 없고 라이브러리에만 있는 항목이 점선으로
     const prev = await evaluate(`JSON.stringify({ doc: ${S}.doc, path: ${S}.filePath })`);
@@ -1419,8 +1419,8 @@ const suites = [
     check("빈 문서 안내와 단추", String(await evaluate(`document.getElementById("emptyHint")?.textContent ?? ""`)).includes("CSV 가져오기") && (await evaluate(`getComputedStyle(document.getElementById("emptyHint")).pointerEvents`)) === "none");
     // 팔레트 클릭 → 화면 가운데에
     await press('#palette .item[data-type="server"]');
-    const one = await evaluate(`(() => { const s = ${S}; const n = s.doc.nodes[0]; const r = document.getElementById("cv").getBoundingClientRect(); return [s.doc.nodes.length, n?.type, n?.layer, s.sel?.id === n?.id, Math.abs(n.x - r.width / 2) <= 10 && Math.abs(n.y - r.height / 2) <= 10].join(","); })()`);
-    check("팔레트를 누르면 화면 가운데에 넣고 고른다", one === "1,server,L1,true,true", one);
+    const one = await evaluate(`(() => { const s = ${S}; const n = s.doc.nodes[0]; const r = document.getElementById("cv").getBoundingClientRect(); return [s.doc.nodes.length, n?.type, n?.layer, s.sel?.id === n?.id, (() => { const c = document.querySelector('#scene [data-id="' + n.id + '"] .card').getBoundingClientRect(), v = document.getElementById("nav").getBoundingClientRect(); const free = !(c.left < v.right && v.left < c.right && c.top < v.bottom && v.top < c.bottom); return free && c.left > r.left && c.right < r.right && c.top > r.top && c.bottom < r.bottom && Math.abs(n.y - r.height / 2) < r.height / 4; })()].join(","); })()`);
+    check("팔레트를 누르면 화면 가운데(지도·타임라인을 뺀 자리)에 넣고 고른다", one === "1,server,L1,true,true", one);
     check("요소가 생기면 빈 문서 안내가 사라진다", (await evaluate(`!!document.getElementById("emptyHint")`)) === false);
     await press('#palette .item[data-type="server"]');
     check("한 번 더 누르면 겹치지 않게 비켜 놓는다", (await evaluate(`(() => { const [a, b] = ${S}.doc.nodes; return a.x !== b.x && a.y !== b.y; })()`)) === true);
@@ -1612,6 +1612,7 @@ const suites = [
     check("원래 문서 — 옮긴 것은 빠지고 랙은 ↗ 상자로", (await evaluate(`${S}.doc.nodes.some((n) => n.id === "host-01" || n.id === "vm-web")`)) === false && (await evaluate(`${S}.doc.nodes.find((n) => n.id === "rack-a").ref`)) === "Rack A.archyscape");
     check("코어 스위치 → 장비 선은 랙으로 다시 잇는다", (await evaluate(`${S}.doc.edges.filter((e) => e.from === "sw-core" && e.to === "rack-a").length`)) === 1);
     check("알림에 옮긴 수·다시 이은 선", String(await evaluate(`document.getElementById("toast")?.textContent ?? ""`)).includes("옮길 요소 9개"));
+    check("알림에 끊은 선 이름", String(await evaluate(`document.getElementById("toast")?.textContent ?? ""`)).includes("vSwitch0 → VM"));
     await key("z", CTRL);
     await sleep(80);
     check("Ctrl+Z 로 이 문서는 되돌리고 새 파일은 남는다", (await evaluate(`${S}.doc.nodes.some((n) => n.id === "host-01")`)) === true && fs.existsSync(rackFile));
@@ -1678,6 +1679,26 @@ const suites = [
     const ovf = await evaluate(`[...document.querySelectorAll('#scene .node[data-id]')].filter((g) => { const c = g.querySelector('.card').getBoundingClientRect(); return [...g.querySelectorAll('.nm, .sb')].some((t) => t.getBoundingClientRect().right > c.right - 1); }).map((g) => g.dataset.id).join(",")`);
     check("긴 이름·설명이 카드 오른쪽을 넘지 않는다", ovf === "", ovf);
     await key("z", CTRL);
+    // 자동 정리 — 랙 안에 겹치게 넣은 서버들 → ▦ 안 정리
+    await evaluate(`${S}.apply((d) => ({ ...d, nodes: [...d.nodes, ...[0, 1, 2, 3, 4].map((i) => ({ id: "mx" + i, layer: "L1", type: "server", name: "서버 " + i, x: 470 + i * 13, y: 450 + (i % 2) * 9, parent: "rack-a" }))] }))`);
+    await evaluate(`${S}.set({ sel: { type: "node", id: "rack-a" } })`);
+    await sleep(100);
+    const kidsOverlap = () => evaluate(`(() => { const s = ${S}; const ks = [...document.querySelectorAll('#scene .node[data-id]')].filter((g) => s.doc.nodes.find((n) => n.id === g.dataset.id)?.parent === "rack-a").map((g) => g.querySelector(".card").getBoundingClientRect()); return ks.some((a, i) => ks.some((b, j) => i < j && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)); })()`);
+    check("정리 전에는 겹쳐 있다", (await kidsOverlap()) === true);
+    await press("#pArrange");
+    await sleep(150);
+    check("▦ 안 정리 — 랙 안 요소가 겹치지 않게 격자로", (await kidsOverlap()) === false && String(await evaluate(`document.getElementById("toast")?.textContent ?? ""`)).includes("정리했어요"));
+    await key("z", CTRL);
+    await key("z", CTRL);
+    // 여러 개 고르기 → ▦ 격자로 정리
+    await evaluate(`${S}.selectNodes(["rtr", "fw", "ws-01", "sw-acc", "ups-1"])`);
+    await sleep(100);
+    await press("#pGrid");
+    await sleep(150);
+    const gridOk = await evaluate(`(() => { const ids = ["rtr", "fw", "ws-01", "sw-acc", "ups-1"]; const bs = ids.map((id) => document.querySelector('#scene [data-id="' + id + '"] .card').getBoundingClientRect()); return !bs.some((a, i) => bs.some((b, j) => i < j && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)) && new Set(bs.map((b) => Math.round(b.top))).size <= 2; })()`);
+    check("▦ 격자로 정리 — 겹치지 않고 두 줄 안", gridOk === true);
+    await key("z", CTRL);
+    await key("Escape");
     // 연결 중에는 할 일을 글로
     await key("c");
     check("연결 도구에서는 안내를 글로", String(await evaluate(`document.getElementById("badgeTip").textContent`)).includes("클릭"));
