@@ -5,6 +5,7 @@ import { resolveStep } from "../core/scenario";
 import { tr } from "../i18n";
 import { useEditor } from "../store/editor";
 import { playStep, resetPlayback, stepBy, togglePlay } from "./playback";
+import { chooseFold, useSession } from "./session";
 
 /** 시나리오 타임라인 — 고르기·재생·단계 편집 */
 export function Timeline() {
@@ -21,6 +22,7 @@ export function Timeline() {
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
   const chipsRef = useRef<HTMLDivElement>(null);
+  const folded = useSession((s) => s.tlFolded);
   const sc = doc.scenarios.find((s) => s.id === scenarioId) ?? null;
   const cur = sc?.steps[step];
   const t = tr().timeline;
@@ -76,7 +78,7 @@ export function Timeline() {
         : t.hintStart(name(sel.id));
 
   return (
-    <div id="tl">
+    <div id="tl" className={folded ? "folded" : ""}>
       <div className="tlh">
         {renaming && sc ? (
           <input
@@ -144,8 +146,13 @@ export function Timeline() {
         ) : (
           <span id="tlCap">{cur ? `${step + 1}/${sc!.steps.length} · ${cur.label || `${name(cur.from)} → ${name(cur.to)}`}` : sc ? t.steps(sc.steps.length) : t.empty}</span>
         )}
+        {sc && (
+          <button id="bTlFold" title={folded ? t.unfold : t.fold} aria-label={folded ? t.unfold : t.fold} onClick={() => void chooseFold("tlFolded", !folded)}>
+            {folded ? "▴" : "▾"}
+          </button>
+        )}
       </div>
-      {sc && (
+      {sc && !folded && (
         <>
           <div id="chips" ref={chipsRef}>
             {sc.steps.map((st, i) => {

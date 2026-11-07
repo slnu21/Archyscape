@@ -1270,6 +1270,52 @@ const suites = [
     await evaluate(`${S}.load(${sample}, null)`);
     await evaluate(`${S}.set({ layer: "L2", sel: null })`);
   },
+
+  // canvas-space — 레이어 지도·단계 목록 접기(기억), 작은 창에서 지도 줄이기, 작게 볼 때 글자 숨기기
+  async ({ send, evaluate, tmp }) => {
+    const { click, center } = io(send, evaluate);
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    const prefs = () => JSON.parse(fs.readFileSync(path.join(tmp, "state", "prefs.json"), "utf8"));
+    const sample = fs.readFileSync(path.join(here, "fixtures", "sample.archyscape"), "utf8").trim();
+    await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: null, impact: null, scenario: "s1" })`);
+    await sleep(100);
+    const navH = () => evaluate(`Math.round(document.getElementById("nav").getBoundingClientRect().height)`);
+    const h0 = await navH();
+    await press("#navFold");
+    check("레이어 지도 접기 — 한 줄(지금 레이어 이름)", (await evaluate(`!!document.getElementById("navsvg")`)) === false && String(await evaluate(`document.querySelector("#nav .nh").textContent`)).startsWith("L1 · ") && (await navH()) < 50, `${h0} → ${await navH()}`);
+    check("접기를 기억", await until(async () => prefs().navFolded === true, 2000));
+    await press("#navFold");
+    check("다시 펼치기", (await evaluate(`!!document.getElementById("navsvg")`)) === true && (await navH()) === h0);
+
+    await press("#bTlFold");
+    check("단계 목록 접기 — 재생 줄만", (await evaluate(`!!document.getElementById("chips")`)) === false && (await evaluate(`!!document.getElementById("bPlay")`)) === true);
+    check("단계 목록 접기를 기억", await until(async () => prefs().tlFolded === true, 2000));
+    await press("#bTlFold");
+    check("단계 목록 다시 펼치기", (await evaluate(`!!document.getElementById("chips")`)) === true);
+
+    // 작게 볼 때 설명 글자 숨기기
+    const lod = () => evaluate(`document.getElementById("cv").classList.contains("lod-lo")`);
+    await evaluate(`${S}.set({ view: { ...${S}.view, k: 0.5 } })`);
+    await sleep(80);
+    const hidden = await evaluate(`getComputedStyle(document.querySelector('#scene [data-id="host-01"] .sb')).display`);
+    check("배율이 작으면 카드 설명 숨김", (await lod()) === true && hidden === "none", hidden);
+    await evaluate(`${S}.set({ view: { ...${S}.view, k: 1 } })`);
+    await sleep(80);
+    check("배율이 크면 다시 보임", (await lod()) === false);
+
+    // 작은 창 — 레이어 지도가 줄어든다
+    await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+    await sleep(200);
+    const w = await evaluate(`Math.round(document.getElementById("navsvg").getBoundingClientRect().width)`);
+    check("작은 창에서는 레이어 지도를 줄인다", w === 240, w);
+    await send("Emulation.clearDeviceMetricsOverride");
+    await sleep(200);
+    await evaluate(`${S}.set({ layer: "L2", sel: null })`);
+  },
 ];
 
 let app;

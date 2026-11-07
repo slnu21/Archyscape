@@ -71,7 +71,7 @@ export function Badge() {
           </select>
         </label>
       )}
-      <span className="tip">{tip}</span>
+      <span className="tip" title={tip}>{tip}</span>
     </div>
   );
 }

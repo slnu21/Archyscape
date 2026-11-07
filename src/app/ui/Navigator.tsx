@@ -6,6 +6,7 @@ import { impactOf } from "../core/impact";
 import { nodesOfLayer } from "../core/query";
 import { tr } from "../i18n";
 import { useEditor } from "../store/editor";
+import { chooseFold, useSession } from "./session";
 import { layerColor } from "./theme";
 
 const NAV_ISO: Iso = { scale: 0.1, gap: 46 };
@@ -18,6 +19,7 @@ export function Navigator() {
   const set = useEditor((s) => s.set);
   const apply = useEditor((s) => s.apply);
   const impact = useMemo(() => (impactId ? impactOf(doc, impactId) : null), [doc, impactId]);
+  const folded = useSession((s) => s.navFolded);
   const iso = NAV_ISO;
   const n = doc.layers.length;
   const x0 = -FLOOR_H * 0.866 * iso.scale - 6, x1 = FLOOR_W * 0.866 * iso.scale + 158;
@@ -39,13 +41,22 @@ export function Navigator() {
   };
 
   return (
-    <div id="nav">
+    <div id="nav" className={folded ? "folded" : ""}>
       <div className="nh">
-        <span>{tr().nav.title}</span>
-        <button id="navAdd" title={tr().nav.add} onClick={addLayer}>
-          ＋
-        </button>
+        {/* 접으면 지금 레이어만 한 줄로 — 캔버스를 가리지 않게 */}
+        <span>{folded ? `L${doc.layers.findIndex((L) => L.id === layer)} · ${doc.layers.find((L) => L.id === layer)?.name ?? ""}` : tr().nav.title}</span>
+        <span className="nhb">
+          {!folded && (
+            <button id="navAdd" title={tr().nav.add} onClick={addLayer}>
+              ＋
+            </button>
+          )}
+          <button id="navFold" title={folded ? tr().nav.unfold : tr().nav.fold} aria-label={folded ? tr().nav.unfold : tr().nav.fold} onClick={() => void chooseFold("navFolded", !folded)}>
+            {folded ? "▴" : "▾"}
+          </button>
+        </span>
       </div>
+      {!folded && (
       <svg id="navsvg" viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} width={x1 - x0} height={y1 - y0}>
         {doc.layers.map((L, i) => {
           const [rx, ry] = project(FLOOR_W, 0, i, iso);
@@ -80,6 +91,7 @@ export function Navigator() {
           );
         })}
       </svg>
+      )}
     </div>
   );
 }

@@ -168,7 +168,7 @@ export const ko = {
     linkAddedDrag: "Ctrl+Z 로 취소, Shift+끌기는 자유 배치",
   },
 
-  nav: { title: "레이어", add: "맨 위에 레이어 추가" },
+  nav: { title: "레이어", add: "맨 위에 레이어 추가", fold: "레이어 지도 접기", unfold: "레이어 지도 펼치기" },
 
   panel: {
     layer: "현재 레이어",
@@ -250,6 +250,8 @@ export const ko = {
   },
 
   timeline: {
+    fold: "단계 목록 접기",
+    unfold: "단계 목록 펼치기",
     none: "시나리오 없음",
     new: "새 시나리오",
     rename: "시나리오 이름 바꾸기",

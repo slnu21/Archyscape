@@ -187,7 +187,7 @@ export const en: Dict = {
     linkAddedDrag: "Ctrl+Z to undo, Shift+drag places freely",
   },
 
-  nav: { title: "Layers", add: "Add a layer on top" },
+  nav: { title: "Layers", add: "Add a layer on top", fold: "Collapse the layer map", unfold: "Expand the layer map" },
 
   panel: {
     layer: "Current layer",
@@ -269,6 +269,8 @@ export const en: Dict = {
   },
 
   timeline: {
+    fold: "Collapse the step list",
+    unfold: "Expand the step list",
     none: "No scenarios",
     new: "New scenario",
     rename: "Rename scenario",
