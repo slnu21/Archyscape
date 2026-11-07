@@ -3,7 +3,9 @@ import { aboveType, createAbove } from "../core/anchor";
 import * as C from "../core/commands";
 import { customTypes, nodeInfo, setNodeCustom } from "../core/custom";
 import { drifts } from "../core/drift";
-import { alignAllAndFit, alignAndFit, fitStack } from "../core/stack";
+import { alignAllAndFit, alignAndFit, fitStack, newGrowLog, type GrowLog } from "../core/stack";
+import { growNote } from "./growNote";
+import { showToast } from "./Toast";
 import { isRack, rackOf } from "../core/rack";
 import { RackSection, UField } from "./RackPanel";
 import { addAttr, attrsOf, moveAttr, removeAttr, updateAttr } from "../core/attrs";
@@ -42,6 +44,15 @@ function NodeRef({ doc, id, rel, dir }: { doc: ArchyDoc; id: string; rel: string
   );
 }
 
+/** 앵커에 맞추기 — 커지거나 밀린 게 있으면 알린다(되돌릴 지점 하나) */
+function alignWithNote(fn: (d: ArchyDoc, log: GrowLog) => ArchyDoc) {
+  const log = newGrowLog();
+  let out: ArchyDoc | null = null;
+  useEditor.getState().apply((d) => (out = fn(d, log)));
+  const g = out ? growNote(out, log) : "";
+  if (g) showToast(`${g} · ${tr().common.undoHint}`);
+}
+
 function LayerSection() {
   const doc = useEditor((s) => s.doc);
   const layerId = useEditor((s) => s.layer);
@@ -74,7 +85,7 @@ function LayerSection() {
       {drifted > 0 && (
         <div className="driftnote" id="pDriftLayer">
           {t.driftLayer} <b>{t.driftCount(drifted)}</b>
-          <button className="btn" id="pAlignAll" title={t.alignAllTip} onClick={() => apply((d) => alignAllAndFit(d, L.id))}>
+          <button className="btn" id="pAlignAll" title={t.alignAllTip} onClick={() => alignWithNote((d, log) => alignAllAndFit(d, L.id, log))}>
             {t.alignAll}
           </button>
         </div>
@@ -310,7 +321,7 @@ function NodeSection({ id }: { id: string }) {
       {drift && (
         <div className="driftnote" id="pDrift">
           <Rich text={t.driftNode(drift.kind, nodeById(doc, drift.anchor)?.name ?? "")} />
-          <button className="btn" id="pAlign" title={t.alignTip} onClick={() => apply((d) => alignAndFit(d, n.id))}>
+          <button className="btn" id="pAlign" title={t.alignTip} onClick={() => alignWithNote((d, log) => alignAndFit(d, n.id, log))}>
             {t.align}
           </button>
         </div>

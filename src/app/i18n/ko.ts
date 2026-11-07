@@ -166,6 +166,7 @@ export const ko = {
   canvas: {
     linkAdded: (_kind: string, label: string, name: string) => `관계 추가: ${label} → ${name}`,
     linkAddedDrag: "Ctrl+Z 로 취소, Shift+끌기는 자유 배치",
+    grew: (name: string, more: number, pushed: number) => `${name}${more ? ` 외 ${more}개` : ""} 커짐${pushed ? ` · 옆 요소 ${pushed}개 밀어냄` : ""}`,
   },
 
   nav: { title: "레이어", add: "맨 위에 레이어 추가", fold: "레이어 지도 접기", unfold: "레이어 지도 펼치기" },
