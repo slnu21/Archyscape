@@ -7,12 +7,17 @@ use std::path::{Path, PathBuf};
 /// 문서 파일 최대 크기(64 MiB). 이보다 크면 잘못 고른 파일로 본다.
 pub const MAX_BYTES: u64 = 64 * 1024 * 1024;
 
-pub fn read_text(path: &Path) -> Result<String, String> {
+/// 크기 한도 안에서 날 바이트로
+pub fn read_bytes(path: &Path) -> Result<Vec<u8>, String> {
     let meta = fs::metadata(path).map_err(|e| format!("파일을 열 수 없어요: {e}"))?;
     if meta.len() > MAX_BYTES {
         return Err(format!("파일이 너무 커요({} MB)", meta.len() / 1024 / 1024));
     }
-    let bytes = fs::read(path).map_err(|e| format!("파일을 읽을 수 없어요: {e}"))?;
+    fs::read(path).map_err(|e| format!("파일을 읽을 수 없어요: {e}"))
+}
+
+pub fn read_text(path: &Path) -> Result<String, String> {
+    let bytes = read_bytes(path)?;
     // UTF-8 BOM 은 떼고 읽는다(메모장으로 고친 파일)
     let body = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF][..]).unwrap_or(&bytes);
     String::from_utf8(body.to_vec()).map_err(|_| "UTF-8 텍스트가 아니에요".to_string())
@@ -117,6 +122,17 @@ mod tests {
         fs::write(&p, [0xFF, 0xFE, 0x00]).unwrap();
         assert!(read_text(&p).is_err());
         assert!(read_text(&d.join("없음")).is_err());
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn read_bytes_keeps_non_utf8() {
+        let d = temp_dir("bytes");
+        let p = d.join("표.csv");
+        // EUC-KR "이름" — UTF-8 이 아니어도 그대로
+        fs::write(&p, [0xC0, 0xCC, 0xB8, 0xA7, b'\n']).unwrap();
+        assert_eq!(read_bytes(&p).unwrap(), vec![0xC0, 0xCC, 0xB8, 0xA7, b'\n']);
+        assert!(read_bytes(&d.join("없음")).is_err());
         fs::remove_dir_all(&d).unwrap();
     }
 

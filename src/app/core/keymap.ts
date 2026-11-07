@@ -24,7 +24,8 @@ export type KeyAction =
   | "nudgeLeft"
   | "nudgeRight"
   | "nudgeUp"
-  | "nudgeDown";
+  | "nudgeDown"
+  | "find";
 
 export interface KeyInput {
   key: string;
@@ -42,6 +43,8 @@ export function keyAction(k: KeyInput): KeyAction | null {
     if (key === "s") return k.shift ? "saveAs" : "save";
     if (key === "o") return "open";
     if (key === "n") return "new";
+    // 찾기는 입력 중에도(찾기 칸에서 다시 누르면 전체 선택)
+    if (key === "f") return "find";
     if (k.typing) return null;
     if (key === "z") return k.shift ? "redo" : "undo";
     if (key === "y") return "redo";

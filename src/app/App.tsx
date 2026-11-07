@@ -14,6 +14,8 @@ import { ExportModal } from "./ui/ExportModal";
 import { Explode } from "./ui/Explode";
 import { exportFile, newDocument, openFile, openInitial, saveFile } from "./ui/fileActions";
 import { FileMenu } from "./ui/FileMenu";
+import { FindBox, openFind } from "./ui/FindBox";
+import { ImportModal } from "./ui/ImportModal";
 import { Header } from "./ui/Header";
 import { IconSprite } from "./ui/icons";
 import { Palette } from "./ui/Palette";
@@ -66,6 +68,9 @@ export default function App() {
           break;
         case "new":
           newDocument(false);
+          break;
+        case "find":
+          openFind();
           break;
         case "undo":
           st.undo();
@@ -205,10 +210,12 @@ export default function App() {
           {mode === "edit" && <ZoomButtons />}
           <Timeline />
           {mode === "edit" && <Navigator />}
+          <FindBox />
         </main>
         <Panel />
       </div>
       {exporting && <ExportModal onClose={() => setExporting(false)} onSaveFile={(tab, text) => exportFile(tab, text)} />}
+      <ImportModal />
       <RecoveryBar />
       <ExternalBar />
       <Toast />
@@ -234,6 +241,9 @@ function ZoomButtons() {
       </button>
       <button id="zFit" title={tr().zoom.fit} onClick={() => fitToStage(document.getElementById("cv"))}>
         ⤢
+      </button>
+      <button id="zFind" title={tr().find.open} aria-label={tr().find.open} onClick={openFind}>
+        ⌕
       </button>
     </div>
   );

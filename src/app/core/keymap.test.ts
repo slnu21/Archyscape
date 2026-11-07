@@ -14,6 +14,11 @@ describe("keyAction", () => {
     expect(keyAction(k("Delete"))).toBe("delete");
     expect(keyAction(k("q"))).toBeNull();
   });
+  it("Ctrl+F 찾기 — 입력 중에도", () => {
+    expect(keyAction({ key: "f", ctrl: true, shift: false, alt: false, typing: false })).toBe("find");
+    expect(keyAction({ key: "F", ctrl: true, shift: false, alt: false, typing: true })).toBe("find");
+    expect(keyAction({ key: "f", ctrl: false, shift: false, alt: false, typing: false })).toBe("fit");
+  });
   it("Ctrl 조합", () => {
     expect(keyAction(k("z", { ctrl: true }))).toBe("undo");
     expect(keyAction(k("Z", { ctrl: true, shift: true }))).toBe("redo");

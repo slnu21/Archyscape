@@ -12,6 +12,31 @@ export const inTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS
 
 const docFilter = () => [{ name: tr().doc.fileFilter, extensions: [DOC_EXT] }];
 
+/** 가져올 표 파일(CSV·TSV) 고르기 → 이름과 글자. UTF-8 이 아니면 EUC-KR(한국어 엑셀 기본)로 읽는다. 취소면 null. */
+export async function pickTableFile(): Promise<{ name: string; text: string } | null> {
+  let name: string, bytes: ArrayBuffer;
+  if (inTauri()) {
+    const path = await open({ multiple: false, directory: false, filters: [{ name: "CSV", extensions: ["csv", "tsv", "txt"] }] });
+    if (!path || Array.isArray(path)) return null;
+    name = path;
+    bytes = await invoke<ArrayBuffer>("read_binary_file", { path });
+  } else {
+    const file = await pickBrowserFile(".csv,.tsv,.txt,text/csv");
+    if (!file) return null;
+    name = file.name;
+    bytes = await file.arrayBuffer();
+  }
+  return { name, text: decodeTable(new Uint8Array(bytes)) };
+}
+
+export function decodeTable(bytes: Uint8Array): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("euc-kr").decode(bytes);
+  }
+}
+
 export class DocError extends Error {
   constructor(
     message: string,
