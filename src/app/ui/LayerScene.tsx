@@ -1,13 +1,13 @@
-
+import { memo } from "react";
 import { attrText, type AttrMode, MAX_ATTR_LINES, shownAttrs } from "../core/attrs";
 import { nodeInfo, type NodeLook } from "../core/custom";
 import { tr } from "../i18n";
 import { uLabel } from "../core/rack";
-import { box, groupsBySize, isGroup, pathD, route } from "../core/geometry";
+import { box, groupsBySize, isGroup, pathD, route, type Box } from "../core/geometry";
 import { edgesOfLayer, nodeById, nodesOfLayer } from "../core/query";
 import { stepTouches } from "../core/scenario";
 import { clipText as clip } from "../core/text";
-import type { ArchyDoc, ArchyNode, Step } from "../core/types";
+import type { ArchyDoc, ArchyNode, CustomType, Edge, Step } from "../core/types";
 import type { Selection } from "../store/editor";
 import { layerColor } from "./theme";
 
@@ -53,8 +53,16 @@ function AttrLines({ n, mode, x, y }: { n: ArchyNode; mode: AttrMode; x: number;
 }
 
 /** 편집 캔버스의 한 레이어. ghost 면 상태 표시 없이 흐리게(아래 레이어 비춰 보기). attrMode: 속성을 카드 아래에 늘 보일지(고정한 것만/전부). */
-export function LayerScene({ doc, layer, ghost, flags = NONE, attrMode = "hover" }: { doc: ArchyDoc; layer: string; ghost?: boolean; flags?: SceneFlags; attrMode?: AttrMode }) {
-  const nodes = nodesOfLayer(doc, layer);
+/** 레이어에 요소가 이보다 많으면 화면(clip) 밖은 그리지 않는다 — 적으면 다 그린다(시험·내보내기와 같게) */
+export const CULL_MIN = 300;
+
+const meets = (a: Box, b: Box) => a.x0 <= b.x1 && b.x0 <= a.x1 && a.y0 <= b.y1 && b.y0 <= a.y1;
+
+export function LayerScene({ doc, layer, ghost, flags = NONE, attrMode = "hover", far = false, clip = null }: { doc: ArchyDoc; layer: string; ghost?: boolean; flags?: SceneFlags; attrMode?: AttrMode; far?: boolean; clip?: Box | null }) {
+  const all = nodesOfLayer(doc, layer);
+  const cull = clip && all.length > CULL_MIN ? clip : null;
+  // 고른 요소는 화면 밖이어도 그린다(손잡이·키보드 이동)
+  const nodes = cull ? all.filter((n) => meets(box(n), cull) || (flags.sel?.type === "node" && flags.sel.id === n.id)) : all;
   const color = layerColor(doc, layer);
   const f = ghost ? NONE : flags;
   const cls = (n: ArchyNode) =>
@@ -66,66 +74,100 @@ export function LayerScene({ doc, layer, ghost, flags = NONE, attrMode = "hover"
       f.drift?.has(n.id) ? "drift" : "",
     ].join(" ");
 
+  // 요소·연결마다 memo — 끄는 동안 바뀌지 않은 것(같은 객체)은 다시 그리지 않는다(요소 수천 개에서 프레임 시간을 좌우)
+  const sel1 = (id: string) => f.sel?.type === "node" && f.sel.id === id && !f.multi?.length;
   return (
     <g style={{ color }}>
-      {groupsBySize(nodes).map((n) => {
-        const t = nodeInfo(doc, n), b = box(n);
-        const selected = f.sel?.type === "node" && f.sel.id === n.id && !f.multi?.length;
-        return (
-          <g key={n.id} className={`grp ${cls(n)}`} data-id={ghost ? undefined : n.id}>
-            <rect className={`gbox ${t.dashed ? "dash" : ""}`} x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} rx={14} />
-            <NodeIcon look={t} x={b.x0 + 12} y={b.y0 + 10} size={17} />
-            <text className="glabel" x={b.x0 + 35} y={b.y0 + 23}>
-              {n.name}
-            </text>
-            {!ghost && <AttrLines n={n} mode={attrMode} x={b.x0 + 35} y={b.y0 + 38} />}
-            {selected && <rect className="resize" data-resize={n.id} x={b.x1 - 9} y={b.y1 - 9} width={14} height={14} rx={3} />}
-          </g>
-        );
-      })}
+      {groupsBySize(nodes).map((n) => (
+        <GroupEl key={n.id} n={n} types={doc.types} cls={cls(n)} ghost={!!ghost} selected={sel1(n.id)} attrMode={attrMode} />
+      ))}
       {edgesOfLayer(doc, layer).map((e) => {
         const a = nodeById(doc, e.from), b = nodeById(doc, e.to);
         if (!a || !b) return null;
-        const d = pathD(route(a, b));
-        const hot = stepTouches(f.flow, e.from, e.to);
-        const selected = f.sel?.type === "edge" && f.sel.id === e.id;
-        const mk = e.kind === "data" ? `url(#${hot ? "arrHot" : "arr"})` : undefined;
-        return (
-          <g key={e.id} data-edge={ghost ? undefined : e.id}>
-            <path className={`edge k-${e.kind} ${hot ? "flowing" : ""} ${selected ? "sel" : ""}`} d={d} markerEnd={mk} />
-            {!ghost && <path className="edge-hit" d={d} />}
-          </g>
-        );
+        if (cull) {
+          const p = box(a), q = box(b);
+          if (!meets({ x0: Math.min(p.x0, q.x0), y0: Math.min(p.y0, q.y0), x1: Math.max(p.x1, q.x1), y1: Math.max(p.y1, q.y1), cx: 0, cy: 0 }, cull)) return null;
+        }
+        return <EdgeEl key={e.id} e={e} a={a} b={b} ghost={!!ghost} hot={stepTouches(f.flow, e.from, e.to)} selected={f.sel?.type === "edge" && f.sel.id === e.id} />;
       })}
       {nodes
         .filter((n) => !isGroup(n))
-        .map((n) => {
-          const t = nodeInfo(doc, n), b = box(n);
-          const w = b.x1 - b.x0, h = b.y1 - b.y0;
-          // 넓어진 카드는 이름을 더 보여 준다
-          const more = Math.floor((w - 150) / 7);
-          const selected = f.sel?.type === "node" && f.sel.id === n.id && !f.multi?.length;
-          return (
-            <g key={n.id} className={`node ${cls(n)} ${w > 150 || h > 52 ? "big" : ""}`} data-id={ghost ? undefined : n.id} transform={`translate(${b.x0},${b.y0})`}>
-              <rect className="card" width={w} height={h} rx={10} />
-              <rect className="ibg" x={10} y={12} width={28} height={28} rx={8} />
-              <NodeIcon look={t} x={14} y={16} size={20} />
-              <text className="nm" x={46} y={24}>
-                {clip(n.name, 13 + more)}
-              </text>
-              <text className="sb" x={46} y={40}>
-                {clip(n.sub || t.label, (n.u ? 10 : 15) + more)}
-              </text>
-              {n.u && (
-                <text className="ubadge" x={w - 8} y={40}>
-                  {uLabel(n.u)}
-                </text>
-              )}
-              {!ghost && <AttrLines n={n} mode={attrMode} x={4} y={h + 12} />}
-              {selected && <rect className="resize" data-resize={n.id} x={w - 9} y={h - 9} width={14} height={14} rx={3} />}
-            </g>
-          );
-        })}
+        .map((n) => (
+          <CardEl key={n.id} n={n} types={doc.types} cls={cls(n)} ghost={!!ghost} selected={sel1(n.id)} attrMode={attrMode} far={far} />
+        ))}
     </g>
   );
 }
+
+interface ElProps {
+  n: ArchyNode;
+  /** 내 개체 종류(이름·아이콘) — 문서가 바뀌어도 같은 배열이면 그대로 */
+  types: CustomType[] | undefined;
+  cls: string;
+  ghost: boolean;
+  selected: boolean;
+  attrMode: AttrMode;
+}
+
+const lookOf = (types: CustomType[] | undefined, n: ArchyNode) => nodeInfo({ types } as ArchyDoc, n);
+
+const GroupEl = memo(function GroupEl({ n, types, cls, ghost, selected, attrMode }: ElProps) {
+  const t = lookOf(types, n), b = box(n);
+  return (
+    <g className={`grp ${cls}`} data-id={ghost ? undefined : n.id}>
+      <rect className={`gbox ${t.dashed ? "dash" : ""}`} x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} rx={14} />
+      <NodeIcon look={t} x={b.x0 + 12} y={b.y0 + 10} size={17} />
+      <text className="glabel" x={b.x0 + 35} y={b.y0 + 23}>
+        {n.name}
+      </text>
+      {!ghost && <AttrLines n={n} mode={attrMode} x={b.x0 + 35} y={b.y0 + 38} />}
+      {selected && <rect className="resize" data-resize={n.id} x={b.x1 - 9} y={b.y1 - 9} width={14} height={14} rx={3} />}
+    </g>
+  );
+});
+
+const CardEl = memo(function CardEl({ n, types, cls, ghost, selected, attrMode, far }: ElProps & { far: boolean }) {
+  const b = box(n);
+  const w = b.x1 - b.x0, h = b.y1 - b.y0;
+  // 아주 작게 볼 때는 글자·아이콘이 읽히지 않는다 — 상자만(요소 수천 개에서 그릴 것이 1/3)
+  if (far && !selected)
+    return (
+      <g className={`node far ${cls}`} data-id={ghost ? undefined : n.id} transform={`translate(${b.x0},${b.y0})`}>
+        <rect className="card" width={w} height={h} rx={10} />
+      </g>
+    );
+  const t = lookOf(types, n);
+  // 넓어진 카드는 이름을 더 보여 준다
+  const more = Math.floor((w - 150) / 7);
+  return (
+    <g className={`node ${cls} ${w > 150 || h > 52 ? "big" : ""}`} data-id={ghost ? undefined : n.id} transform={`translate(${b.x0},${b.y0})`}>
+      <rect className="card" width={w} height={h} rx={10} />
+      <rect className="ibg" x={10} y={12} width={28} height={28} rx={8} />
+      <NodeIcon look={t} x={14} y={16} size={20} />
+      <text className="nm" x={46} y={24}>
+        {clip(n.name, 13 + more)}
+      </text>
+      <text className="sb" x={46} y={40}>
+        {clip(n.sub || t.label, (n.u ? 10 : 15) + more)}
+      </text>
+      {n.u && (
+        <text className="ubadge" x={w - 8} y={40}>
+          {uLabel(n.u)}
+        </text>
+      )}
+      {!ghost && <AttrLines n={n} mode={attrMode} x={4} y={h + 12} />}
+      {selected && <rect className="resize" data-resize={n.id} x={w - 9} y={h - 9} width={14} height={14} rx={3} />}
+    </g>
+  );
+});
+
+const EdgeEl = memo(function EdgeEl({ e, a, b, ghost, hot, selected }: { e: Edge; a: ArchyNode; b: ArchyNode; ghost: boolean; hot: boolean; selected: boolean }) {
+  const d = pathD(route(a, b));
+  const mk = e.kind === "data" ? `url(#${hot ? "arrHot" : "arr"})` : undefined;
+  return (
+    <g data-edge={ghost ? undefined : e.id}>
+      <path className={`edge k-${e.kind} ${hot ? "flowing" : ""} ${selected ? "sel" : ""}`} d={d} markerEnd={mk} />
+      {!ghost && <path className="edge-hit" d={d} />}
+    </g>
+  );
+});

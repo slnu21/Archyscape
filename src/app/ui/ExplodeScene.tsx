@@ -15,6 +15,9 @@ export interface ExplodeFlags {
   pulse?: string | null;
 }
 
+/** 레이어에 요소가 이보다 많으면 타일만(아이콘·이름 생략) — 읽히지 않고 그리기만 무겁다 */
+export const DENSE_TILES = 400;
+
 /** 분해도 그림 — 상태 표시는 flags 로만. 편집 화면·이미지 내보내기 공용. */
 export function ExplodeScene({ doc, flags = {} }: { doc: ArchyDoc; flags?: ExplodeFlags }) {
   const { layer, sel, impact, flow = null, pulse } = flags;
@@ -24,6 +27,7 @@ export function ExplodeScene({ doc, flags = {} }: { doc: ArchyDoc; flags?: Explo
       {doc.layers.map((L, i) => {
         const lc = project(0, FLOOR_H, i, iso);
         const nodes = nodesOfLayer(doc, L.id);
+        const dense = nodes.length > DENSE_TILES;
         return (
           <g key={L.id} className={`eplane ${L.id === layer ? "on" : ""}`} data-layer={L.id} style={{ color: layerColor(doc, L.id) }}>
             <polygon className="pl" points={pointsAttr(projectBox({ x0: 0, y0: 0, x1: FLOOR_W, y1: FLOOR_H }, i, iso))} />
@@ -44,6 +48,7 @@ export function ExplodeScene({ doc, flags = {} }: { doc: ArchyDoc; flags?: Explo
               .map((m) => {
                 const [cx, cy] = project(m.x, m.y, i, iso);
                 const cls = [sel?.type === "node" && sel.id === m.id ? "sel" : "", impact?.has(m.id) ? "imp" : "", pulse === m.id ? "pulse" : ""].join(" ");
+                if (dense) return <polygon key={m.id} data-id={m.id} className={`etile ${cls}`} points={pointsAttr(projectBox(box(m), i, iso))} />;
                 return (
                   <g key={m.id} data-id={m.id}>
                     <polygon className={`etile ${cls}`} points={pointsAttr(projectBox(box(m), i, iso))} />

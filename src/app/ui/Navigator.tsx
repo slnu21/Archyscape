@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useDeferredValue, useMemo } from "react";
 import * as C from "../core/commands";
 import { FLOOR_H, FLOOR_W } from "../core/catalog";
 import { box, isGroup, pointsAttr, project, projectBox, type Iso } from "../core/geometry";
@@ -13,7 +13,8 @@ const NAV_ISO: Iso = { scale: 0.1, gap: 46 };
 
 /** 게임 지도처럼 쌓인 레이어 판. 클릭하면 그 레이어로. */
 export function Navigator() {
-  const doc = useEditor((s) => s.doc);
+  // 지도는 늦게 따라와도 된다 — 끄는 동안 캔버스 프레임을 막지 않게(요소 수천 개면 점도 수천 개)
+  const doc = useDeferredValue(useEditor((s) => s.doc));
   const layer = useEditor((s) => s.layer);
   const impactId = useEditor((s) => s.impact);
   const set = useEditor((s) => s.set);
