@@ -17,6 +17,7 @@ import { inTauri } from "../platform/docio";
 import { connect } from "./connect";
 import { chooseLayout, chooseVncViewer, useSession } from "./session";
 import { panelMode } from "../core/layout";
+import { arrangeGrid, arrangeInside, canArrangeInside } from "../core/arrange";
 import { refName } from "../core/ref";
 import { openRef, pickRef, unlinkRef } from "./tabs";
 import { createDetail, extractToDetail, useLinkedBundle, useRefCheck } from "./detail";
@@ -337,6 +338,19 @@ function NodeSection({ id }: { id: string }) {
             {t.aboveShort(nli + 1, typeLabel(aboveType(n.type)))}
           </button>
         )}
+        {canArrangeInside(doc, n.id) && (
+          <button
+            className="btn"
+            id="pArrange"
+            title={t.arrangeTip}
+            onClick={() => {
+              apply((d) => arrangeInside(d, n.id));
+              showToast(`${t.arranged(doc.nodes.filter((m) => m.parent === n.id).length)} · ${c.undoHint}`);
+            }}
+          >
+            {t.arrange}
+          </button>
+        )}
         <button className="btn danger" id="pDel" onClick={() => apply((d) => C.deleteNode(d, n.id))}>
           {c.delete}
         </button>
@@ -535,6 +549,12 @@ function MultiSection() {
       <div className="row">
         {btn("dsX", t.dsX[0], t.dsX[1], () => distribute("x"), ids.length < 3)}
         {btn("dsY", t.dsY[0], t.dsY[1], () => distribute("y"), ids.length < 3)}
+      </div>
+      <div className="row">
+        {btn("pGrid", t.grid[0], t.grid[1], () => {
+          useEditor.getState().apply((d) => arrangeGrid(d, ids));
+          showToast(`${t.arranged(ids.length)} · ${tr().common.undoHint}`);
+        })}
       </div>
       <div className="row">
         {btn("mCopy", c.copy, "Ctrl+C", () => copySelection())}

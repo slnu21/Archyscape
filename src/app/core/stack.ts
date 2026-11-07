@@ -55,7 +55,7 @@ export function moveWithRiders(doc: ArchyDoc, ids: string[], dx: number, dy: num
 }
 
 /** 소속을 바꾸지 않고 평행 이동(자손·위 요소 포함) — 격자 배치용. 벗어난 부모 그룹은 settle 이 넓힌다. */
-function shiftWithRiders(doc: ArchyDoc, ids: string[], dx: number, dy: number): ArchyDoc {
+export function shiftWithRiders(doc: ArchyDoc, ids: string[], dx: number, dy: number): ArchyDoc {
   const all = new Set<string>();
   for (const id of [...ids, ...followersOf(doc, ids)]) for (const m of [id, ...descendants(doc, id)]) all.add(m);
   return { ...doc, nodes: doc.nodes.map((n) => (all.has(n.id) ? { ...n, x: n.x + dx, y: n.y + dy } : n)) };

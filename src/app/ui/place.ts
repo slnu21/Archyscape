@@ -14,6 +14,7 @@ import { refLayerOf, useEditor } from "../store/editor";
 import { growNote } from "./growNote";
 import { useSession } from "./session";
 import { showToast } from "./Toast";
+import { stagePad } from "./stagePad";
 
 /** 끌어 놓기 데이터 — 사용자 개체는 "custom:<id>" */
 export const CUSTOM_DRAG = "custom:";
@@ -49,11 +50,12 @@ export function placeItem(spec: string, p: { x: number; y: number }, free = fals
   return id;
 }
 
-/** 지금 보이는 캔버스 가운데(월드) — 같은 자리에 이미 요소가 있으면 조금씩 비켜 놓는다 */
+/** 지금 보이는 캔버스 가운데(월드, 레이어 지도·타임라인·뜬 패널을 뺀 자리) — 같은 자리에 이미 요소가 있으면 조금씩 비켜 놓는다 */
 export function viewCenter(): { x: number; y: number } {
   const st = useEditor.getState();
   const r = document.getElementById("cv")?.getBoundingClientRect();
-  const c = r ? toWorld(st.view, r.width / 2, r.height / 2) : { x: 590, y: 330 };
+  const pad = r && stagePad({ w: r.width, h: r.height });
+  const c = r && pad ? toWorld(st.view, (pad.left + r.width - pad.right) / 2, (pad.top + r.height - pad.bottom) / 2) : { x: 590, y: 330 };
   const taken = (x: number, y: number) => st.doc.nodes.some((n) => n.layer === st.layer && Math.abs(n.x - x) < 20 && Math.abs(n.y - y) < 20);
   let x = Math.round(c.x / 10) * 10, y = Math.round(c.y / 10) * 10;
   for (let i = 0; i < 30 && taken(x, y); i++) {
