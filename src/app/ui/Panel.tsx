@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { aboveType, createAbove } from "../core/anchor";
 import * as C from "../core/commands";
 import { customTypes, nodeInfo, setNodeCustom } from "../core/custom";
@@ -538,6 +538,10 @@ function ImpactSection() {
   // 상세 파일까지(ADR 0004) — 영향 받은 요소에 걸린 상세 파일은 전체
   const bundle = useLinkedBundle(!!src);
   const cross = useMemo(() => (bundle && impact ? crossImpact(bundle, bundle.files[0].key, impact) : []), [bundle, impact]);
+  // 결과는 패널 맨 위 — 아래쪽 "영향 분석" 단추를 눌렀어도 결과가 보이게 올린다
+  useEffect(() => {
+    if (src) document.getElementById("panel")?.scrollTo({ top: 0 });
+  }, [src]);
   if (!src || !impact) return null;
   const t = tr().panel;
   return (

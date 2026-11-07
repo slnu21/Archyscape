@@ -55,7 +55,10 @@ function setEndpoints(doc: ArchyDoc, id: string, f: (l: Endpoint[]) => Endpoint[
 
 /** 새 접속 — 이미 있는 호스트를 이어 쓴다(같은 서버에 SSH 다음 웹 등) */
 export function addEndpoint(doc: ArchyDoc, id: string, kind: EndpointKind = "ssh"): ArchyDoc {
-  const host = endpointsOf(nodeById(doc, id) ?? {})[0]?.host ?? "";
+  const n = nodeById(doc, id) ?? {};
+  // 이미 있는 접속의 호스트, 없으면 속성의 IP(키가 IP 로 시작하고 값이 쓸 수 있는 주소)
+  const ip = (n as ArchyNode).attrs?.find((a) => /^ip/i.test(a.key.trim()) && validHost(a.value.trim()))?.value.trim();
+  const host = endpointsOf(n)[0]?.host ?? ip ?? "";
   return setEndpoints(doc, id, (l) => [...l, { kind, host }]);
 }
 

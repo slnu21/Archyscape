@@ -86,9 +86,14 @@ describe("createAbove", () => {
   it("서버 위에 VM 을 같은 자리에 만들고 runs-on", () => {
     const r = createAbove(doc, "host-02");
     const n = nodeById(r.doc, r.id!)!;
-    expect(n).toMatchObject({ layer: "L2", type: "vm", x: 750, y: 435, parent: "cl", name: "가상 머신 on ESXi host-02" });
+    expect(n).toMatchObject({ layer: "L2", type: "vm", x: 750, y: 435, parent: "cl", name: "ESXi host-02 위 가상 머신" });
     expect(r.doc.links.at(-1)).toMatchObject({ from: n.id, to: "host-02", kind: "runs-on" });
     expect(validate(r.doc)).toEqual([]);
+  });
+  it("같은 호스트 위에 또 만들면 번호를 붙인다", () => {
+    const a = createAbove(doc, "host-02");
+    const b = createAbove(a.doc, "host-02");
+    expect(nodeById(b.doc, b.id!)!.name).toBe("ESXi host-02 위 가상 머신 2");
   });
   it("랙 위에 같은 크기의 클러스터", () => {
     const r = createAbove(doc, "rack-a");

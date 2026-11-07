@@ -33,6 +33,7 @@ export const en: Dict = {
   linkKinds: { "runs-on": "runs on", "located-in": "located in", uses: "uses", uplink: "uplink", "stored-on": "stored on" },
 
   common: {
+    aboveName: (type: string, lower: string) => `${type} on ${lower}`,
     close: "Close (Esc)",
     cancel: "Cancel",
     delete: "Delete",

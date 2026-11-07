@@ -1654,6 +1654,13 @@ const suites = [
     check("Enter — 패널 이름 칸으로", (await evaluate(`document.activeElement?.id`)) === "pName");
     await key("Escape");
     await key("Escape");
+    // 영향 분석 단추(패널 아래쪽)를 누르면 결과(패널 맨 위)가 보이게 올라간다
+    await evaluate(`${S}.set({ sel: { type: "node", id: "ups-1" } })`);
+    await sleep(100);
+    await press("#pImpact");
+    await sleep(150);
+    check("영향 분석을 누르면 패널이 맨 위로(결과가 보인다)", (await evaluate(`document.getElementById("panel").scrollTop`)) === 0 && (await evaluate(`!!document.querySelector("#panel .impact")`)) === true);
+    await key("Escape");
     // 연결 중에는 할 일을 글로
     await key("c");
     check("연결 도구에서는 안내를 글로", String(await evaluate(`document.getElementById("badgeTip").textContent`)).includes("클릭"));

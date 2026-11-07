@@ -101,3 +101,13 @@ describe("IP 숨기기", () => {
     expect(isIpKey("OS")).toBe(false);
   });
 });
+
+describe("접속 추가 — 속성의 IP 로 호스트를 미리 채운다", () => {
+  it("IP 속성이 있으면 그 값, 쓸 수 없는 값이면 빈 칸", () => {
+    const base = sampleDoc();
+    const withIp = { ...base, nodes: base.nodes.map((n) => (n.id === "ups-1" ? { ...n, attrs: [{ key: "OS", value: "x" }, { key: "IP 주소", value: " 10.0.0.9 " }] } : n)) };
+    expect(addEndpoint(withIp, "ups-1").nodes.find((n) => n.id === "ups-1")!.endpoints).toEqual([{ kind: "ssh", host: "10.0.0.9" }]);
+    const bad = { ...base, nodes: base.nodes.map((n) => (n.id === "ups-1" ? { ...n, attrs: [{ key: "ip", value: "모름" }] } : n)) };
+    expect(addEndpoint(bad, "ups-1").nodes.find((n) => n.id === "ups-1")!.endpoints).toEqual([{ kind: "ssh", host: "" }]);
+  });
+});
