@@ -34,4 +34,4 @@
 
 - `core/types.ts`·`serialize.ts`(검증)·`exporter.ts`(Markdown 에 "연결 파일")·`AGENT-GUIDE.md`·README.
 - 새 `core/ref.ts`(+테스트), `ui/tabs.ts`(+탭 줄), 카드 ↗, 패널·우클릭 메뉴, 외부 변경 감시 기준을 탭마다.
-- 5차 3번(보류): 폴더 단위 영향 분석·내보내기, 복구본을 탭마다.
+- 5차 3번: 내보내기 묶음은 2026-11-07 구현(`core/bundle.ts` — AI 컨텍스트 하나로, 뷰어 HTML 에 `archy-linked` 블록·↗ 로 들어가기·`#file=`). 파일을 넘나드는 영향 분석·복구본을 탭마다는 아직.

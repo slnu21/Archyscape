@@ -1489,6 +1489,67 @@ const suites = [
     await evaluate(`${S}.set({ layer: "L2", sel: null })`);
   },
 
+  // export-linked — 내보내기 "연결 파일 포함": AI 컨텍스트 하나로 묶기, 뷰어 HTML 안에서 ↗ 로 들어가고 ← 로 돌아오기
+  async ({ send, evaluate, tmp, docPath }) => {
+    const { click, key, center } = io(send, evaluate);
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    fs.mkdirSync(path.join(tmp, "racks"), { recursive: true });
+    const child = { schema: "archyscape/0.1", title: "Rack A 상세", layers: [{ id: "L1", name: "장비", kind: "infra" }], nodes: [{ id: "sv-9", layer: "L1", type: "server", name: "DB 서버 9", x: 300, y: 200, attrs: [{ key: "IP", value: "10.9.9.9" }], ref: "../본사 인프라.archyscape" }], edges: [], links: [], scenarios: [] };
+    fs.writeFileSync(path.join(tmp, "racks", "rack-a.archyscape"), JSON.stringify(child));
+    const sample = fs.readFileSync(path.join(here, "fixtures", "sample.archyscape"), "utf8").trim();
+    await evaluate(`${S}.load(${sample}, ${JSON.stringify(docPath)})`);
+    await evaluate(`${S}.apply((d) => ({ ...d, nodes: d.nodes.map((n) => (n.id === "rack-a" ? { ...n, ref: "racks/rack-a.archyscape" } : n)) }))`);
+    await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: null, impact: null })`);
+    await press("#bExport");
+    const body = () => evaluate(`document.getElementById("mBody")?.textContent ?? ""`);
+    check("연결 파일 포함 — 기본으로 켜지고 개수", await until(async () => String(await evaluate(`document.getElementById("mLinkedNote")?.textContent`)).includes("연결 파일 1개"), 4000), await evaluate(`document.getElementById("mLinkedNote")?.textContent`));
+    const md = String(await body());
+    check("AI 컨텍스트에 연결 파일 절과 내용", md.includes("# 연결 파일 `racks/rack-a.archyscape` — Rack A 상세") && md.includes("DB 서버 9") && md.includes("(`rack-a`)에서 연결"));
+    check("되돌아가는 연결(순환)은 한 번만", md.split("# 연결 파일 `").length === 2);
+    await press("#mHideIp");
+    check("IP 숨기기는 연결 파일에도", await until(async () => !String(await body()).includes("10.9.9.9") && String(await body()).includes("DB 서버 9"), 2000));
+    await press("#mHideIp");
+    await press("#mLinked");
+    check("끄면 지금 파일만", await until(async () => !String(await body()).includes("# 연결 파일 `"), 2000));
+    await press("#mLinked");
+    await until(async () => String(await body()).includes("# 연결 파일 `"), 3000);
+
+    await press('[data-tab="viewer"]');
+    await until(async () => (await evaluate("!!window.__archyscapeViewer")) === true, 4000);
+    await until(async () => String(await evaluate("window.__archyscapeViewer.html()")).includes('id="archy-linked"'), 4000);
+    const html = String(await evaluate("window.__archyscapeViewer.html()"));
+    await key("Escape");
+    check("뷰어 HTML 에 연결 파일 묶음", html.includes('id="archy-linked"'));
+    const file = path.join(tmp, "연결 뷰어.html");
+    fs.writeFileSync(file, html);
+    const url = "file:///" + file.replace(/\\/g, "/");
+    const edge = await openEdge(url);
+    try {
+      const E = edge.evaluate;
+      await until(async () => (await E(`!!document.querySelector('#vCanvas [data-ref="rack-a"] rect')`)) === true, 6000);
+      const tapRef = `(() => { const r = document.querySelector('#vCanvas [data-ref="rack-a"] rect').getBoundingClientRect(); const o = { bubbles: true, pointerId: 1, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; const svg = document.getElementById("vCanvas"); svg.dispatchEvent(new PointerEvent("pointerdown", o)); svg.dispatchEvent(new PointerEvent("pointerup", o)); })()`;
+      await E(tapRef);
+      check("뷰어에서 ↗ 를 누르면 연결 파일로", await until(async () => (await E(`document.querySelector(".vtitle").textContent`)) === "Rack A 상세", 3000));
+      check("경로·주소에 파일", (await E(`!!document.getElementById("vTrail")`)) === true && String(await E("location.hash")).includes("file=racks"));
+      await E(`document.getElementById("vBack").click()`);
+      await sleep(150);
+      check("← 로 연결해 온 파일", (await E(`document.querySelector(".vtitle").textContent`)) !== "Rack A 상세" && !(await E(`!!document.getElementById("vTrail")`)));
+    } finally {
+      await edge.close();
+    }
+    const edge2 = await openEdge(url + "#file=racks%2Frack-a.archyscape");
+    try {
+      check("#file= 링크로 연결 파일에서 시작", await until(async () => (await edge2.evaluate(`document.querySelector(".vtitle")?.textContent`)) === "Rack A 상세", 6000));
+    } finally {
+      await edge2.close();
+    }
+    await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ layer: "L2", sel: null })`);
+  },
+
   // chrome-slim — 패널 고정 풀기(고를 때만 뜸)·? 단축키·⚙ 레이어 설정·아이콘 막대·레이어 지도 자리/크기/M·시나리오 없으면 단추 하나
   async ({ send, evaluate, tmp }) => {
     const { click, key, center, dragTo } = io(send, evaluate);

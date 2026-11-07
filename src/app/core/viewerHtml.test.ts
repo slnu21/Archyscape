@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sampleDoc } from "./sample";
 import { parseDoc } from "./serialize";
-import { embedCode, embedJson, parseViewerHash, VIEWER_DOC_ID, viewerHash, viewerHtml } from "./viewerHtml";
+import { embedCode, embedJson, parseViewerHash, VIEWER_DOC_ID, VIEWER_LINKED_ID, viewerHash, viewerHtml } from "./viewerHtml";
 
 describe("viewerHtml", () => {
   const doc = { ...sampleDoc(), title: 'A<b>&"제목"</script>' };
@@ -21,6 +21,15 @@ describe("viewerHtml", () => {
     expect(viewerHtml(doc, "", "")).not.toContain("replaceState");
     expect(viewerHtml(doc, "", "", "#</script>")).not.toContain("#</script>");
   });
+  it("연결 파일 묶음은 따로 — 없으면 블록도 없다", () => {
+    expect(html).not.toContain(VIEWER_LINKED_ID);
+    const child = { ...sampleDoc(), title: "</script>랙" };
+    const linked = { root: "hq.archyscape", files: [{ key: "racks/r.archyscape", doc: child }], links: { "hq.archyscape": { "rack-a": "racks/r.archyscape" } } };
+    const h = viewerHtml(doc, "", "", "", linked);
+    const m = new RegExp(`<script type="application/json" id="${VIEWER_LINKED_ID}">([\\s\\S]*?)</script>`).exec(h)!;
+    expect(JSON.parse(m[1])).toEqual(linked);
+    expect(viewerHtml(doc, "", "", "", { ...linked, files: [] })).not.toContain(VIEWER_LINKED_ID);
+  });
   it("embedJson·embedCode", () => {
     expect(JSON.parse(embedJson(JSON.stringify({ a: "</script><!--" })))).toEqual({ a: "</script><!--" });
     expect(embedCode("x</SCRIPT>y", "script")).toBe("x<\\/SCRIPT>y");
@@ -29,7 +38,7 @@ describe("viewerHtml", () => {
 
 describe("뷰어 주소(#)", () => {
   it("읽고 쓰면 같다", () => {
-    const v = { mode: "explode" as const, layer: "L2", sel: "vm-db", impact: "ups-1", scenario: "s1", step: 3 };
+    const v = { mode: "explode" as const, file: "racks/r 1.archyscape", layer: "L2", sel: "vm-db", impact: "ups-1", scenario: "s1", step: 3 };
     expect(parseViewerHash(viewerHash(v))).toEqual(v);
     expect(viewerHash({ mode: "layer" })).toBe("");
   });

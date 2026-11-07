@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { refName } from "../core/ref";
 import { explodeBounds, layerBounds, viewBoxAttr } from "../core/bounds";
 
 import { nodeInfo } from "../core/custom";
@@ -22,8 +23,45 @@ import { EXPLODE_ISO, layerColor } from "../ui/theme";
 const PLAY_MS = 1400;
 const MAX_FIT = 1.2;
 
+/** 연결 파일 묶음을 오가는 뷰어 — ↗ 로 들어가고, 위쪽 경로로 돌아온다. 묶음이 없으면 문서 하나 */
+export function ViewerHost({ docs, links, root, initial }: { docs: Record<string, ArchyDoc>; links: Record<string, Record<string, string>>; root: string; initial: ViewerLink }) {
+  const start = initial.file && docs[initial.file] ? initial.file : root;
+  const [trail, setTrail] = useState<string[]>(start === root ? [root] : [root, start]);
+  /** 주소의 # 는 처음 연 파일에만 */
+  const [first, setFirst] = useState(true);
+  const cur = trail[trail.length - 1];
+  const open = (key: string) => {
+    if (!docs[key]) return;
+    setFirst(false);
+    setTrail((t) => (t.includes(key) ? t.slice(0, t.indexOf(key) + 1) : [...t, key]));
+  };
+  useEffect(() => {
+    document.title = tr().viewer.title(docs[cur].title);
+  }, [cur]);
+  return (
+    <Viewer
+      key={cur}
+      doc={docs[cur]}
+      initial={first ? { ...initial, file: undefined } : { mode: "layer" }}
+      fileKey={cur === root ? undefined : cur}
+      links={links[cur] ?? {}}
+      trail={trail.map((k) => ({ key: k, title: docs[k].title }))}
+      onOpen={open}
+    />
+  );
+}
+
+interface FileNav {
+  /** 연결 파일 key — 맨 위 문서면 없음(주소 # 에 남긴다) */
+  fileKey?: string;
+  /** 요소 id → 묶음 안 연결 파일 key */
+  links?: Record<string, string>;
+  trail?: { key: string; title: string }[];
+  onOpen?: (key: string) => void;
+}
+
 /** 읽기 전용 뷰어 — 내보낸 HTML 파일 하나로 레이어·분해도·관계·영향 분석·흐름 재생을 본다 */
-export function Viewer({ doc, initial }: { doc: ArchyDoc; initial: ViewerLink }) {
+export function Viewer({ doc, initial, fileKey, links = {}, trail = [], onOpen }: { doc: ArchyDoc; initial: ViewerLink } & FileNav) {
   const firstLayer = doc.layers[Math.min(1, doc.layers.length - 1)].id;
   const [mode, setMode] = useState(initial.mode);
   const [layer, setLayer] = useState(initial.layer && layerById(doc, initial.layer) ? initial.layer : firstLayer);
@@ -49,9 +87,9 @@ export function Viewer({ doc, initial }: { doc: ArchyDoc; initial: ViewerLink })
 
   // 주소(#)에 지금 보기를 남긴다 — 링크로 같은 화면을 열 수 있게
   useEffect(() => {
-    const h = viewerHash({ mode, layer, sel: sel ?? undefined, impact: impactId ?? undefined, scenario: scenario ?? undefined, step: step >= 0 ? step : undefined });
+    const h = viewerHash({ mode, file: fileKey, layer, sel: sel ?? undefined, impact: impactId ?? undefined, scenario: scenario ?? undefined, step: step >= 0 ? step : undefined });
     history.replaceState(null, "", h || location.pathname + location.search);
-  }, [mode, layer, sel, impactId, scenario, step]);
+  }, [mode, fileKey, layer, sel, impactId, scenario, step]);
 
   const fitLayer = () => {
     const el = svgRef.current;
@@ -110,7 +148,11 @@ export function Viewer({ doc, initial }: { doc: ArchyDoc; initial: ViewerLink })
     const p = pan.current;
     pan.current = null;
     if (p?.moved) return;
-    const id = (ev.target as Element).closest("[data-id]")?.getAttribute("data-id");
+    // 누르는 동안 svg 가 포인터를 붙잡으면 대상이 svg 가 된다 — 그때는 그 자리의 요소를 다시 찾는다
+    const at = ev.target === ev.currentTarget ? (document.elementFromPoint(ev.clientX, ev.clientY) ?? (ev.target as Element)) : (ev.target as Element);
+    const ref = at.closest("[data-ref]")?.getAttribute("data-ref");
+    if (ref && links[ref]) return onOpen?.(links[ref]);
+    const id = at.closest("[data-id]")?.getAttribute("data-id");
     setSel(id ?? null);
   };
 
@@ -122,6 +164,21 @@ export function Viewer({ doc, initial }: { doc: ArchyDoc; initial: ViewerLink })
     <div className="vw">
       <IconSprite />
       <header className="vh">
+        {trail.length > 1 && (
+          <nav className="vtrail" id="vTrail">
+            <button className="btn" id="vBack" title={t.back} onClick={() => onOpen?.(trail[trail.length - 2].key)}>
+              ←
+            </button>
+            {trail.slice(0, -1).map((x) => (
+              <span key={x.key}>
+                <button className="linkbtn" onClick={() => onOpen?.(x.key)}>
+                  {x.title}
+                </button>
+                <span className="csep">›</span>
+              </span>
+            ))}
+          </nav>
+        )}
         <b className="vtitle">{doc.title}</b>
         <div className="seg" role="tablist">
           <button className={mode === "layer" ? "on" : ""} id="vModeLayer" onClick={() => setMode("layer")}>
@@ -217,7 +274,7 @@ export function Viewer({ doc, initial }: { doc: ArchyDoc; initial: ViewerLink })
 
         <aside className="vside" id="vSide">
           {n ? (
-            <NodeInfo doc={doc} id={n.id} impactOn={impactId === n.id} onImpact={() => setImpactId(impactId === n.id ? null : n.id)} onGo={(id) => (setSel(id), setLayer(nodeById(doc, id)!.layer))} />
+            <NodeInfo doc={doc} id={n.id} impactOn={impactId === n.id} onImpact={() => setImpactId(impactId === n.id ? null : n.id)} onGo={(id) => (setSel(id), setLayer(nodeById(doc, id)!.layer))} linked={links[n.id]} onOpen={onOpen} />
           ) : (
             <div className="meta">{t.sideEmpty}</div>
           )}
@@ -250,7 +307,7 @@ export function Viewer({ doc, initial }: { doc: ArchyDoc; initial: ViewerLink })
   );
 }
 
-function NodeInfo({ doc, id, impactOn, onImpact, onGo }: { doc: ArchyDoc; id: string; impactOn: boolean; onImpact: () => void; onGo: (id: string) => void }) {
+function NodeInfo({ doc, id, impactOn, onImpact, onGo, linked, onOpen }: { doc: ArchyDoc; id: string; impactOn: boolean; onImpact: () => void; onGo: (id: string) => void; linked?: string; onOpen?: (key: string) => void }) {
   const n = nodeById(doc, id)!;
   const look = nodeInfo(doc, n);
   const t = tr().viewer, c = tr().common;
@@ -314,6 +371,16 @@ function NodeInfo({ doc, id, impactOn, onImpact, onGo }: { doc: ArchyDoc; id: st
       {!down.length && !up.length && <div className="meta">{c.none}</div>}
       {es.length > 0 && <div className="sub">{t.sameLayer}</div>}
       {es.map((e) => ref(e.from === id ? e.to : e.from, edgeKindLabel(e.kind), e.from === id ? "→" : "←"))}
+      {n.ref &&
+        (linked ? (
+          <button className="btn wide" id="vOpenLinked" onClick={() => onOpen?.(linked)}>
+            {t.openLinked(refName(n.ref))}
+          </button>
+        ) : (
+          <div className="meta" style={{ marginTop: 10 }}>
+            ↗ {refName(n.ref)} — {t.noLinked}
+          </div>
+        ))}
       <button className={`btn wide ${impactOn ? "on" : ""}`} id="vImpactBtn" onClick={onImpact}>
         {impactOn ? t.impactOff : t.impactOn}
       </button>

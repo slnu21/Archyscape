@@ -1,7 +1,10 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { type Bundle, collectLinked, mapBundle } from "../core/bundle";
+import { readDocument } from "../platform/docio";
+import type { ViewerLinked } from "../core/viewerHtml";
 import { redactDoc } from "../core/redact";
 import { chooseHideIp, useSession } from "./session";
-import { toJson, toMarkdown } from "../core/exporter";
+import { toJson, toMarkdown, toMarkdownBundle } from "../core/exporter";
 import { tr } from "../i18n";
 import { useEditor } from "../store/editor";
 import { ImagePanel } from "./ImagePanel";
@@ -21,7 +24,25 @@ export function ExportModal({ onClose, onSaveFile }: { onClose: () => void; onSa
   const [tab, setTab] = useState<Tab>("md");
   const [copied, setCopied] = useState("");
   const t = tr().export, c = tr().common;
-  const text = tab === "md" ? toMarkdown(doc, { impactOf: impact ?? undefined }) : tab === "json" ? toJson(doc) : "";
+  // 연결 파일 포함(AI 컨텍스트·뷰어) — ↗ 로 이어진 파일을 차례로 읽는다. 맨 위는 지금 고친 그대로
+  const filePath = useEditor((s) => s.filePath);
+  const hasRefs = raw.nodes.some((n) => n.ref);
+  const [withLinked, setWithLinked] = useState(true);
+  const [bundle, setBundle] = useState<Bundle | null>(null);
+  const useLinked = hasRefs && withLinked && !!filePath;
+  useEffect(() => {
+    setBundle(null);
+    if (!useLinked) return;
+    let alive = true;
+    void collectLinked(raw, filePath!, readDocument).then((b) => alive && setBundle(b));
+    return () => {
+      alive = false;
+    };
+  }, [raw, filePath, useLinked]);
+  const shown = useMemo(() => (bundle && useLinked ? (hideIp ? mapBundle(bundle, redactDoc) : bundle) : null), [bundle, useLinked, hideIp]);
+  const linked: ViewerLinked | undefined = shown ? { root: shown.files[0].key, files: shown.files.slice(1).map((f) => ({ key: f.key, doc: f.doc })), links: shown.links } : undefined;
+  const opts = { impactOf: impact ?? undefined };
+  const text = tab === "md" ? (shown ? toMarkdownBundle(shown, opts) : toMarkdown(doc, opts)) : tab === "json" ? toJson(doc) : "";
 
   const copy = async () => {
     try {
@@ -65,13 +86,25 @@ export function ExportModal({ onClose, onSaveFile }: { onClose: () => void; onSa
               <input id="mHideIp" type="checkbox" checked={hideIp} onChange={(e) => void chooseHideIp(e.target.checked)} /> {t.hideIp}
             </label>
             {hideIp && <span className="meta">{t.hideIpTip}</span>}
+            {hasRefs && (tab === "md" || tab === "viewer") && (
+              <>
+                <label className="hideip" title={t.linkedTip}>
+                  <input id="mLinked" type="checkbox" checked={withLinked} onChange={(e) => setWithLinked(e.target.checked)} /> {t.linked}
+                </label>
+                {withLinked && (
+                  <span className="meta" id="mLinkedNote">
+                    {!filePath ? t.linkedNeedSave : shown ? t.linkedCount(shown.files.length - 1, shown.missing.length) : t.linkedLoading}
+                  </span>
+                )}
+              </>
+            )}
           </div>
         )}
         {tab === "image" ? (
           <ImagePanel doc={doc} />
         ) : tab === "viewer" ? (
           <Suspense fallback={<Loading />}>
-            <ViewerPanel doc={doc} />
+            <ViewerPanel doc={doc} linked={linked} />
           </Suspense>
         ) : tab === "agent" ? (
           <Suspense fallback={<Loading />}>
