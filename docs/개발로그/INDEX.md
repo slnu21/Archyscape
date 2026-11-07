@@ -6,6 +6,10 @@
 
 <!-- 한 줄 형식: - [(NN) 제목(출처) — 무엇을 왜 · 핵심 파일·수치·함정 압축](파일명.md)
 
+## 2026-11-07
+
+- [(01) ux-review — 실제 마우스로 3차 항목 확인(24 PASS)·닐슨 10원칙 점검·규모 측정(scripts/perf.mjs: 2,500개 끌기 82ms)·경쟁 비교 → 4차 개선 순서 6단계](2026-11-07-01-ux-review.md)
+
 ## 2026-07-05
 - [(01) export-html 복귀 카드 — .md/.html 내보내기 파이프라인 추가(MarkdownExporter/HtmlExporter). 검증 build 0/0](2026-07-05-01-export-html.md)
 -->
