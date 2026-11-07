@@ -14,6 +14,10 @@ export interface Prefs {
   vncViewer?: string;
   /** 내보내기에서 IP 숨기기 */
   hideIp?: boolean;
+  /** 레이어 지도 접기 */
+  navFolded?: boolean;
+  /** 시나리오 단계 목록 접기 */
+  tlFolded?: boolean;
 }
 
 export function parsePrefs(text: string | null): Prefs {
@@ -25,6 +29,8 @@ export function parsePrefs(text: string | null): Prefs {
     if (raw?.attrMode === "hover" || raw?.attrMode === "always") out.attrMode = raw.attrMode;
     if (typeof raw?.vncViewer === "string" && raw.vncViewer) out.vncViewer = raw.vncViewer;
     if (typeof raw?.hideIp === "boolean") out.hideIp = raw.hideIp;
+    if (typeof raw?.navFolded === "boolean") out.navFolded = raw.navFolded;
+    if (typeof raw?.tlFolded === "boolean") out.tlFolded = raw.tlFolded;
     return out;
   } catch {
     return {};

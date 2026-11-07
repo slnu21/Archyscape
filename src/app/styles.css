@@ -136,6 +136,15 @@ body.peek #ghost { opacity: .6; } /* Alt 를 누르는 동안 들여다보기 */
 #nav .nh { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--nav-muted); letter-spacing: .4px; margin-bottom: 2px; }
 #nav .nh button { border: 0; background: rgba(255, 255, 255, .08); color: var(--nav-text); border-radius: 6px; padding: 2px 8px; font-size: 11px; }
 #navsvg { display: block; }
+#nav .nhb { display: flex; gap: 4px; }
+#nav.folded { padding: 6px 8px 6px 12px; }
+#nav.folded .nh { margin: 0; gap: 10px; color: var(--nav-text); letter-spacing: 0; }
+/* 작은 창에서는 레이어 지도를 줄인다(viewBox 라 비율 유지) */
+@media (max-width: 1400px), (max-height: 800px) {
+  #navsvg { width: 240px; height: auto; }
+}
+/* 작게 볼 때 읽히지 않는 글자 숨기기(LOD) */
+.lod-lo .node .sb, .lod-lo .attrs, .lod-lo .ubadge { display: none; }
 .np { cursor: pointer; transition: transform .18s ease; }
 .np:hover { transform: translateY(-5px); }
 .np .npl { fill: currentColor; fill-opacity: .13; stroke: currentColor; stroke-opacity: .55; stroke-width: 1; }

@@ -41,6 +41,9 @@ type Drag =
   | { kind: "resize"; id: string; base: ArchyDoc; sx: number; sy: number; w: number; h: number }
   | { kind: "pan"; cx: number; cy: number; vx: number; vy: number };
 
+/** 이 배율 아래면 카드 설명(11px)이 8px 아래로 작아진다 — 숨긴다 */
+const LOD_K = 0.75;
+
 export function Canvas() {
   const doc = useEditor((s) => s.doc);
   const layer = useEditor((s) => s.layer);
@@ -238,7 +241,8 @@ export function Canvas() {
     <svg
       id="cv"
       ref={svgRef}
-      className={drag.current?.kind === "pan" ? "panning" : ""}
+      // 작게 볼 때는 읽히지 않는 설명·속성 글자를 숨긴다(LOD)
+      className={`${drag.current?.kind === "pan" ? "panning" : ""} ${view.k < LOD_K ? "lod-lo" : ""}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
