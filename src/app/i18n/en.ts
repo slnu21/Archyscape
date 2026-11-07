@@ -189,6 +189,27 @@ export const en: Dict = {
     grew: (name: string, more: number, pushed: number) => `${name}${more ? ` and ${more} more` : ""} grew${pushed ? ` · pushed ${pushed} neighbor(s) aside` : ""}`,
   },
 
+  intro: {
+    title: "New to Archyscape? Three things to know",
+    tips: [
+      "**Layers** — draw building → equipment → virtualization → services stacked on the same spot. Switch with the map at the bottom right or [[PgUp]]/[[PgDn]].",
+      "**Placing on = relation** — drop something on an element below and a relation like \"runs on\" is made; they move together (hold [[Shift]] to move alone).",
+      "**Use it** — select an element for **Impact**, exploded view ([[E]]), scenario playback ([[Space]]), and **Export** for AI, images and the viewer. Find with [[Ctrl+F]].",
+    ],
+    ok: "Got it",
+  },
+
+  empty: {
+    title: "This document is empty — here's how to start",
+    lines: [
+      "Drag items from the palette on the left, or **click** one to add it at the center.",
+      "Have an asset list in Excel? **Import CSV** brings it in at once.",
+      "Build up from the bottom layer (building) to the top (services).",
+    ],
+    importCsv: "Import CSV…",
+    sample: "Open the sample",
+  },
+
   find: {
     ph: "Find by name, IP or attribute",
     hint: "↑↓ choose · Enter go · Esc close",

@@ -18,7 +18,7 @@ export function ExternalBar() {
       <button className="btn primary" id="extReload" onClick={() => void reloadExternal()}>
         {t.reload}
       </button>
-      <button className="btn" id="extDismiss" title={t.ignoreTip} onClick={dismissExternal}>
+      <button className="btn" id="extDismiss" title={t.ignoreTip} aria-label={t.ignoreTip} onClick={dismissExternal}>
         {t.ignore}
       </button>
     </div>

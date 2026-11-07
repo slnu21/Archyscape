@@ -69,7 +69,7 @@ export function RackSection({ id }: { id: string }) {
         ))}
       </div>
       {unplaced.length > 0 && (
-        <button className="btn wide" id="rackAuto" title={t.autoTip} onClick={() => apply((d) => autoPlace(d, id))}>
+        <button className="btn wide" id="rackAuto" title={t.autoTip} aria-label={t.autoTip} onClick={() => apply((d) => autoPlace(d, id))}>
           {t.auto(unplaced.length)}
         </button>
       )}

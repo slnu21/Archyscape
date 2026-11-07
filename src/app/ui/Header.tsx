@@ -36,10 +36,10 @@ export function Header({ onExport, fileMenu }: { onExport: () => void; fileMenu?
       </div>
       <div className="spacer" />
       <div className="seg">
-        <button id="bUndo" disabled={!canUndo} onClick={() => st().undo()} title={t.undo}>
+        <button id="bUndo" disabled={!canUndo} onClick={() => st().undo()} title={t.undo} aria-label={t.undo}>
           ↶
         </button>
-        <button id="bRedo" disabled={!canRedo} onClick={() => st().redo()} title={t.redo}>
+        <button id="bRedo" disabled={!canRedo} onClick={() => st().redo()} title={t.redo} aria-label={t.redo}>
           ↷
         </button>
       </div>

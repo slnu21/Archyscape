@@ -15,6 +15,7 @@ import { Explode } from "./ui/Explode";
 import { exportFile, newDocument, openFile, openInitial, saveFile } from "./ui/fileActions";
 import { FileMenu } from "./ui/FileMenu";
 import { FindBox, openFind } from "./ui/FindBox";
+import { EmptyHint, Intro } from "./ui/Onboarding";
 import { ImportModal } from "./ui/ImportModal";
 import { Header } from "./ui/Header";
 import { IconSprite } from "./ui/icons";
@@ -211,6 +212,8 @@ export default function App() {
           <Timeline />
           {mode === "edit" && <Navigator />}
           <FindBox />
+          {mode === "edit" && <EmptyHint />}
+          <Intro />
         </main>
         <Panel />
       </div>
@@ -233,13 +236,13 @@ function ZoomButtons() {
   };
   return (
     <div className="zoom">
-      <button id="zIn" title={tr().zoom.in} onClick={() => zoom(1.2)}>
+      <button id="zIn" title={tr().zoom.in} aria-label={tr().zoom.in} onClick={() => zoom(1.2)}>
         ＋
       </button>
-      <button id="zOut" title={tr().zoom.out} onClick={() => zoom(1 / 1.2)}>
+      <button id="zOut" title={tr().zoom.out} aria-label={tr().zoom.out} onClick={() => zoom(1 / 1.2)}>
         －
       </button>
-      <button id="zFit" title={tr().zoom.fit} onClick={() => fitToStage(document.getElementById("cv"))}>
+      <button id="zFit" title={tr().zoom.fit} aria-label={tr().zoom.fit} onClick={() => fitToStage(document.getElementById("cv"))}>
         ⤢
       </button>
       <button id="zFind" title={tr().find.open} aria-label={tr().find.open} onClick={openFind}>

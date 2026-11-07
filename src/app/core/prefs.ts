@@ -18,6 +18,8 @@ export interface Prefs {
   navFolded?: boolean;
   /** 시나리오 단계 목록 접기 */
   tlFolded?: boolean;
+  /** 첫 실행 안내를 봤다 */
+  introDone?: boolean;
 }
 
 export function parsePrefs(text: string | null): Prefs {
@@ -31,6 +33,7 @@ export function parsePrefs(text: string | null): Prefs {
     if (typeof raw?.hideIp === "boolean") out.hideIp = raw.hideIp;
     if (typeof raw?.navFolded === "boolean") out.navFolded = raw.navFolded;
     if (typeof raw?.tlFolded === "boolean") out.tlFolded = raw.tlFolded;
+    if (typeof raw?.introDone === "boolean") out.introDone = raw.introDone;
     return out;
   } catch {
     return {};

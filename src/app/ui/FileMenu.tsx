@@ -65,7 +65,7 @@ export function FileMenu() {
               <div className="dsub">{t.recent}</div>
               <div id="mRecent">
                 {recent.map((p) => (
-                  <button key={p} className="recent" data-path={p} title={p} onClick={run(() => openRecent(p))}>
+                  <button key={p} className="recent" data-path={p} title={p} aria-label={p} onClick={run(() => openRecent(p))}>
                     <span className="rname">{baseName(p)}</span>
                     <span className="rdir">{p.slice(0, Math.max(0, p.length - baseName(p).length - 1))}</span>
                   </button>

@@ -254,6 +254,19 @@ select.inl { border: 1px solid var(--line); background: var(--panel-2); border-r
 .imptable tr.skip td { color: var(--danger); }
 .imptable tr.update td:nth-child(5) { color: var(--accent); }
 .mbox.imp > .meta { padding: 6px 14px 0; font-size: 12px; }
+/* 첫 실행 안내 · 빈 문서 안내 */
+#intro { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 40px)); background: var(--panel); border: 1px solid var(--accent); border-radius: 12px; box-shadow: var(--shadow); padding: 12px 14px; z-index: 4; font-size: 13px; }
+#intro ol { margin: 8px 0 10px; padding-left: 20px; display: grid; gap: 5px; color: var(--text); }
+/* 안내 위로도 끌어 놓을 수 있게 — 단추만 눌린다 */
+#intro { pointer-events: none; }
+#intro .btn { float: right; margin-top: -4px; pointer-events: auto; }
+#emptyHint { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -60%); width: min(440px, calc(100% - 40px)); background: var(--panel); border: 1px dashed var(--line); border-radius: 14px; padding: 16px 18px; pointer-events: none; font-size: 13px; color: var(--muted); }
+#emptyHint b { color: var(--text); font-size: 14px; }
+#emptyHint ul { margin: 8px 0 12px; padding-left: 18px; display: grid; gap: 4px; }
+#emptyHint .row { display: flex; gap: 8px; }
+#emptyHint .btn { pointer-events: auto; }
+/* 키보드로 고른 팔레트 항목 */
+#palette .item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* 찾기 */
 #find { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); width: min(460px, calc(100% - 40px)); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 8px; z-index: 5; }
 #find input { width: 100%; border: 1px solid var(--accent); background: var(--panel-2); border-radius: 8px; padding: 7px 10px; font-size: 14px; }

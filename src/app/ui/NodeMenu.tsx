@@ -53,7 +53,7 @@ export function NodeMenu({ id, x, y, onClose }: { id: string; x: number; y: numb
           <button className="ep-open" data-i={i} onClick={run(() => void connect(e))}>
             {endpointLabel(e)}
           </button>
-          <button className="ep-copy" title={t.copy} onClick={run(() => void copyTarget(e))}>
+          <button className="ep-copy" title={t.copy} aria-label={t.copy} onClick={run(() => void copyTarget(e))}>
             ⧉
           </button>
         </div>

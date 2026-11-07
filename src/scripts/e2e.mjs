@@ -1394,6 +1394,42 @@ const suites = [
     await evaluate(`${S}.load(${sample}, null)`);
     await evaluate(`${S}.set({ layer: "L2", sel: null })`);
   },
+
+  // onboarding — 첫 실행 안내(한 번), 빈 문서 안내, 팔레트 클릭·Enter 로 넣기, 아이콘 단추 이름
+  async ({ send, evaluate, tmp }) => {
+    const { click, key, center } = io(send, evaluate);
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    const X = "window.__archyscapeSession";
+    const prefs = () => JSON.parse(fs.readFileSync(path.join(tmp, "state", "prefs.json"), "utf8"));
+    await evaluate(`${X}.useSession.setState({ introDone: false })`);
+    check("첫 실행 안내", String(await evaluate(`document.getElementById("intro")?.textContent ?? ""`)).includes("세 가지"));
+    await press("#introOk");
+    check("안내를 닫으면 다시 나오지 않게 기억", (await evaluate(`!!document.getElementById("intro")`)) === false && (await until(async () => prefs().introDone === true, 2000)));
+
+    // 빈 문서 — 레이어 넷, 가운데 안내(끌어 놓기는 캔버스로 지나간다)
+    await evaluate(`${S}.load({ schema: "archyscape/0.1", title: "빈", layers: [{ id: "L0", name: "건물·공간", kind: "site" }, { id: "L1", name: "인프라 장비", kind: "infra" }, { id: "L2", name: "가상화", kind: "virtual" }, { id: "L3", name: "서비스", kind: "service" }], nodes: [], edges: [], links: [], scenarios: [] }, null)`);
+    await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: null, view: { x: 0, y: 0, k: 1 } })`);
+    await sleep(100);
+    check("빈 문서 안내와 단추", String(await evaluate(`document.getElementById("emptyHint")?.textContent ?? ""`)).includes("CSV 가져오기") && (await evaluate(`getComputedStyle(document.getElementById("emptyHint")).pointerEvents`)) === "none");
+    // 팔레트 클릭 → 화면 가운데에
+    await press('#palette .item[data-type="server"]');
+    const one = await evaluate(`(() => { const s = ${S}; const n = s.doc.nodes[0]; const r = document.getElementById("cv").getBoundingClientRect(); return [s.doc.nodes.length, n?.type, n?.layer, s.sel?.id === n?.id, Math.abs(n.x - r.width / 2) <= 10 && Math.abs(n.y - r.height / 2) <= 10].join(","); })()`);
+    check("팔레트를 누르면 화면 가운데에 넣고 고른다", one === "1,server,L1,true,true", one);
+    check("요소가 생기면 빈 문서 안내가 사라진다", (await evaluate(`!!document.getElementById("emptyHint")`)) === false);
+    await press('#palette .item[data-type="server"]');
+    check("한 번 더 누르면 겹치지 않게 비켜 놓는다", (await evaluate(`(() => { const [a, b] = ${S}.doc.nodes; return a.x !== b.x && a.y !== b.y; })()`)) === true);
+    // 키보드 — 팔레트 항목에서 Enter
+    await evaluate(`document.querySelector('#palette .item[data-type="switch"]').focus()`);
+    await key("Enter");
+    check("팔레트 항목에서 Enter 로 넣기", (await evaluate(`${S}.doc.nodes.at(-1)?.type`)) === "switch");
+    check("아이콘 단추에 이름(스크린 리더)", (await evaluate(`["bUndo", "bRedo", "zIn", "zFit", "zFind", "navAdd", "bPrev"].every((id) => !!document.getElementById(id)?.getAttribute("aria-label"))`)) === true);
+    const sample = fs.readFileSync(path.join(here, "fixtures", "sample.archyscape"), "utf8").trim();
+    await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ layer: "L2", sel: null })`);
+  },
 ];
 
 let app;
@@ -1403,7 +1439,8 @@ const stateDir = path.join(tmp, "state");
 fs.copyFileSync(path.join(here, "fixtures", "sample.archyscape"), docPath);
 // 화면 언어는 한국어로 고정(검사 문자열이 한국어) — OS 언어와 상관없이
 fs.mkdirSync(stateDir, { recursive: true });
-fs.writeFileSync(path.join(stateDir, "prefs.json"), JSON.stringify({ lang: "ko" }));
+// 첫 실행 안내는 끈다(onboarding 시나리오가 따로 켜서 본다)
+fs.writeFileSync(path.join(stateDir, "prefs.json"), JSON.stringify({ lang: "ko", introDone: true }));
 try {
   app = spawn(exe, [docPath], {
     // 최근 목록·복구본은 임시 폴더로 — 사용자의 실제 앱 상태를 건드리지 않는다

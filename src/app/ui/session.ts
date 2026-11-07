@@ -28,9 +28,11 @@ interface SessionState {
   hideIp: boolean;
   navFolded: boolean;
   tlFolded: boolean;
+  /** 설정을 읽기 전에는 true(안내가 깜빡이지 않게) */
+  introDone: boolean;
 }
 
-export const useSession = create<SessionState>(() => ({ recent: [], library: [], offer: null, attrMode: "hover", vncViewer: null, hideIp: false, navFolded: false, tlFolded: false }));
+export const useSession = create<SessionState>(() => ({ recent: [], library: [], offer: null, attrMode: "hover", vncViewer: null, hideIp: false, navFolded: false, tlFolded: false, introDone: true }));
 
 /** 마지막으로 복구본에 쓴 문서 — 같은 문서를 다시 쓰지 않게 */
 let written: ArchyDoc | null = null;
@@ -114,13 +116,18 @@ export async function dismissRecovery() {
 export async function loadPrefs() {
   const p = parsePrefs(await readState(PREFS_FILE));
   setLang(p.lang ?? detectLang(navigator.language));
-  useSession.setState({ attrMode: p.attrMode ?? "hover", vncViewer: p.vncViewer ?? null, hideIp: !!p.hideIp, navFolded: !!p.navFolded, tlFolded: !!p.tlFolded });
+  useSession.setState({ attrMode: p.attrMode ?? "hover", vncViewer: p.vncViewer ?? null, hideIp: !!p.hideIp, navFolded: !!p.navFolded, tlFolded: !!p.tlFolded, introDone: !!p.introDone });
 }
 
 /** 설정 한 가지를 바꾸고 기억한다 */
 async function savePref(patch: Prefs) {
   const p = parsePrefs(await readState(PREFS_FILE));
   await writeState(PREFS_FILE, serializePrefs({ ...p, ...patch }));
+}
+
+export async function finishIntro() {
+  useSession.setState({ introDone: true });
+  await savePref({ introDone: true });
 }
 
 /** 레이어 지도·단계 목록 접기 — 기억한다 */
