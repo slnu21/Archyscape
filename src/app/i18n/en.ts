@@ -304,6 +304,7 @@ export const en: Dict = {
     dsY: ["Space vertically", "Even vertical spacing (3 or more)"],
     duplicate: "Duplicate",
     multiHint: "Ctrl+click to add or remove · Shift+drag on empty space to box-select · arrow keys nudge",
+    aboveShort: (li: number, type: string) => `↑ L${li} ${type}`,
     impactTitle: (name: string) => `Impact · ${name}`,
     crossTitle: "Into detail files",
     crossCount: (n: number) => `all ${n} element(s)`,
