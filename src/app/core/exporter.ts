@@ -8,6 +8,7 @@ import { rackUnits, uLabel } from "./rack";
 import { edgesOfLayer, nodeById, nodesOfLayer } from "./query";
 import type { ArchyDoc } from "./types";
 import type { Bundle } from "./bundle";
+import { crossImpact } from "./crossImpact";
 
 /**
  * AI 에이전트 프롬프트에 그대로 붙이는 Markdown 컨텍스트.
@@ -77,7 +78,13 @@ export const toJson = (doc: ArchyDoc) => JSON.stringify(doc, null, 2);
  */
 export function toMarkdownBundle(b: Bundle, opts: { impactOf?: string } = {}): string {
   const [root, ...rest] = b.files;
-  const out = [toMarkdown(root.doc, opts)];
+  let head = toMarkdown(root.doc, opts);
+  // 영향 분석은 상세 파일까지(ADR 0004) — 이 파일 영향 분석 절 끝에 한 줄
+  if (opts.impactOf && nodeById(root.doc, opts.impactOf)) {
+    const cross = crossImpact(b, root.key, impactOf(root.doc, opts.impactOf));
+    if (cross.length) head = `${head.trimEnd()}\n- 상세 파일까지: ${cross.map((c) => `\`${c.key}\` ${c.title}(요소 ${c.count}개 전체)`).join(" · ")}\n`;
+  }
+  const out = [head];
   if (rest.length || b.missing.length) out.push("---", "", `> 아래는 ↗ 로 연결한 다른 파일 ${rest.length}개. id 는 파일마다 따로다(경로는 \`${root.key}\` 폴더 기준).`, "");
   for (const f of rest) {
     const from = b.files.find((x) => x.key === f.via?.file);

@@ -1661,6 +1661,50 @@ const suites = [
     await evaluate(`${S}.set({ layer: "L2", sel: null })`);
   },
 
+  // cross-file — 상세 파일까지 영향 분석(걸린 상세 파일은 전체)·찾기·AI 컨텍스트
+  async ({ send, evaluate, tmp, docPath }) => {
+    const { click, key, center, typeInto } = io(send, evaluate);
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    fs.mkdirSync(path.join(tmp, "racks"), { recursive: true });
+    const mk = (title, nodes) => ({ schema: "archyscape/0.1", title, layers: [{ id: "L1", name: "장비", kind: "infra" }], nodes, edges: [], links: [], scenarios: [] });
+    fs.writeFileSync(path.join(tmp, "racks", "rack-a.archyscape"), JSON.stringify(mk("Rack A 상세", [{ id: "sv-9", layer: "L1", type: "server", name: "DB 서버 9", x: 300, y: 200, ref: "shelf.archyscape" }, { id: "sv-8", layer: "L1", type: "server", name: "앱 서버 8", x: 500, y: 200 }])));
+    fs.writeFileSync(path.join(tmp, "racks", "shelf.archyscape"), JSON.stringify(mk("디스크 셸프", [{ id: "d1", layer: "L1", type: "storage", name: "셸프 1", x: 300, y: 200 }])));
+    const sample = fs.readFileSync(path.join(here, "fixtures", "sample.archyscape"), "utf8").trim();
+    await evaluate(`${S}.load(${sample}, ${JSON.stringify(docPath)})`);
+    await evaluate(`${S}.apply((d) => ({ ...d, nodes: d.nodes.map((n) => (n.id === "rack-a" ? { ...n, ref: "racks/rack-a.archyscape" } : n)) }))`);
+    await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: { type: "node", id: "ups-1" }, impact: "ups-1" })`);
+    const cross = () => evaluate(`document.getElementById("pImpCross")?.textContent ?? ""`);
+    check("영향 분석 — 상세 파일까지(걸린 파일은 전체, 그 안의 상세 파일도)", await until(async () => String(await cross()).includes("Rack A 상세") && String(await cross()).includes("디스크 셸프"), 4000), await cross());
+    check("파일마다 요소 수", String(await cross()).includes("요소 2개 전체") && String(await cross()).includes("요소 1개 전체"));
+    await evaluate(`${S}.set({ impact: "fw", sel: { type: "node", id: "fw" } })`);
+    await sleep(300);
+    check("상세 파일이 걸린 요소가 영향 밖이면 없다", !(await evaluate(`!!document.getElementById("pImpCross")`)));
+    await evaluate(`${S}.set({ impact: "ups-1", sel: { type: "node", id: "ups-1" } })`);
+    await until(async () => String(await cross()).includes("Rack A 상세"), 4000);
+    await press('#pImpCross [data-file="racks/rack-a.archyscape"]');
+    check("누르면 그 상세 파일 탭", await until(async () => String(await evaluate(`${S}.filePath`)).endsWith("rack-a.archyscape"), 3000));
+    await key("w", CTRL);
+    await sleep(100);
+    // AI 컨텍스트
+    await press("#bExport");
+    check("AI 컨텍스트 영향 분석에 상세 파일까지", await until(async () => String(await evaluate(`document.getElementById("mBody")?.textContent ?? ""`)).includes("- 상세 파일까지: `racks/rack-a.archyscape` Rack A 상세(요소 2개 전체)"), 4000));
+    await key("Escape");
+    // 찾기
+    await evaluate(`${S}.set({ impact: null, sel: null })`);
+    await key("f", CTRL);
+    await typeInto("#findQ", "DB 서버 9");
+    check("찾기 — 상세 파일 안의 요소도(파일 이름과)", await until(async () => String(await evaluate(`document.querySelector('#findList [data-file]')?.textContent ?? ""`)).includes("rack-a"), 4000));
+    await key("Enter");
+    check("고르면 그 파일 탭에서 그 요소로", await until(async () => String(await evaluate(`${S}.filePath`)).endsWith("rack-a.archyscape") && (await evaluate(`${S}.sel?.id`)) === "sv-9", 3000));
+    await key("w", CTRL);
+    await sleep(100);
+    await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ layer: "L2", sel: null })`);
+  },
+
   // chrome-slim — 패널 고정 풀기(고를 때만 뜸)·? 단축키·⚙ 레이어 설정·아이콘 막대·레이어 지도 자리/크기/M·시나리오 없으면 단추 하나
   async ({ send, evaluate, tmp }) => {
     const { click, key, center, dragTo } = io(send, evaluate);

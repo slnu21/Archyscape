@@ -4,6 +4,10 @@ import { centerOn, findNodes, type FindHit } from "../core/find";
 import { layerIndex } from "../core/query";
 import { tr, typeLabel } from "../i18n";
 import { useEditor } from "../store/editor";
+import { findInBundle } from "../core/crossImpact";
+import { refName } from "../core/ref";
+import { useLinkedBundle } from "./detail";
+import { openFileInTab } from "./tabs";
 
 const useFind = create<{ open: boolean; seq: number }>(() => ({ open: false, seq: 0 }));
 
@@ -31,7 +35,10 @@ export function FindBox() {
   const [q, setQ] = useState("");
   const [at, setAt] = useState(0);
   const input = useRef<HTMLInputElement>(null);
-  const hits = useMemo(() => findNodes(doc, q, 12), [doc, q]);
+  const local = useMemo(() => findNodes(doc, q, 12), [doc, q]);
+  // 상세 파일에서도(ADR 0004) — 이 파일 결과 다음에, 파일 이름과 함께
+  const bundle = useLinkedBundle(open);
+  const hits: (FindHit & { file?: string; path?: string })[] = useMemo(() => [...local, ...(bundle ? findInBundle(bundle, q) : [])], [local, bundle, q]);
   const t = tr().find;
 
   useEffect(() => {
@@ -43,10 +50,11 @@ export function FindBox() {
 
   if (!open) return null;
   const close = () => useFind.setState({ open: false });
-  const go = (h: FindHit | undefined) => {
+  const go = async (h: (typeof hits)[number] | undefined) => {
     if (!h) return;
-    goTo(h.id);
     close();
+    if (h.path && !(await openFileInTab(h.path))) return;
+    goTo(h.id);
   };
   return (
     <div id="find" role="search">
@@ -71,18 +79,18 @@ export function FindBox() {
             setAt((i) => Math.max(0, i - 1));
           } else if (e.key === "Enter") {
             e.preventDefault();
-            go(hits[at]);
+            void go(hits[at]);
           }
         }}
       />
       {q.trim() && (
         <ul id="findList">
           {hits.map((h, i) => (
-            <li key={h.id}>
-              <button className={i === at ? "on" : ""} data-id={h.id} onMouseEnter={() => setAt(i)} onClick={() => go(h)}>
-                <em>L{layerIndex(doc, h.layer)}</em>
+            <li key={`${h.file ?? ""}:${h.id}`}>
+              <button className={`${i === at ? "on" : ""} ${h.file ? "other" : ""}`} data-id={h.id} data-file={h.file} onMouseEnter={() => setAt(i)} onClick={() => void go(h)}>
+                <em title={h.file}>{h.file ? `↗ ${refName(h.file)}` : `L${layerIndex(doc, h.layer)}`}</em>
                 <b>{h.name}</b>
-                <span>{h.via ?? typeLabel(doc.nodes.find((n) => n.id === h.id)?.type ?? "")}</span>
+                <span>{h.via ?? (h.file ? "" : typeLabel(doc.nodes.find((n) => n.id === h.id)?.type ?? ""))}</span>
               </button>
             </li>
           ))}

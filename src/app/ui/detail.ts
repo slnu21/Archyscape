@@ -1,7 +1,9 @@
 // 상세 파일 — 새로 만들기·떼어 내기·끊긴 연결 찾기. 6차 2 `link-flow`.
 // 새 파일은 이 문서 폴더에 요소 이름으로 제안하고(대화상자), 연결은 그 폴더 기준 상대 경로로 적는다.
 
+import { useEffect, useState } from "react";
 import { create } from "zustand";
+import { type Bundle, collectLinked } from "../core/bundle";
 import * as C from "../core/commands";
 import { canExtract, extractDetail } from "../core/extract";
 import { DOC_EXT, safeFileStem } from "../core/filename";
@@ -9,7 +11,7 @@ import { nodeById } from "../core/query";
 import { refName, relRef, resolveRef, samePath } from "../core/ref";
 import type { ArchyDoc } from "../core/types";
 import { tr } from "../i18n";
-import { askYes, fileMtime, inTauri, pickSaveDocPath, writeDocument } from "../platform/docio";
+import { askYes, fileMtime, inTauri, pickSaveDocPath, readDocument, writeDocument } from "../platform/docio";
 import { useEditor } from "../store/editor";
 import { openInTab, useTabs } from "./tabs";
 import { showToast } from "./Toast";
@@ -90,4 +92,20 @@ export async function checkRefs() {
   }
   // 그사이 다른 탭·문서로 바뀌었으면 버린다
   if (refsKey(useEditor.getState().doc, useEditor.getState().filePath) === key) useRefCheck.setState({ missing });
+}
+
+/** 지금 파일에서 ↗ 로 이어진 상세 파일 묶음(저장된 내용) — 찾기·영향 분석이 쓴다. 연결이 바뀌면 다시 읽는다. ADR 0004 */
+export function useLinkedBundle(enabled: boolean): Bundle | null {
+  const key = useEditor((s) => refsKey(s.doc, s.filePath));
+  const [got, setGot] = useState<{ key: string; b: Bundle } | null>(null);
+  useEffect(() => {
+    const { doc, filePath } = useEditor.getState();
+    if (!enabled || !filePath || !doc.nodes.some((n) => n.ref)) return;
+    let alive = true;
+    void collectLinked(doc, filePath, readDocument).then((b) => alive && setGot({ key, b }));
+    return () => {
+      alive = false;
+    };
+  }, [enabled, key]);
+  return enabled && got?.key === key ? got.b : null;
 }
