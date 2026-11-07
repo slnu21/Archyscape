@@ -1,6 +1,6 @@
 [package]
 name = "archyscape"
-version = "0.2.0"
+version = "0.2.1"
 description = "Archyscape — 레이어로 쌓아 보는 인프라 아키텍처 디자인 툴"
 authors = ["slnu21"]
 license = "MIT"
