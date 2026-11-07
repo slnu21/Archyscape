@@ -30,7 +30,7 @@
 
 ## 시작하기
 
-- Windows 10/11 (WebView2). 설치 파일 `Archyscape_0.2.1_x64-setup.exe`(사용자 단위 설치, `.archyscape` 파일 연결) 또는 단일 실행 파일.
+- Windows 10/11 (WebView2). 설치 파일 `Archyscape_0.2.2_x64-setup.exe`(사용자 단위 설치, `.archyscape` 파일 연결) 또는 단일 실행 파일.
 - 처음 켜면 예제 문서 "본사 IT 인프라"가 열립니다. **파일 ▾ → 새 문서**로 빈 4레이어 문서를 시작하세요.
 - 문서는 로컬 `.archyscape`(JSON) 파일입니다. 네트워크를 쓰지 않습니다.
 - **파일 ▾**에 최근 파일 8개가 나옵니다. 저장하지 않은 변경은 15초마다 별도 복구본(앱 데이터 폴더)에 남아, 앱이 비정상 종료돼도 다음 시작 때 복구할 수 있습니다. 사용자의 파일을 덮어쓰지는 않습니다.
@@ -110,7 +110,7 @@ Infrastructure diagrams are usually a single picture, so it's hard to trace whic
 
 ## Getting started
 
-- Windows 10/11 (WebView2). Use the installer `Archyscape_0.2.1_x64-setup.exe` (per-user, registers `.archyscape`) or the single executable.
+- Windows 10/11 (WebView2). Use the installer `Archyscape_0.2.2_x64-setup.exe` (per-user, registers `.archyscape`) or the single executable.
 - The sample "본사 IT 인프라" (HQ IT infrastructure) opens on first launch. Start a blank 4-layer document with **파일 ▾ → 새 문서** (File → New).
 - Documents are local `.archyscape` (JSON) files. No network access.
 - **파일 ▾** (File) lists the 8 most recent files. Unsaved changes are written every 15 s to a separate recovery copy in the app data folder (never over your file) and offered for restore on the next launch after a crash.
