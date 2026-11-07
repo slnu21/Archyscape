@@ -2,4 +2,5 @@
 
 최신순 · newest first.
 
+- [v0.2.1](v0.2.1.md) — 2026-11-07 · 요소 패널 줄이기·긴 이름 넘침·영향 분석 결과 보이기 / shorter panel, long names, impact visible
 - [v0.2.0](v0.2.0.md) — 2026-11-07 · 첫 릴리스(레이어·영향 분석·상세 파일·탭·CSV 가져오기·HTML 뷰어) / first release

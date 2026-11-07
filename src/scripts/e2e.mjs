@@ -706,7 +706,9 @@ const suites = [
     await click(10, 10);
     await typeInto("#docTitle", "자동 저장 테스트");
     await sleep(80);
-    check("변경이 있으면 복구본을 쓴다", (await evaluate(`${X}.autosaveNow()`)) === true && fs.existsSync(recFile));
+    // 15초마다 도는 자동 저장이 먼저 썼을 수도 있다 — 반환값이 아니라 복구본 내용을 본다
+    await evaluate(`${X}.autosaveNow()`);
+    check("변경이 있으면 복구본을 쓴다", fs.existsSync(recFile) && JSON.parse(fs.readFileSync(recFile, "utf8")).items?.[0]?.doc.title === "자동 저장 테스트");
     const rec = JSON.parse(fs.readFileSync(recFile, "utf8"));
     check("복구본에 문서·원래 경로", rec.items[0].doc.title === "자동 저장 테스트" && rec.items[0].filePath === docPath);
     check("사용자의 파일은 그대로", fs.readFileSync(docPath, "utf8") === onDisk);
