@@ -707,7 +707,7 @@ const suites = [
     await sleep(80);
     check("변경이 있으면 복구본을 쓴다", (await evaluate(`${X}.autosaveNow()`)) === true && fs.existsSync(recFile));
     const rec = JSON.parse(fs.readFileSync(recFile, "utf8"));
-    check("복구본에 문서·원래 경로", rec.doc.title === "자동 저장 테스트" && rec.filePath === docPath);
+    check("복구본에 문서·원래 경로", rec.items[0].doc.title === "자동 저장 테스트" && rec.items[0].filePath === docPath);
     check("사용자의 파일은 그대로", fs.readFileSync(docPath, "utf8") === onDisk);
     check("같은 문서는 다시 쓰지 않는다", (await evaluate(`${X}.autosaveNow()`)) === false);
     await click(10, 10);
@@ -1462,6 +1462,8 @@ const suites = [
     check("Alt+← 로 연결해 온 파일로", String(await evaluate(`${S}.filePath`)) === docPath && (await evaluate(`${S}.doc.nodes.find((n) => n.id === "rack-a").ref`)) === "racks/rack-a.archyscape");
     check("탭마다 되돌리기 기록", (await evaluate(`${S}.history.past.length`)) === 1 && (await evaluate(`${S}.layer`)) === "L1");
     check("다른 탭의 변경 표시는 남는다", (await evaluate(`[...document.querySelectorAll("#tabs .tab")].filter((t) => t.querySelector(".dirty")).length`)) === 2);
+    const recFile = path.join(tmp, "state", "recovery.archyscape");
+    check("자동 저장은 저장 안 한 탭 전부(지금 탭 먼저)", (await evaluate(`window.__archyscapeSession.autosaveNow()`)) === true && JSON.parse(fs.readFileSync(recFile, "utf8")).items.map((x) => x.doc.title).join("|") === "본사 IT 인프라|Rack A 고침", JSON.parse(fs.readFileSync(recFile, "utf8")).items?.map((x) => x.doc.title).join("|"));
     await press('#scene [data-ref="rack-a"] rect');
     await sleep(150);
     check("이미 열린 파일은 그 탭으로(고친 내용 그대로)", (await evaluate(`document.querySelectorAll("#tabs .tab").length`)) === 2 && (await evaluate(`${S}.doc.title`)) === "Rack A 고침");
@@ -1485,6 +1487,23 @@ const suites = [
     check("패널에 연결 파일", String(await evaluate(`document.getElementById("pRefOpen")?.textContent`)).includes("x"));
     await press("#pRefUnlink");
     check("연결 빼기", (await evaluate(`"ref" in ${S}.doc.nodes.find((n) => n.id === "rack-a")`)) === false && !(await has('#scene [data-ref="rack-a"]')));
+    // 복구 — 탭 둘이 저장 안 됨으로 되살아난다
+    await evaluate(`${S}.load(${sample}, null)`);
+    const recDoc = JSON.parse(sample);
+    fs.writeFileSync(recFile, JSON.stringify({ recovery: 2, at: Date.now(), items: [{ filePath: docPath, doc: { ...recDoc, title: "복구 1" } }, { filePath: null, doc: { ...child, title: "복구 2" } }] }));
+    await evaluate(`window.__archyscapeSession.initSession()`);
+    await sleep(80);
+    check("복구 제안에 문서 수", String(await evaluate(`document.getElementById("recovery")?.textContent ?? ""`)).includes("외 1개"));
+    await press("#recAccept");
+    await sleep(150);
+    check("복구하면 탭 둘, 둘 다 저장 안 됨, 첫 문서가 지금 탭", (await evaluate(`document.querySelectorAll("#tabs .tab").length`)) === 2 && (await evaluate(`document.querySelectorAll("#tabs .tab .dirty").length`)) === 2 && (await evaluate(`${S}.doc.title`)) === "복구 1");
+    const clean = `window.__archyscape.setState((s) => ({ saved: s.history.present }))`;
+    await key("Tab", CTRL);
+    await evaluate(clean);
+    await key("w", CTRL);
+    await sleep(100);
+    await evaluate(clean);
+    check("복구한 탭 닫기", !(await has("#tabs")));
     await evaluate(`${S}.load(${sample}, null)`);
     await evaluate(`${S}.set({ layer: "L2", sel: null })`);
   },

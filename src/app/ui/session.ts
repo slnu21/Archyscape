@@ -14,6 +14,7 @@ import { readState, removeState, writeState } from "../platform/appstate";
 import { confirmDiscard, inTauri } from "../platform/docio";
 import { isDirty, useEditor } from "../store/editor";
 import { showToast } from "./Toast";
+import { dirtyTabDocs, restoreTabs } from "./tabs";
 
 export const AUTOSAVE_MS = 15000;
 
@@ -40,8 +41,8 @@ interface SessionState {
 
 export const useSession = create<SessionState>(() => ({ recent: [], library: [], offer: null, attrMode: "hover", vncViewer: null, hideIp: false, navFolded: false, tlFolded: false, introDone: true, panelPinned: false, paletteRail: false, navPos: "br", navSize: null }));
 
-/** 마지막으로 복구본에 쓴 문서 — 같은 문서를 다시 쓰지 않게 */
-let written: ArchyDoc | null = null;
+/** 마지막으로 복구본에 쓴 문서들 — 같은 문서를 다시 쓰지 않게 */
+let written: ArchyDoc[] | null = null;
 
 /** 시작할 때: 최근 목록과 복구본을 읽는다. 파일 연결로 받은 문서를 열기 **전에** 불러야 복구본이 지워지지 않는다. */
 export async function initSession() {
@@ -83,33 +84,31 @@ export async function clearRecovery() {
   await removeState(RECOVERY_FILE);
 }
 
-/** 주기적으로: 저장 안 한 변경이 있으면 복구본을 쓴다 */
+/** 주기적으로: 저장 안 한 탭이 있으면 전부(지금 탭 먼저) 복구본에 쓴다 */
 export async function autosaveNow(): Promise<boolean> {
   if (useSession.getState().offer) return false;
-  const st = useEditor.getState();
-  const doc = st.history.present;
-  if (!isDirty(st)) {
+  const items = dirtyTabDocs();
+  if (!items.length) {
     if (written) await clearRecovery();
     return false;
   }
-  if (doc === written) return false;
-  if (await writeState(RECOVERY_FILE, serializeRecovery({ doc, filePath: st.filePath, at: Date.now() }))) written = doc;
+  const docs = items.map((x) => x.doc);
+  if (written && written.length === docs.length && written.every((d, i) => d === docs[i])) return false;
+  if (await writeState(RECOVERY_FILE, serializeRecovery({ items, at: Date.now() }))) written = docs;
   return true;
 }
 
-/** 복구: 문서를 되살리되 "저장 안 됨" 상태로 — 원래 파일에 저장하려면 Ctrl+S */
+/** 복구: 문서를 되살리되 "저장 안 됨" 상태로 — 첫 문서는 지금 탭에, 나머지는 새 탭에. 원래 파일에 저장하려면 Ctrl+S */
 export async function acceptRecovery() {
   const r = useSession.getState().offer;
   if (!r) return;
   // 제안이 떠 있는 동안 지금 문서를 고쳤다면 그 변경을 버릴지 먼저 묻는다
   if (isDirty(useEditor.getState()) && !(await confirmDiscard())) return;
   useSession.setState({ offer: null });
-  const st = useEditor.getState();
-  st.load(r.doc, r.filePath);
-  // saved 를 다른 참조로 두면 isDirty — 복구한 내용은 아직 파일에 없다
-  useEditor.setState({ saved: { ...r.doc } });
+  restoreTabs(r.items);
   written = null;
-  showToast(tr().recovery.restored(r.doc.title, r.filePath ? baseName(r.filePath) : undefined));
+  const [first] = r.items;
+  showToast(tr().recovery.restored(first.doc.title, first.filePath ? baseName(first.filePath) : undefined, r.items.length - 1));
 }
 
 export async function dismissRecovery() {

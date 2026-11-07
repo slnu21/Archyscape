@@ -429,7 +429,8 @@ export const ko = {
     restore: "복구",
     discard: "버리기",
     discardTip: "복구본을 지웁니다",
-    restored: (title: string, file?: string) => `복구했어요: ${title}${file ? ` · Ctrl+S 로 ${file} 에 저장` : ""}`,
+    restored: (title: string, file?: string, more = 0) => `복구했어요: ${title}${more ? ` 외 ${more}개(탭)` : ""}${file ? ` · Ctrl+S 로 ${file} 에 저장` : ""}`,
+    more: (n: number) => ` 외 ${n}개`,
   },
 
   external: {
