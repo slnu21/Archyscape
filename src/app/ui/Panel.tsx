@@ -19,7 +19,9 @@ import { chooseLayout, chooseVncViewer, useSession } from "./session";
 import { panelMode } from "../core/layout";
 import { refName } from "../core/ref";
 import { openRef, pickRef, unlinkRef } from "./tabs";
-import { createDetail, extractToDetail, useRefCheck } from "./detail";
+import { createDetail, extractToDetail, useLinkedBundle, useRefCheck } from "./detail";
+import { crossImpact } from "../core/crossImpact";
+import { openFileInTab } from "./tabs";
 import { canExtract } from "../core/extract";
 import { EDGE_KINDS, LAYER_KINDS, LINK_KINDS, typeInfo } from "../core/catalog";
 import { edgeKindLabel, layerKindLabel, linkKindLabel, tr, typeLabel } from "../i18n";
@@ -533,6 +535,9 @@ function ImpactSection() {
   const src = useEditor((s) => s.impact);
   const set = useEditor((s) => s.set);
   const impact = useMemo(() => (src ? impactOf(doc, src) : null), [doc, src]);
+  // 상세 파일까지(ADR 0004) — 영향 받은 요소에 걸린 상세 파일은 전체
+  const bundle = useLinkedBundle(!!src);
+  const cross = useMemo(() => (bundle && impact ? crossImpact(bundle, bundle.files[0].key, impact) : []), [bundle, impact]);
   if (!src || !impact) return null;
   const t = tr().panel;
   return (
@@ -557,6 +562,18 @@ function ImpactSection() {
           </div>
         );
       })}
+      {cross.length > 0 && (
+        <div className="ilay" id="pImpCross">
+          <b>{t.crossTitle}</b>
+          {cross.map((c) => (
+            <button key={c.key} className="lk" data-file={c.key} title={c.path} onClick={() => void openFileInTab(c.path)}>
+              ↗ {c.title}
+              <em>{t.crossCount(c.count)}</em>
+            </button>
+          ))}
+          <div className="meta">{t.crossNote}</div>
+        </div>
+      )}
       <div className="row">
         <button className="btn" id="pImpClear" onClick={() => set({ impact: null })}>
           {t.clear}

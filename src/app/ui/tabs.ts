@@ -144,6 +144,19 @@ export function goParentTab() {
   if (c.length > 1) switchTab(c[c.length - 2]);
 }
 
+/** 경로의 파일을 탭으로(이미 열려 있으면 그 탭) — 열면 true */
+export async function openFileInTab(path: string): Promise<boolean> {
+  const had = tabOfPath(path);
+  if (had) return (switchTab(had), true);
+  try {
+    openInTab(await readDocument(path), path, useTabs.getState().active);
+    return true;
+  } catch (e) {
+    showToast(tr().ref.missing(refName(path), e instanceof Error ? e.message : String(e)), true);
+    return false;
+  }
+}
+
 /** 요소의 상세 파일 열기(↗·우클릭) — 없으면 알리고 연결은 그대로 둔다 */
 export async function openRef(id: string) {
   const st = useEditor.getState();
