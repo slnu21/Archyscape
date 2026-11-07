@@ -164,7 +164,7 @@ export const ko = {
   },
 
   canvas: {
-    linkAdded: (kind: string, label: string, name: string) => `관계 추가: ${kind}(${label}) → ${name}`,
+    linkAdded: (_kind: string, label: string, name: string) => `관계 추가: ${label} → ${name}`,
     linkAddedDrag: "Ctrl+Z 로 취소, Shift+끌기는 자유 배치",
   },
 

@@ -338,7 +338,7 @@ const suites = [
       const inH = (m) => Math.abs(m.x - h.x) < (h.w ?? 150) / 2 && Math.abs(m.y - h.y) < (h.h ?? 52) / 2;
       return l.from + ">" + l.kind + ">" + l.to + " " + (n.id === l.from) + " " + inH(n) + " " + inH(a) + " " + (Math.abs(n.x - a.x) >= 150 || Math.abs(n.y - a.y) >= 52) + " " + (h.w > 150); })()`);
     check("팔레트에서 아래 서버 위에 놓으면 runs-on + 이미 있던 VM 과 격자로(호스트가 커짐)", /^vm-\d+>runs-on>host-02 true true true true true$/.test(dropped), dropped);
-    check("관계 추가 알림", String(await evaluate(`document.getElementById('toast')?.textContent ?? ''`)).includes("runs-on"));
+    check("관계 추가 알림 — 관계 이름은 사람 말로", String(await evaluate(`document.getElementById('toast')?.textContent ?? ''`)).includes("관계 추가: 실행 위치 →"));
     check("놓기와 관계 추가는 되돌릴 지점 하나", (await evaluate(`${S}.history.past.length`)) === hist0 + 1);
     await key("z", CTRL);
     check("Ctrl+Z 한 번에 요소와 관계가 함께 취소", (await evaluate(`${S}.doc.links.length`)) === links0);
@@ -1239,6 +1239,36 @@ const suites = [
     await press('[data-lang="ko"]');
     check("한국어로 되돌리기", await until(async () => (await evaluate(`document.getElementById("bExport")?.textContent`)) === "내보내기", 3000));
     check("한국어도 기억", await until(async () => JSON.parse(prefs()).lang === "ko", 2000), prefs());
+  },
+
+  // ux-polish — 파일 메뉴 Esc, 관계 이름은 사람 말로(코드는 툴팁), 영향 분석 결과는 패널 맨 위, 접속 줄 글자가 잘리지 않음
+  async ({ send, evaluate }) => {
+    const { click, key, center } = io(send, evaluate);
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    const sample = fs.readFileSync(path.join(here, "fixtures", "sample.archyscape"), "utf8").trim();
+    await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ mode: "edit", layer: "L2", sel: { type: "node", id: "vm-web" }, impact: null })`);
+    await press("#bFile");
+    check("파일 메뉴 열림", (await evaluate(`!!document.querySelector(".filemenu .dropdown")`)) === true);
+    await key("Escape");
+    check("Esc 로 파일 메뉴 닫기 — 선택은 그대로", (await evaluate(`!!document.querySelector(".filemenu .dropdown")`)) === false && (await evaluate(`${S}.sel?.id`)) === "vm-web");
+    const rel = await evaluate(`[...document.querySelectorAll("#panel .lkrow .rel")].map((e) => e.textContent + "|" + e.title).join(",")`);
+    check("패널 관계는 사람 말(코드는 툴팁)", String(rel).includes("실행 위치|runs-on"), rel);
+    check("관계 종류 고르기도 사람 말", (await evaluate(`[...document.querySelectorAll("#panel .addl select:nth-of-type(2) option")].map((o) => o.textContent).join(",")`)).startsWith("실행 위치"));
+    await evaluate(`${S}.set({ layer: "L1", sel: { type: "node", id: "ups-1" }, impact: "ups-1" })`);
+    await sleep(100);
+    check("영향 분석 결과가 패널 맨 위", (await evaluate(`document.querySelector("#panel section")?.classList.contains("impact")`)) === true);
+    await evaluate(`${S}.set({ impact: null })`);
+    // 접속 줄 — 종류·포트 칸에 글자가 다 들어간다
+    await evaluate(`${S}.apply((d) => ({ ...d, nodes: d.nodes.map((n) => (n.id === "ups-1" ? { ...n, endpoints: [{ kind: "web", host: "10.0.0.9", port: 8443 }, { kind: "rdp", host: "10.0.0.9", port: 33890 }] } : n)) }))`);
+    await sleep(100);
+    const fits = await evaluate(`[...document.querySelectorAll("#pEndpoints .ep, #pEndpoints .ek")].map((e) => { const c = document.createElement("canvas").getContext("2d"); const cs = getComputedStyle(e); c.font = cs.fontSize + " " + cs.fontFamily; const text = e.tagName === "SELECT" ? e.selectedOptions[0].textContent : e.value; const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + (e.tagName === "SELECT" ? 16 : 2); return c.measureText(text).width + pad <= e.clientWidth + 1; }).join(",")`);
+    check("접속 줄 종류·포트 칸에 글자가 다 보인다", !String(fits).includes("false"), fits);
+    await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ layer: "L2", sel: null })`);
   },
 ];
 

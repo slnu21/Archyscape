@@ -183,7 +183,7 @@ export const en: Dict = {
   },
 
   canvas: {
-    linkAdded: (kind: string, label: string, name: string) => `Relation added: ${kind} (${label}) → ${name}`,
+    linkAdded: (_kind: string, label: string, name: string) => `Relation added: ${label} → ${name}`,
     linkAddedDrag: "Ctrl+Z to undo, Shift+drag places freely",
   },
 

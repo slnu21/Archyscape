@@ -305,13 +305,16 @@ select.inl { border: 1px solid var(--line); background: var(--panel-2); border-r
 #pAttrs .meta { margin-bottom: 6px; }
 /* 접속 — 패널·우클릭 메뉴·내보내기 IP 숨기기 */
 .eprow { margin-bottom: 6px; }
-.epline { display: grid; grid-template-columns: 54px 1fr 50px 24px 22px; gap: 3px; }
+.epline { display: grid; grid-template-columns: 62px 1fr 60px 24px 22px; gap: 3px; }
 .eprow select, .eprow input { border: 1px solid var(--line); background: var(--panel-2); border-radius: 7px; padding: 4px 5px; min-width: 0; font-size: 12px; }
-.eprow .eu { width: calc(100% - 107px); margin: 3px 0 0 57px; display: block; }
+.eprow .eu { width: calc(100% - 115px); margin: 3px 0 0 65px; display: block; }
 .eprow .x { border: 1px solid var(--line); background: var(--panel-2); border-radius: 7px; color: var(--muted); padding: 0; }
 .eprow .x.go { color: var(--accent); }
 .eprow .x:disabled { opacity: .35; }
-.eprow .umsg { margin: 3px 0 0 57px; }
+.eprow .umsg { margin: 3px 0 0 65px; }
+/* 포트는 직접 적는다 — 위아래 단추가 숫자를 가린다 */
+.eprow .ep { appearance: textfield; -moz-appearance: textfield; }
+.eprow .ep::-webkit-inner-spin-button, .eprow .ep::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .epviewer { margin: 2px 0 6px; }
 .linkbtn { border: 0; background: none; color: var(--accent); padding: 0 2px; cursor: pointer; font-size: inherit; }
 #pEndpoints { margin-bottom: 8px; }

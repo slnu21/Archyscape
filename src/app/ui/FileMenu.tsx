@@ -14,8 +14,18 @@ export function FileMenu() {
     const close = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
+    // Esc 는 메뉴만 닫는다(캔버스 선택 해제까지 가지 않게 먼저 잡는다)
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setOpen(false);
+    };
     window.addEventListener("pointerdown", close);
-    return () => window.removeEventListener("pointerdown", close);
+    window.addEventListener("keydown", esc, true);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("keydown", esc, true);
+    };
   }, [open]);
   const run = (fn: () => unknown) => () => {
     setOpen(false);
