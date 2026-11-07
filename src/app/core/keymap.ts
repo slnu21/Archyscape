@@ -30,7 +30,10 @@ export type KeyAction =
   | "tabParent"
   | "tabNext"
   | "tabPrev"
-  | "tabClose";
+  | "tabClose"
+  | "nextNode"
+  | "prevNode"
+  | "focusPanel";
 
 export interface KeyInput {
   key: string;
@@ -75,6 +78,10 @@ export function keyAction(k: KeyInput): KeyAction | null {
       return "fit";
     case "m":
       return "toggleNav";
+    case "Tab":
+      return k.shift ? "prevNode" : "nextNode";
+    case "Enter":
+      return "focusPanel";
     case "PageUp":
     case "]":
       return "layerUp";

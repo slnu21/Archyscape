@@ -39,3 +39,13 @@ export function nextTab(tabs: TabInfo[], active: string, d: 1 | -1 = 1): string 
   const i = tabs.findIndex((t) => t.id === active);
   return tabs[(i + d + tabs.length) % tabs.length]?.id ?? active;
 }
+
+/** 탭 끌어 옮기기 — id 탭을 to 자리로(범위 밖이면 끝) */
+export function moveTab(tabs: TabInfo[], id: string, to: number): TabInfo[] {
+  const i = tabs.findIndex((t) => t.id === id);
+  if (i < 0) return tabs;
+  const rest = tabs.filter((t) => t.id !== id);
+  const at = Math.max(0, Math.min(rest.length, to));
+  if (at === i) return tabs;
+  return [...rest.slice(0, at), tabs[i], ...rest.slice(at)];
+}

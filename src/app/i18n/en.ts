@@ -321,6 +321,7 @@ export const en: Dict = {
       "[[Ctrl]]+click, [[Shift]]+drag to select many · [[Ctrl+A]] all",
       "[[Ctrl+C]]/[[V]]/[[D]] copy, paste, duplicate · arrows move",
       "[[Ctrl+Tab]] next tab · [[Alt+←]] back to the parent file · [[Ctrl+W]] close tab",
+      "[[Tab]]/[[Shift+Tab]] step through elements · [[Enter]] edit in the panel",
     ],
     example: "Try it: select **UPS-1** and press **Impact**.",
   },

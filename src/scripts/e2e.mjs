@@ -112,7 +112,7 @@ function io(send, evaluate) {
   };
   const key = async (key, mods = 0, code) => {
     const text = key.length === 1 ? key : undefined;
-    const vk = { Delete: 46, PageUp: 33, PageDown: 34, Escape: 27, " ": 32, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 }[key] ?? (key.length === 1 ? key.toUpperCase().charCodeAt(0) : 0);
+    const vk = { Delete: 46, PageUp: 33, PageDown: 34, Escape: 27, " ": 32, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Tab: 9, Enter: 13 }[key] ?? (key.length === 1 ? key.toUpperCase().charCodeAt(0) : 0);
     await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key, code: code ?? key, windowsVirtualKeyCode: vk, modifiers: mods });
     if (text && !mods) await send("Input.dispatchKeyEvent", { type: "char", text, key });
     await send("Input.dispatchKeyEvent", { type: "keyUp", key, code: code ?? key, windowsVirtualKeyCode: vk, modifiers: mods });
@@ -1610,6 +1610,54 @@ const suites = [
     await sleep(80);
     check("Ctrl+Z 로 이 문서는 되돌리고 새 파일은 남는다", (await evaluate(`${S}.doc.nodes.some((n) => n.id === "host-01")`)) === true && fs.existsSync(rackFile));
     await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ layer: "L2", sel: null })`);
+  },
+
+  // ui-tidy — 뜬 패널이 가리면 화면 비키기 · Tab/Shift+Tab 으로 요소 고르기·Enter 로 패널 · 평소 안내는 ⓘ · 탭 끌어 순서
+  async ({ send, evaluate }) => {
+    const { click, key, center } = io(send, evaluate);
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    const rect = (sel) => evaluate(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { l: r.left, r: r.right }; })()`);
+    const sample = fs.readFileSync(path.join(here, "fixtures", "sample.archyscape"), "utf8").trim();
+    await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: { type: "node", id: "rtr" }, impact: null })`);
+    await sleep(100);
+    await press("#pPin"); // 고정 풀기
+    await evaluate(`${S}.set({ sel: null })`);
+    await key("f");
+    await sleep(100);
+    check("평소 안내는 ⓘ 하나로", (await evaluate(`document.getElementById("badgeTip").textContent.trim()`)) === "ⓘ");
+    const before = await rect('#scene [data-id="ups-1"] .card');
+    await evaluate(`${S}.set({ sel: { type: "node", id: "ups-1" } })`);
+    await sleep(200);
+    const after = await rect('#scene [data-id="ups-1"] .card');
+    const pl = (await rect("#panel")).l;
+    check("뜬 패널이 가리던 요소를 비켜 보인다", before.r > pl && after.r < pl, `${Math.round(before.r)} → ${Math.round(after.r)} < ${Math.round(pl)}`);
+    // 키보드
+    await key("Escape");
+    await evaluate(`document.activeElement?.blur()`);
+    await key("Tab");
+    check("Tab — 맨 위 줄 왼쪽 요소부터", (await evaluate(`${S}.sel?.id`)) === "rtr");
+    await key("Tab");
+    check("Tab — 다음 요소", (await evaluate(`${S}.sel?.id`)) === "fw");
+    await key("Tab", SHIFT);
+    check("Shift+Tab — 이전 요소", (await evaluate(`${S}.sel?.id`)) === "rtr");
+    await key("Enter");
+    await sleep(80);
+    check("Enter — 패널 이름 칸으로", (await evaluate(`document.activeElement?.id`)) === "pName");
+    await key("Escape");
+    await key("Escape");
+    // 연결 중에는 할 일을 글로
+    await key("c");
+    check("연결 도구에서는 안내를 글로", String(await evaluate(`document.getElementById("badgeTip").textContent`)).includes("클릭"));
+    await key("v");
+    // 다시 고정
+    await evaluate(`${S}.set({ sel: { type: "node", id: "rtr" } })`);
+    await sleep(80);
+    await press("#pPin");
     await evaluate(`${S}.set({ layer: "L2", sel: null })`);
   },
 

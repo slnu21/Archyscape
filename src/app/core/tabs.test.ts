@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closeTabInfo, crumbs, insertTab, nextTab, type TabInfo } from "./tabs";
+import { closeTabInfo, crumbs, insertTab, moveTab, nextTab, type TabInfo } from "./tabs";
 
 const T = (id: string, parent: string | null = null): TabInfo => ({ id, parent });
 
@@ -41,5 +41,14 @@ describe("탭 목록", () => {
     const tabs = [T("a"), T("b"), T("c")];
     expect(nextTab(tabs, "c")).toBe("a");
     expect(nextTab(tabs, "a", -1)).toBe("c");
+  });
+
+  it("끌어 옮기기", () => {
+    const tabs = [T("a"), T("b"), T("c")];
+    expect(moveTab(tabs, "a", 2).map((t) => t.id)).toEqual(["b", "c", "a"]);
+    expect(moveTab(tabs, "c", 0).map((t) => t.id)).toEqual(["c", "a", "b"]);
+    expect(moveTab(tabs, "b", 1)).toBe(tabs);
+    expect(moveTab(tabs, "x", 0)).toBe(tabs);
+    expect(moveTab(tabs, "a", 99).map((t) => t.id)).toEqual(["b", "c", "a"]);
   });
 });

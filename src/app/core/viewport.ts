@@ -31,3 +31,13 @@ export function fit(
   const k = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.min(aw / rect.w, ah / rect.h)));
   return { k, x: pad.left + (aw - rect.w * k) / 2 - rect.x * k, y: pad.top + (ah - rect.h * k) / 2 - rect.y * k };
 }
+
+/** 월드 상자의 오른쪽 끝이 화면 폭 visW(뜬 패널 왼쪽) 안에 들도록 가로로만 옮긴다 — 이미 보이면 같은 view */
+export function revealX(v: View, b: { x0: number; x1: number }, visW: number, margin = 24): View {
+  const s0 = b.x0 * v.k + v.x, s1 = b.x1 * v.k + v.x;
+  if (s1 <= visW - margin) return v;
+  let dx = visW - margin - s1;
+  // 상자가 보이는 폭보다 넓으면 왼쪽 끝을 맞춘다
+  if (s0 + dx < margin) dx = margin - s0;
+  return { ...v, x: Math.round(v.x + dx) };
+}
