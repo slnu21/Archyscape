@@ -8,7 +8,7 @@ import { useEditor } from "../store/editor";
 import { CustomTypeEditor } from "./CustomTypeEditor";
 import { Icon } from "./icons";
 import { CUSTOM_DRAG, LIB_DRAG, placeAtCenter } from "./place";
-import { dropFromLibrary, useSession } from "./session";
+import { chooseLayout, dropFromLibrary, useSession } from "./session";
 
 /** 클릭·Enter·Space 로도 넣는다(끌어 놓기를 못 쓰는 경우·키보드) — 화면 가운데 */
 const pressable = (spec: string) => ({
@@ -34,21 +34,26 @@ export function Palette() {
   const mine = customTypes(doc);
   const library = useSession((s) => s.library);
   const libOnly = libraryOnly(library, doc);
+  const rail = useSession((s) => s.paletteRail);
   const t = tr().palette;
   return (
-    <aside id="palette">
+    <aside id="palette" className={rail ? "rail" : ""}>
+      {/* 아이콘 막대로 접기 — 이름은 마우스를 올리면 보인다 */}
+      <button id="palRail" className="palrail" title={rail ? t.expand : t.collapse} aria-label={rail ? t.expand : t.collapse} aria-pressed={rail} onClick={() => void chooseLayout({ paletteRail: !rail })}>
+        {rail ? "»" : "«"}
+      </button>
       <div className="tools">
         <button className={tool === "select" ? "on" : ""} onClick={() => set({ tool: "select", pending: null })} title={t.selectTip} aria-label={t.selectTip}>
-          <Icon name="cursor" size={15} /> {t.select} <kbd>V</kbd>
+          <Icon name="cursor" size={15} /> <span className="lbl">{t.select}</span> <kbd>V</kbd>
         </button>
         <button className={tool === "connect" ? "on" : ""} onClick={() => set({ tool: "connect", pending: null })} title={t.connectTip} aria-label={t.connectTip}>
-          <Icon name="link" size={15} /> {t.connect} <kbd>C</kbd>
+          <Icon name="link" size={15} /> <span className="lbl">{t.connect}</span> <kbd>C</kbd>
         </button>
       </div>
       <div className="cat">
-        {t.mine}
+        <span className="lbl">{t.mine}</span>
         <button className="catadd" id="ctNew" title={t.newCustomTip} aria-label={t.newCustomTip} onClick={() => setEditing(null)}>
-          {t.newCustom}
+          {rail ? "＋" : t.newCustom}
         </button>
       </div>
       {mine.length > 0 ? (
@@ -70,7 +75,7 @@ export function Palette() {
                   ✎
                 </button>
                 <Icon name={look.icon} size={22} glyph={look.glyph} />
-                {c.label}
+                <span className="lbl">{c.label}</span>
               </div>
             );
           })}
@@ -98,7 +103,7 @@ export function Palette() {
                   ✕
                 </button>
                 <Icon name={d.icon ?? typeInfo(d.base).icon} size={22} glyph={d.glyph} />
-                {d.label}
+                <span className="lbl">{d.label}</span>
               </div>
             ))}
           </div>
@@ -106,14 +111,16 @@ export function Palette() {
       )}
       {CATEGORIES.map((c) => (
         <div key={c}>
-          <div className="cat">{catLabel(c)}</div>
+          <div className="cat">
+            <span className="lbl">{catLabel(c)}</span>
+          </div>
           <div className="items">
             {Object.entries(NODE_TYPES)
               .filter(([, info]) => info.cat === c)
               .map(([k, info]) => (
                 <div key={k} className="item" draggable data-type={k} title={t.itemTip(typeLabel(k))} onDragStart={(e) => e.dataTransfer.setData("text/plain", k)} {...pressable(k)}>
                   <Icon name={info.icon} size={22} />
-                  {typeLabel(k)}
+                  <span className="lbl">{typeLabel(k)}</span>
                 </div>
               ))}
           </div>

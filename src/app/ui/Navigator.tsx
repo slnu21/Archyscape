@@ -1,4 +1,5 @@
-import { useDeferredValue, useMemo } from "react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
+import { nearestCorner } from "../core/layout";
 import * as C from "../core/commands";
 import { FLOOR_H, FLOOR_W } from "../core/catalog";
 import { box, isGroup, pointsAttr, project, projectBox, type Iso } from "../core/geometry";
@@ -6,7 +7,7 @@ import { impactOf } from "../core/impact";
 import { nodesOfLayer } from "../core/query";
 import { tr } from "../i18n";
 import { useEditor } from "../store/editor";
-import { chooseFold, useSession } from "./session";
+import { chooseFold, chooseLayout, useSession } from "./session";
 import { layerColor } from "./theme";
 
 const NAV_ISO: Iso = { scale: 0.1, gap: 46 };
@@ -21,6 +22,11 @@ export function Navigator() {
   const apply = useEditor((s) => s.apply);
   const impact = useMemo(() => (impactId ? impactOf(doc, impactId) : null), [doc, impactId]);
   const folded = useSession((s) => s.navFolded);
+  const pos = useSession((s) => s.navPos);
+  const size = useSession((s) => s.navSize);
+  /** 머리줄을 끄는 중 — 놓으면 가까운 모서리로 */
+  const [drag, setDrag] = useState<{ dx: number; dy: number } | null>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
   const iso = NAV_ISO;
   const n = doc.layers.length;
   const x0 = -FLOOR_H * 0.866 * iso.scale - 6, x1 = FLOOR_W * 0.866 * iso.scale + 158;
@@ -33,7 +39,7 @@ export function Navigator() {
       id = r.id;
       return r.doc;
     });
-    set({ layer: id, sel: null, pending: null });
+    set({ layer: id, sel: null, pending: null, layerPanel: true });
     setTimeout(() => {
       const inp = document.getElementById("pLName") as HTMLInputElement | null;
       inp?.focus();
@@ -41,18 +47,45 @@ export function Navigator() {
     }, 30);
   };
 
+  const onDown = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest("button") || e.button !== 0) return;
+    start.current = { x: e.clientX, y: e.clientY };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const onMove = (e: React.PointerEvent) => {
+    if (start.current) setDrag({ dx: e.clientX - start.current.x, dy: e.clientY - start.current.y });
+  };
+  const onUp = (e: React.PointerEvent) => {
+    const moved = drag && Math.hypot(drag.dx, drag.dy) > 6;
+    start.current = null;
+    setDrag(null);
+    if (!moved) return;
+    const stage = document.getElementById("stage")!.getBoundingClientRect();
+    void chooseLayout({ navPos: nearestCorner(e.clientX - stage.left, e.clientY - stage.top, stage.width, stage.height) });
+  };
+  const t = tr().nav;
+
   return (
-    <div id="nav" className={folded ? "folded" : ""}>
-      <div className="nh">
+    <div
+      id="nav"
+      className={`pos-${pos} ${size ? `sz-${size}` : ""} ${folded ? "folded" : ""} ${drag ? "dragging" : ""}`}
+      style={drag ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : undefined}
+    >
+      <div className="nh" title={t.moveTip} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => ((start.current = null), setDrag(null))}>
         {/* 접으면 지금 레이어만 한 줄로 — 캔버스를 가리지 않게 */}
-        <span>{folded ? `L${doc.layers.findIndex((L) => L.id === layer)} · ${doc.layers.find((L) => L.id === layer)?.name ?? ""}` : tr().nav.title}</span>
+        <span>{folded ? `L${doc.layers.findIndex((L) => L.id === layer)} · ${doc.layers.find((L) => L.id === layer)?.name ?? ""}` : t.title}</span>
         <span className="nhb">
           {!folded && (
-            <button id="navAdd" title={tr().nav.add} aria-label={tr().nav.add} onClick={addLayer}>
+            <button id="navAdd" title={t.add} aria-label={t.add} onClick={addLayer}>
               ＋
             </button>
           )}
-          <button id="navFold" title={folded ? tr().nav.unfold : tr().nav.fold} aria-label={folded ? tr().nav.unfold : tr().nav.fold} onClick={() => void chooseFold("navFolded", !folded)}>
+          {!folded && (
+            <button id="navSize" title={size === "l" ? t.smaller : t.bigger} aria-label={size === "l" ? t.smaller : t.bigger} onClick={() => void chooseLayout({ navSize: size === "l" ? "s" : "l" })}>
+              {size === "l" ? "⊖" : "⊕"}
+            </button>
+          )}
+          <button id="navFold" title={folded ? t.unfold : t.fold} aria-label={folded ? t.unfold : t.fold} onClick={() => void chooseFold("navFolded", !folded)}>
             {folded ? "▴" : "▾"}
           </button>
         </span>

@@ -45,10 +45,26 @@ header { display: flex; align-items: center; gap: 12px; padding: 0 14px; backgro
 .menu { display: flex; gap: 4px; }
 .menu .btn { padding: 5px 10px; font-size: 12px; }
 
-.app { display: grid; grid-template-columns: 212px 1fr 280px; min-height: 0; }
+/* 팔레트(이름 212 · 아이콘 막대 52) | 무대 | 속성 패널(고정일 때만 칸을 차지, 아니면 무대 위에 뜬다) */
+.app { position: relative; display: grid; grid-template-columns: 212px 1fr; min-height: 0; }
+.app.rail { grid-template-columns: 52px 1fr; }
+.app.p-dock { grid-template-columns: 212px 1fr 280px; }
+.app.rail.p-dock { grid-template-columns: 52px 1fr 280px; }
+/* 뜬 패널이 가리는 오른쪽 폭 — 확대 단추·레이어 지도·타임라인이 비켜 선다 */
+.app.p-float #stage { --rp: 316px; }
 
 /* ── 팔레트 ── */
 #palette { background: var(--panel); border-right: 1px solid var(--line); overflow: auto; padding: 12px; }
+.palrail { display: block; margin: -8px -6px 4px auto; border: 0; background: none; color: var(--muted); font-size: 15px; line-height: 1; padding: 2px 5px; border-radius: 6px; }
+.palrail:hover { color: var(--accent); background: var(--accent-soft); }
+/* 아이콘 막대 — 이름·단축키 글자는 숨기고 툴팁으로, 분류는 가는 선으로 */
+#palette.rail { padding: 8px 6px; overflow-x: hidden; scrollbar-width: none; }
+#palette.rail .palrail { margin: 0 auto 6px; }
+#palette.rail .lbl, #palette.rail kbd, #palette.rail .mineEmpty, #palette.rail .libcat, #palette.rail .item .edit { display: none; }
+#palette.rail .tools, #palette.rail .items { grid-template-columns: 1fr; gap: 4px; }
+#palette.rail .tools button, #palette.rail .item { padding: 7px 0; }
+#palette.rail .cat { margin: 8px 2px 6px; padding-top: 6px; border-top: 1px solid var(--line); text-align: center; }
+#palette.rail .cat .catadd { float: none; font-size: 15px; }
 .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 4px; }
 .tools button { border: 1px solid var(--line); background: var(--panel-2); border-radius: 8px; padding: 6px; font-weight: 600; font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 5px; }
 .tools button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
@@ -65,13 +81,20 @@ header { display: flex; align-items: center; gap: 12px; padding: 0 14px; backgro
 #cv, #ex { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; }
 #cv.panning { cursor: grabbing; }
 body[data-tool="connect"] #cv { cursor: crosshair; }
-.badge { position: absolute; left: 16px; top: 14px; display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; box-shadow: var(--shadow); max-width: calc(100% - 160px); }
+.badge { position: absolute; left: 16px; top: 14px; display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; box-shadow: var(--shadow); max-width: calc(100% - 222px - var(--rp, 0px)); }
 .badge .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .badge b { font-weight: 700; white-space: nowrap; }
 .badge label { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; padding-left: 10px; border-left: 1px solid var(--line); white-space: nowrap; }
 .badge select { border: 1px solid var(--line); background: var(--panel-2); border-radius: 6px; padding: 1px 4px; font-size: 12px; }
 .badge .tip { color: var(--muted); font-size: 12px; padding-left: 10px; border-left: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.zoom { position: absolute; right: 16px; top: 14px; display: flex; gap: 4px; }
+.zoom { position: absolute; right: calc(16px + var(--rp, 0px)); top: 14px; display: flex; gap: 4px; }
+.zoom button.on { border-color: var(--accent); color: var(--accent); }
+#help { position: absolute; top: 38px; right: 0; z-index: 9; width: 330px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); padding: 12px 14px; }
+#help h3 { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+#help .meta { margin: 10px 0 0; }
+.badge .lset { border: 1px solid var(--line); background: var(--panel-2); border-radius: 6px; padding: 0 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.badge .lset.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.badge .lset.warn { border-color: var(--warn); color: var(--warn); }
 .zoom button { width: 30px; height: 30px; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; box-shadow: var(--shadow); }
 
 /* 편집 캔버스 */
@@ -132,17 +155,27 @@ body.peek #ghost { opacity: .6; } /* Alt 를 누르는 동안 들여다보기 */
 .elink.flowing { stroke: var(--pulse); stroke-width: 2.5; stroke-dasharray: none; opacity: 1; }
 
 /* 지도형 레이어 네비게이터 */
-#nav { position: absolute; right: 16px; bottom: 16px; background: var(--nav-bg); color: var(--nav-text); border-radius: 14px; padding: 10px 12px 8px; box-shadow: 0 8px 30px rgba(0, 0, 0, .25); backdrop-filter: blur(8px); }
+#nav { position: absolute; right: calc(16px + var(--rp, 0px)); bottom: 16px; z-index: 3; background: var(--nav-bg); color: var(--nav-text); border-radius: 14px; padding: 10px 12px 8px; box-shadow: 0 8px 30px rgba(0, 0, 0, .25); backdrop-filter: blur(8px); }
 #nav .nh { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--nav-muted); letter-spacing: .4px; margin-bottom: 2px; }
 #nav .nh button { border: 0; background: rgba(255, 255, 255, .08); color: var(--nav-text); border-radius: 6px; padding: 2px 8px; font-size: 11px; }
 #navsvg { display: block; }
 #nav .nhb { display: flex; gap: 4px; }
 #nav.folded { padding: 6px 8px 6px 12px; }
 #nav.folded .nh { margin: 0; gap: 10px; color: var(--nav-text); letter-spacing: 0; }
+/* 자리 — 머리줄을 끌어 다른 모서리로(위쪽은 배지·확대 단추 아래) */
+#nav.pos-bl { right: auto; left: 16px; }
+#nav.pos-tr { bottom: auto; top: 54px; }
+#nav.pos-tl { bottom: auto; top: 58px; right: auto; left: 16px; }
+#nav .nh { cursor: grab; touch-action: none; user-select: none; }
+#nav.dragging { opacity: .85; z-index: 8; }
+#nav.dragging .nh { cursor: grabbing; }
 /* 작은 창에서는 레이어 지도를 줄인다(viewBox 라 비율 유지) */
 @media (max-width: 1400px), (max-height: 800px) {
   #navsvg { width: 240px; height: auto; }
 }
+/* 고른 크기가 창 크기보다 먼저 */
+#nav.sz-s #navsvg { width: 240px; height: auto; }
+#nav.sz-l #navsvg { width: 440px; height: auto; }
 /* 작게 볼 때 읽히지 않는 글자 숨기기(LOD) */
 .lod-lo .node .sb, .lod-lo .attrs, .lod-lo .ubadge { display: none; }
 .np { cursor: pointer; transition: transform .18s ease; }
@@ -157,7 +190,7 @@ body.peek #ghost { opacity: .6; } /* Alt 를 누르는 동안 들여다보기 */
 .np .ibt { fill: #fff; font-size: 9.5px; font-weight: 700; text-anchor: middle; }
 
 /* 시나리오 타임라인 */
-#tl { position: absolute; left: 16px; bottom: 16px; width: min(600px, calc(100% - 370px)); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 8px 10px; }
+#tl { position: absolute; left: 16px; bottom: 16px; width: min(600px, calc(100% - 370px - var(--rp, 0px))); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 8px 10px; }
 .tlh { display: flex; align-items: center; gap: 6px; }
 .tlh select, .tlh input { border: 1px solid var(--line); background: var(--panel-2); border-radius: 7px; padding: 4px 6px; font-weight: 600; min-width: 0; }
 .tlh button { border: 1px solid var(--line); background: var(--panel-2); border-radius: 7px; padding: 4px 9px; font-weight: 600; white-space: nowrap; }
@@ -170,9 +203,23 @@ body.peek #ghost { opacity: .6; } /* Alt 를 누르는 동안 들여다보기 */
 .chip.bad { border-style: dashed; color: var(--danger); }
 .chip .cx { border: 0; background: none; padding: 0 0 0 2px; font-size: 11px; color: inherit; opacity: .6; }
 .tlempty { color: var(--muted); font-size: 12px; margin-top: 6px; }
+/* 레이어 지도가 왼쪽 아래면 타임라인은 오른쪽 아래, 위쪽이면 넓게 */
+#stage.nav-bl #tl { left: auto; right: calc(16px + var(--rp, 0px)); }
+#stage.nav-tl #tl, #stage.nav-tr #tl { width: min(720px, calc(100% - 32px - var(--rp, 0px))); }
+/* 시나리오가 없으면 단추 하나, 접으면 재생 줄만(내용만큼) */
+#tl.mini, #tl.folded { width: auto; max-width: min(520px, calc(100% - 370px - var(--rp, 0px))); }
+#tl.mini { padding: 4px; }
+#tl.mini button { border: 1px solid var(--line); background: var(--panel-2); border-radius: 7px; padding: 4px 10px; font-weight: 600; color: var(--muted); }
+#tl.mini button:hover { color: var(--text); border-color: var(--accent); }
 
 /* ── 속성 패널 ── */
 #panel { background: var(--panel); border-left: 1px solid var(--line); overflow: auto; }
+#panel.float { position: absolute; top: 10px; right: 10px; bottom: 10px; width: 300px; z-index: 6; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 34px rgba(16, 24, 40, .18); }
+#panel .phead { position: sticky; top: 0; z-index: 1; display: flex; justify-content: flex-end; gap: 4px; padding: 6px 8px 0; margin-bottom: -10px; background: var(--panel); }
+#panel .phead button { width: 26px; height: 24px; padding: 0; border: 1px solid var(--line); background: var(--panel-2); border-radius: 7px; font-size: 12px; color: var(--muted); }
+#pPin { filter: grayscale(1); opacity: .55; }
+#pPin.on { filter: none; opacity: 1; border-color: var(--accent); background: var(--accent-soft); }
+#pClose:hover { color: var(--danger); border-color: var(--danger); }
 #panel section { padding: 14px; border-bottom: 1px solid var(--line); }
 #panel h3 { margin: 0 0 10px; font-size: 12px; color: var(--muted); letter-spacing: .3px; }
 .fld { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 8px; margin-bottom: 7px; }

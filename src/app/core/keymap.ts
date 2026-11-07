@@ -25,7 +25,8 @@ export type KeyAction =
   | "nudgeRight"
   | "nudgeUp"
   | "nudgeDown"
-  | "find";
+  | "find"
+  | "toggleNav";
 
 export interface KeyInput {
   key: string;
@@ -66,6 +67,8 @@ export function keyAction(k: KeyInput): KeyAction | null {
       return "toggleMode";
     case "f":
       return "fit";
+    case "m":
+      return "toggleNav";
     case "PageUp":
     case "]":
       return "layerUp";

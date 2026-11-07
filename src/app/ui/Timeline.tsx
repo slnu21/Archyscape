@@ -77,10 +77,20 @@ export function Timeline() {
         ? `${startName ?? name(sc!.steps.at(-1)!.to)} → ${name(sel.id)}`
         : t.hintStart(name(sel.id));
 
+  // 시나리오가 하나도 없으면 작은 단추 하나 — 캔버스를 가리지 않게
+  if (!doc.scenarios.length)
+    return (
+      <div id="tl" className="mini">
+        <button id="bNewSc" title={`${t.new} — ${t.empty}`} aria-label={t.new} onClick={newScenario}>
+          {t.newShort}
+        </button>
+      </div>
+    );
+
   return (
     <div id="tl" className={folded ? "folded" : ""}>
       <div className="tlh">
-        {renaming && sc ? (
+        {folded ? null : renaming && sc ? (
           <input
             id="scName"
             autoFocus
@@ -106,10 +116,12 @@ export function Timeline() {
             ))}
           </select>
         )}
-        <button id="bNewSc" title={t.new} aria-label={t.new} onClick={newScenario}>
-          ＋
-        </button>
-        {sc && (
+        {!folded && (
+          <button id="bNewSc" title={t.new} aria-label={t.new} onClick={newScenario}>
+            ＋
+          </button>
+        )}
+        {sc && !folded && (
           <>
             <button id="bRenameSc" title={t.rename} aria-label={t.rename} onClick={() => setRenaming(true)}>
               ✎
@@ -135,7 +147,7 @@ export function Timeline() {
         <button id="bNext" title={t.next} aria-label={t.next} disabled={!sc?.steps.length} onClick={() => stepBy(1)}>
           ⏭
         </button>
-        {cur && !playing ? (
+        {cur && !playing && !folded ? (
           <input
             id="stepLabel"
             value={cur.label}
@@ -144,7 +156,7 @@ export function Timeline() {
             style={{ flex: 1 }}
           />
         ) : (
-          <span id="tlCap">{cur ? `${step + 1}/${sc!.steps.length} · ${cur.label || `${name(cur.from)} → ${name(cur.to)}`}` : sc ? t.steps(sc.steps.length) : t.empty}</span>
+          <span id="tlCap">{cur ? `${step + 1}/${sc!.steps.length} · ${cur.label || `${name(cur.from)} → ${name(cur.to)}`}` : sc ? (folded ? sc.name : t.steps(sc.steps.length)) : t.empty}</span>
         )}
         {sc && (
           <button id="bTlFold" title={folded ? t.unfold : t.fold} aria-label={folded ? t.unfold : t.fold} onClick={() => void chooseFold("tlFolded", !folded)}>

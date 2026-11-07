@@ -9,6 +9,7 @@ import { parsePrefs, type Prefs, PREFS_FILE, serializePrefs } from "../core/pref
 import type { ArchyDoc } from "../core/types";
 import { detectLang, type Lang, setLang, tr } from "../i18n";
 import type { AttrMode } from "../core/attrs";
+import type { NavPos, NavSize } from "../core/layout";
 import { readState, removeState, writeState } from "../platform/appstate";
 import { confirmDiscard, inTauri } from "../platform/docio";
 import { isDirty, useEditor } from "../store/editor";
@@ -30,9 +31,14 @@ interface SessionState {
   tlFolded: boolean;
   /** 설정을 읽기 전에는 true(안내가 깜빡이지 않게) */
   introDone: boolean;
+  panelPinned: boolean;
+  paletteRail: boolean;
+  navPos: NavPos;
+  /** null = 창 크기를 따른다 */
+  navSize: NavSize | null;
 }
 
-export const useSession = create<SessionState>(() => ({ recent: [], library: [], offer: null, attrMode: "hover", vncViewer: null, hideIp: false, navFolded: false, tlFolded: false, introDone: true }));
+export const useSession = create<SessionState>(() => ({ recent: [], library: [], offer: null, attrMode: "hover", vncViewer: null, hideIp: false, navFolded: false, tlFolded: false, introDone: true, panelPinned: false, paletteRail: false, navPos: "br", navSize: null }));
 
 /** 마지막으로 복구본에 쓴 문서 — 같은 문서를 다시 쓰지 않게 */
 let written: ArchyDoc | null = null;
@@ -116,7 +122,7 @@ export async function dismissRecovery() {
 export async function loadPrefs() {
   const p = parsePrefs(await readState(PREFS_FILE));
   setLang(p.lang ?? detectLang(navigator.language));
-  useSession.setState({ attrMode: p.attrMode ?? "hover", vncViewer: p.vncViewer ?? null, hideIp: !!p.hideIp, navFolded: !!p.navFolded, tlFolded: !!p.tlFolded, introDone: !!p.introDone });
+  useSession.setState({ attrMode: p.attrMode ?? "hover", vncViewer: p.vncViewer ?? null, hideIp: !!p.hideIp, navFolded: !!p.navFolded, tlFolded: !!p.tlFolded, introDone: !!p.introDone, panelPinned: !!p.panelPinned, paletteRail: !!p.paletteRail, navPos: p.navPos ?? "br", navSize: p.navSize ?? null });
 }
 
 /** 설정 한 가지를 바꾸고 기억한다 */
@@ -134,6 +140,12 @@ export async function finishIntro() {
 export async function chooseFold(which: "navFolded" | "tlFolded", folded: boolean) {
   useSession.setState({ [which]: folded });
   await savePref({ [which]: folded });
+}
+
+/** 화면 틀 배치(패널 고정·아이콘 막대·레이어 지도 자리와 크기) — 기억한다 */
+export async function chooseLayout(patch: { panelPinned?: boolean; paletteRail?: boolean; navPos?: NavPos; navSize?: NavSize }) {
+  useSession.setState(patch);
+  await savePref(patch);
 }
 
 export async function chooseAttrMode(attrMode: AttrMode) {

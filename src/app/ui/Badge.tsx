@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+import { drifts } from "../core/drift";
 import { layerById, layerIndex } from "../core/query";
 import { tr } from "../i18n";
 import { refLayerOf, useEditor } from "../store/editor";
@@ -17,6 +19,10 @@ export function Badge() {
   const ref = useEditor(refLayerOf);
   const set = useEditor((s) => s.set);
   const attrMode = useSession((s) => s.attrMode);
+  const pinned = useSession((s) => s.panelPinned);
+  const layerPanel = useEditor((s) => s.layerPanel);
+  // 패널이 닫혀 있어도 어긋난 요소가 있으면 보이게
+  const drifted = useMemo(() => (mode === "edit" && !pinned ? drifts(doc, layer).length : 0), [doc, layer, mode, pinned]);
   const L = layerById(doc, layer);
   const li = layerIndex(doc, layer);
   const t = tr().badge;
@@ -38,6 +44,18 @@ export function Badge() {
       <b id="badgeLayer">
         L{li} · {L?.name}
       </b>
+      {mode === "edit" && !pinned && (
+        <button
+          id="bLayerSet"
+          className={`lset ${layerPanel ? "on" : ""} ${drifted ? "warn" : ""}`}
+          title={drifted ? `${t.layerSet} · ${tr().panel.driftLayer} ${tr().panel.driftCount(drifted)}` : t.layerSet}
+          aria-label={t.layerSet}
+          aria-pressed={layerPanel}
+          onClick={() => set({ layerPanel: !layerPanel })}
+        >
+          ⚙{drifted > 0 && <span> {drifted}</span>}
+        </button>
+      )}
       {mode === "edit" && (
         <label title={t.refTip}>
           {t.ref}
