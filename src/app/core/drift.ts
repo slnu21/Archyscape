@@ -3,7 +3,7 @@
 
 import * as C from "./commands";
 import { box, isGroup, snap } from "./geometry";
-import { layerIndex, nodeById } from "./query";
+import { layerIndex, linksFrom, nodeById } from "./query";
 import type { ArchyDoc, ArchyNode, Link, LinkKind } from "./types";
 
 const PRIORITY: LinkKind[] = ["runs-on", "located-in", "uplink", "uses", "stored-on"];
@@ -13,8 +13,8 @@ export function placementLink(doc: ArchyDoc, id: string): Link | undefined {
   const n = nodeById(doc, id);
   if (!n) return undefined;
   const li = layerIndex(doc, n.layer);
-  const cands = doc.links.filter((l) => {
-    const to = l.from === id ? nodeById(doc, l.to) : undefined;
+  const cands = linksFrom(doc, id).filter((l) => {
+    const to = nodeById(doc, l.to);
     return !!to && layerIndex(doc, to.layer) < li;
   });
   return cands.sort((a, b) => PRIORITY.indexOf(a.kind) - PRIORITY.indexOf(b.kind))[0];

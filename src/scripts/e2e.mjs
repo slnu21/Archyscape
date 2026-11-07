@@ -743,8 +743,16 @@ const suites = [
 
     // 없어진 최근 파일은 열기 실패 알림 후 목록에서 빠진다
     const gone = path.join(path.dirname(docPath), "지워진 문서.archyscape");
-    fs.writeFileSync(recentFile, JSON.stringify([gone, docPath]));
-    await evaluate(`${X}.initSession()`);
+    // 앞의 Ctrl+S 가 최근 목록을 늦게 쓸 수 있다 — 우리가 쓴 목록을 앱이 읽을 때까지 다시 쓴다
+    const want = JSON.stringify([gone, docPath]);
+    check(
+      "최근 목록을 다시 읽는다",
+      await until(async () => {
+        fs.writeFileSync(recentFile, want);
+        await evaluate(`${X}.initSession()`);
+        return JSON.stringify(await evaluate(`${X}.useSession.getState().recent`)) === want;
+      }, 4000),
+    );
     await press("#bFile");
     await press(`#mRecent .recent[data-path="${gone.replace(/\\/g, "\\\\")}"]`);
     check("없는 최근 파일 — 오류 알림", await until(async () => String(await evaluate(`document.getElementById("toast")?.textContent ?? ""`)).includes("열 수 없어요"), 3000));

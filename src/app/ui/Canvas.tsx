@@ -44,6 +44,8 @@ type Drag =
 
 /** 이 배율 아래면 카드 설명(11px)이 8px 아래로 작아진다 — 숨긴다 */
 const LOD_K = 0.75;
+/** 이 배율 아래면 이름(12.5px)도 4px 남짓 — 카드를 상자로만 그린다 */
+const FAR_K = 0.35;
 
 export function Canvas() {
   const doc = useEditor((s) => s.doc);
@@ -72,6 +74,14 @@ export function Canvas() {
   const impact = useMemo(() => (impactId ? impactOf(doc, impactId) : null), [doc, impactId]);
   const driftList = useMemo(() => drifts(doc, layer), [doc, layer]);
   const drift = useMemo(() => new Set(driftList.map((d) => d.id)), [driftList]);
+  // 화면에 보이는 월드 범위(+ 둘레 25%) — 요소가 많은 레이어는 이 밖을 그리지 않는다
+  const stageW = svgRef.current?.clientWidth ?? 0, stageH = svgRef.current?.clientHeight ?? 0;
+  const clip = useMemo(() => {
+    if (!stageW || !stageH) return null;
+    const mx = stageW * 0.25, my = stageH * 0.25;
+    const x0 = (-view.x - mx) / view.k, y0 = (-view.y - my) / view.k, x1 = (stageW - view.x + mx) / view.k, y1 = (stageH - view.y + my) / view.k;
+    return { x0, y0, x1, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
+  }, [view, stageW, stageH]);
   // 고른 요소가 어긋났으면 앵커까지 점선 안내
   const selDrift = sel?.type === "node" ? driftList.find((d) => d.id === sel.id) : undefined;
   const driftFrom = selDrift && nodeById(doc, selDrift.id), driftTo = selDrift && nodeById(doc, selDrift.anchor);
@@ -276,7 +286,7 @@ export function Canvas() {
         <rect x={-6000} y={-6000} width={12000} height={12000} fill="url(#grid)" />
         {ref && (
           <g id="ghost">
-            <LayerScene doc={doc} layer={ref} ghost />
+            <LayerScene doc={doc} layer={ref} ghost far={view.k < FAR_K} clip={clip} />
           </g>
         )}
         {marquee && (
@@ -299,7 +309,7 @@ export function Canvas() {
           />
         )}
         <g id="scene">
-          <LayerScene doc={doc} layer={layer} flags={{ sel, multi, drift, pending, impact, flow, pulse }} attrMode={attrMode} />
+          <LayerScene doc={doc} layer={layer} flags={{ sel, multi, drift, pending, impact, flow, pulse }} attrMode={attrMode} far={view.k < FAR_K} clip={clip} />
         </g>
         {driftFrom && driftTo && (
           <g id="driftGuide">

@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const args = process.argv.slice(2);
 const exe = args.find((a) => a.endsWith(".exe")) ?? "D:/build/archyscape/release/archyscape.exe";
@@ -92,76 +93,93 @@ async function cdp() {
   return { ws, send, evaluate };
 }
 
+/** 문서 전체가 캔버스에 들어오는 배율로 — 화면 맞춤과 같은 상황 */
+export const FIT = `(() => { const s = ${S}; const r = document.getElementById("cv").getBoundingClientRect(); const G = new Set(["rack", "zone", "zoneDashed", "cluster"]);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const n of s.doc.nodes) { const w = n.w ?? 150, h = n.h ?? 52; const b = G.has(n.type) ? [n.x, n.y, n.x + w, n.y + h] : [n.x - w / 2, n.y - h / 2, n.x + w / 2, n.y + h / 2]; x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); }
+  const k = Math.min(r.width / (x1 - x0), r.height / (y1 - y0)) * 0.95; s.set({ view: { k, x: -x0 * k + 10, y: -y0 * k + 10 } }); return Math.round(k * 100) / 100; })()`;
+
 // 상태를 바꾸고 화면이 두 번 그려질 때까지(ms)
 const timed = (body) => `(async () => { const t = performance.now(); ${body}; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return Math.round(performance.now() - t); })()`;
 const med = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
 
-const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "archyscape-perf-"));
-const app = spawn(exe, [], { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`, ARCHYSCAPE_STATE_DIR: stateDir }, stdio: "ignore" });
-const rows = [];
-try {
-  const { ws, send, evaluate } = await cdp();
-  for (let i = 0; i < 40 && !(await evaluate("!!window.__archyscape").catch(() => false)); i++) await sleep(250);
-  await sleep(800);
-  for (const n of sizes) {
-    const doc = synthDoc(n);
-    const json = JSON.stringify(doc);
-    await evaluate(`window.__perfDoc = ${json}`);
-    const row = { n: doc.nodes.length, kb: Math.round(json.length / 1024) };
-    row.open = await evaluate(timed(`${S}.load(window.__perfDoc, null); ${S}.set({ mode: "edit", layer: "L1", sel: null, impact: null })`));
-    row.dom = await evaluate(`document.querySelectorAll("svg *").length`);
-    // 화면 맞춤 상태에서 호스트 하나를 끌기 — 움직임 한 번당 다음 그림까지(중앙값)
-    await evaluate(`document.activeElement?.blur()`);
-    await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "f", code: "KeyF", windowsVirtualKeyCode: 70 });
-    await send("Input.dispatchKeyEvent", { type: "keyUp", key: "f", code: "KeyF", windowsVirtualKeyCode: 70 });
-    await sleep(300);
-    const c = await evaluate(`(() => { const r = document.querySelector('#scene [data-id="h-0-0"] .card').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
-    const mouse = (type, x, y) => send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
-    await mouse("mousePressed", c.x, c.y);
-    const frames = [];
-    for (let i = 1; i <= 15; i++) {
-      const t = Date.now();
-      await mouse("mouseMoved", c.x + i * 3, c.y);
-      await evaluate("new Promise((r) => requestAnimationFrame(() => r()))");
-      frames.push(Date.now() - t);
+// 다른 스크립트가 synthDoc 만 가져다 쓸 때는 측정하지 않는다
+async function main() {
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "archyscape-perf-"));
+  const app = spawn(exe, [], { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`, ARCHYSCAPE_STATE_DIR: stateDir }, stdio: "ignore" });
+  const rows = [];
+  try {
+    const { ws, send, evaluate } = await cdp();
+    for (let i = 0; i < 40 && !(await evaluate("!!window.__archyscape").catch(() => false)); i++) await sleep(250);
+    await sleep(800);
+    for (const n of sizes) {
+      const doc = synthDoc(n);
+      const json = JSON.stringify(doc);
+      await evaluate(`window.__perfDoc = ${json}`);
+      const row = { n: doc.nodes.length, kb: Math.round(json.length / 1024) };
+      row.open = await evaluate(timed(`${S}.load(window.__perfDoc, null); ${S}.set({ mode: "edit", layer: "L1", sel: null, impact: null })`));
+      row.dom = await evaluate(`document.querySelectorAll("svg *").length`);
+      // 화면 맞춤 상태에서 호스트 하나를 끌기 — 움직임 한 번당 다음 그림까지(중앙값)
+      // 전체가 보이게 맞춘다(키 입력은 포커스에 따라 빠질 수 있어 직접 계산)
+      row.k = await evaluate(FIT);
+      await sleep(300);
+      const c = await evaluate(`(() => { const r = document.querySelector('#scene [data-id="h-0-0"] .card').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+      const mouse = (type, x, y) => send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
+      await mouse("mousePressed", c.x, c.y);
+      const frames = [];
+      for (let i = 1; i <= 15; i++) {
+        const t = Date.now();
+        await mouse("mouseMoved", c.x + i * 3, c.y);
+        await evaluate("new Promise((r) => requestAnimationFrame(() => r()))");
+        frames.push(Date.now() - t);
+      }
+      const t0 = Date.now();
+      await mouse("mouseReleased", c.x + 45, c.y);
+      await evaluate("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))");
+      row.dragMove = med(frames);
+      row.drop = Date.now() - t0;
+      row.layer = await evaluate(timed(`${S}.setLayer("L2")`));
+      row.explode = await evaluate(timed(`${S}.set({ mode: "explode" })`));
+      await evaluate(timed(`${S}.set({ mode: "edit", layer: "L1" })`));
+      // 확대(배율 1)해서 일부만 볼 때의 레이어 전환 — 화면 밖 생략이 듣는 경우
+      await evaluate(`${S}.set({ layer: "L1", view: { k: 1, x: 0, y: 0 } })`);
+      await sleep(200);
+      row.layerZoom = await evaluate(timed(`${S}.setLayer("L2")`));
+      await evaluate(timed(`${S}.setLayer("L1")`));
+      await evaluate(FIT);
+      await sleep(200);
+      row.impact = await evaluate(timed(`${S}.set({ impact: "core" })`));
+      await evaluate(timed(`${S}.set({ impact: null })`));
+      // 내보내기 — 창을 열고 탭을 그릴 때까지
+      const press = async (sel) => {
+        const p = await evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+        await mouse("mousePressed", p.x, p.y);
+        await mouse("mouseReleased", p.x, p.y);
+      };
+      const wait = async (expr) => { const t = Date.now(); for (let i = 0; i < 400 && !(await evaluate(expr).catch(() => false)); i++) await sleep(25); return Date.now() - t; };
+      await press("#bExport");
+      await press('[data-tab="md"]');
+      row.md = await wait(`!!document.getElementById("mBody")?.textContent`);
+      await evaluate("window.__archyscapeImage = undefined; window.__archyscapeViewer = undefined");
+      await press('[data-tab="image"]');
+      row.image = await wait("!!window.__archyscapeImage && window.__archyscapeImage.svg().length > 0");
+      await press('[data-tab="viewer"]');
+      row.viewer = await wait("!!window.__archyscapeViewer && window.__archyscapeViewer.html().length > 0");
+      row.viewerKb = Math.round((await evaluate("window.__archyscapeViewer.html().length")) / 1024);
+      await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+      await sleep(200);
+      row.heapMb = Math.round((await evaluate("performance.memory?.usedJSHeapSize ?? 0")) / 1048576);
+      rows.push(row);
+      console.log(JSON.stringify(row));
     }
-    const t0 = Date.now();
-    await mouse("mouseReleased", c.x + 45, c.y);
-    await evaluate("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))");
-    row.dragMove = med(frames);
-    row.drop = Date.now() - t0;
-    row.layer = await evaluate(timed(`${S}.setLayer("L2")`));
-    row.explode = await evaluate(timed(`${S}.set({ mode: "explode" })`));
-    await evaluate(timed(`${S}.set({ mode: "edit", layer: "L1" })`));
-    row.impact = await evaluate(timed(`${S}.set({ impact: "core" })`));
-    await evaluate(timed(`${S}.set({ impact: null })`));
-    // 내보내기 — 창을 열고 탭을 그릴 때까지
-    const press = async (sel) => {
-      const p = await evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
-      await mouse("mousePressed", p.x, p.y);
-      await mouse("mouseReleased", p.x, p.y);
-    };
-    const wait = async (expr) => { const t = Date.now(); for (let i = 0; i < 400 && !(await evaluate(expr).catch(() => false)); i++) await sleep(25); return Date.now() - t; };
-    await press("#bExport");
-    await press('[data-tab="md"]');
-    row.md = await wait(`!!document.getElementById("mBody")?.textContent`);
-    await evaluate("window.__archyscapeImage = undefined; window.__archyscapeViewer = undefined");
-    await press('[data-tab="image"]');
-    row.image = await wait("!!window.__archyscapeImage && window.__archyscapeImage.svg().length > 0");
-    await press('[data-tab="viewer"]');
-    row.viewer = await wait("!!window.__archyscapeViewer && window.__archyscapeViewer.html().length > 0");
-    row.viewerKb = Math.round((await evaluate("window.__archyscapeViewer.html().length")) / 1024);
-    await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
-    await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
-    await sleep(200);
-    row.heapMb = Math.round((await evaluate("performance.memory?.usedJSHeapSize ?? 0")) / 1048576);
-    rows.push(row);
-    console.log(JSON.stringify(row));
+    ws.close();
+  } finally {
+    app.kill();
   }
-  ws.close();
-} finally {
-  app.kill();
+  console.log("\n| 요소 | 배율 | 파일 KB | 열기 ms | SVG 요소 | 끌기 한 번 ms | 놓기 ms | 레이어 전환 ms | 확대 상태 전환 ms | 분해도 ms | 영향 분석 ms | MD ms | 이미지 ms | 뷰어 ms | 뷰어 KB | 힙 MB |");
+  console.log("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+  for (const r of rows) console.log(`| ${r.n} | ${r.k} | ${r.kb} | ${r.open} | ${r.dom} | ${r.dragMove} | ${r.drop} | ${r.layer} | ${r.layerZoom} | ${r.explode} | ${r.impact} | ${r.md} | ${r.image} | ${r.viewer} | ${r.viewerKb} | ${r.heapMb} |`);
 }
-console.log("\n| 요소 | 파일 KB | 열기 ms | SVG 요소 | 끌기 한 번 ms | 놓기 ms | 레이어 전환 ms | 분해도 ms | 영향 분석 ms | MD ms | 이미지 ms | 뷰어 ms | 뷰어 KB | 힙 MB |");
-console.log("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
-for (const r of rows) console.log(`| ${r.n} | ${r.kb} | ${r.open} | ${r.dom} | ${r.dragMove} | ${r.drop} | ${r.layer} | ${r.explode} | ${r.impact} | ${r.md} | ${r.image} | ${r.viewer} | ${r.viewerKb} | ${r.heapMb} |`);
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
