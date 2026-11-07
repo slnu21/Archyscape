@@ -100,7 +100,7 @@ MCP 서버는 사용자 제안에 따라 **에이전트 매뉴얼 + CLI + 앱 �
 
 ## 아침 확인 (사용자)
 
-- 설치 파일: `release\Archyscape_0.1.0_x64-setup.exe`(또는 `release\Archyscape-portable.exe`), CLI: `release\archyscape.mjs` — 6차(상세 파일·탭·복구·상세 파일까지 영향)까지 포함(2026-11-07 저녁)
+- 설치 파일: `release\Archyscape_0.2.0_x64-setup.exe`(v0.2.0, 또는 `release\Archyscape-portable.exe`), CLI: `release\archyscape.mjs` — 6차(상세 파일·탭·복구·상세 파일까지 영향)까지 포함(2026-11-07 저녁)
 - 1차 수동 확인 5항목: [데브로그 06](개발로그/2026-11-04-06-release-build.md#수동-확인-항목-아침) — 결과 대기
 - 2차 수동 확인:
   1. 내보내기 › 이미지 → PNG 복사 → 파워포인트 붙여넣기 / SVG 저장 → 삽입
