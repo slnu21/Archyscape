@@ -89,7 +89,16 @@ export function Badge() {
           </select>
         </label>
       )}
-      <span className="tip" title={tip}>{tip}</span>
+      {/* 지금 해야 할 일(연결 중·분해도)만 글로 — 평소 안내는 ⓘ 툴팁으로 줄인다 */}
+      {mode === "explode" || tool === "connect" ? (
+        <span className="tip" id="badgeTip" title={tip}>
+          {tip}
+        </span>
+      ) : (
+        <span className="tipi" id="badgeTip" title={tip} aria-label={tip} tabIndex={0}>
+          ⓘ
+        </span>
+      )}
     </div>
   );
 }

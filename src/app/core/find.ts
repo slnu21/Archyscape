@@ -61,3 +61,15 @@ export function centerOn(doc: ArchyDoc, id: string, view: View, stage: { w: numb
   const k = view.k < 0.6 ? 1 : view.k;
   return { ...view, k, x: Math.round(stage.w / 2 - b.cx * k), y: Math.round(stage.h / 2 - b.cy * k) };
 }
+
+/** 키보드 Tab — 이 레이어의 요소를 읽는 순서(위 → 아래 줄, 줄 안에서 왼 → 오른쪽)로 다음·이전. 고른 게 없으면 처음·끝 */
+export function stepNode(doc: ArchyDoc, layer: string, cur: string | null, d: 1 | -1): string | null {
+  const ns = doc.nodes
+    .filter((n) => n.layer === layer)
+    .map((n) => ({ id: n.id, b: box(n) }))
+    .sort((a, b) => Math.round(a.b.y0 / 40) - Math.round(b.b.y0 / 40) || a.b.x0 - b.b.x0);
+  if (!ns.length) return null;
+  const i = ns.findIndex((n) => n.id === cur);
+  if (i < 0) return (d > 0 ? ns[0] : ns[ns.length - 1]).id;
+  return ns[(i + d + ns.length) % ns.length].id;
+}

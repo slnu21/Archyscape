@@ -14,6 +14,10 @@ describe("keyAction", () => {
     expect(keyAction(k("Delete"))).toBe("delete");
     expect(keyAction(k("m"))).toBe("toggleNav");
     expect(keyAction(k("q"))).toBeNull();
+    expect(keyAction(k("Tab"))).toBe("nextNode");
+    expect(keyAction(k("Tab", { shift: true }))).toBe("prevNode");
+    expect(keyAction(k("Tab", { typing: true }))).toBeNull();
+    expect(keyAction(k("Enter"))).toBe("focusPanel");
     expect(keyAction(k("ArrowLeft", { alt: true }))).toBe("tabParent");
     expect(keyAction(k("ArrowRight", { alt: true }))).toBeNull();
     expect(keyAction(k("Tab", { ctrl: true }))).toBe("tabNext");

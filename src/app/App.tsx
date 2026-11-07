@@ -2,9 +2,11 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useState } from "react";
 import * as C from "./core/commands";
 import { keyAction } from "./core/keymap";
-import { layerIndex } from "./core/query";
+import { layerIndex, nodeById } from "./core/query";
 import { windowTitle } from "./core/filename";
-import { zoomAt } from "./core/viewport";
+import { revealX, zoomAt } from "./core/viewport";
+import { centerOn, stepNode } from "./core/find";
+import { box } from "./core/geometry";
 import { tr } from "./i18n";
 import { confirmDiscard, inTauri } from "./platform/docio";
 import { isDirty, useEditor } from "./store/editor";
@@ -39,6 +41,13 @@ import "./styles.css";
 /** 시작 동작은 한 번만 — 언어를 바꾸면 App 을 다시 그리므로 */
 let started = false;
 
+/** 뜬 패널이 가리는 폭(styles.css --rp 와 같게) */
+const PANEL_COVER = 316;
+/** 마우스 단추를 누르고 있나 — 끄는 동안 화면을 옮기지 않게 */
+let pointerDown = false;
+window.addEventListener("pointerdown", () => (pointerDown = true), true);
+window.addEventListener("pointerup", () => (pointerDown = false), true);
+
 export default function App() {
   const [exporting, setExporting] = useState(false);
   const tool = useEditor((s) => s.tool);
@@ -63,6 +72,8 @@ export default function App() {
       }
       // 다른 대화상자(내 개체 편집 등)가 열려 있으면 캔버스 단축키를 쓰지 않는다 — Esc 는 그 대화상자가 처리
       if (document.getElementById("modal")) return;
+      // Tab·Enter 는 캔버스에 있을 때만(단추·입력란에서는 원래대로 포커스 이동·누르기)
+      if ((action === "nextNode" || action === "prevNode" || action === "focusPanel") && t !== document.body && !t.closest?.("#cv")) return;
       ev.preventDefault();
       switch (action) {
         case "save":
@@ -145,6 +156,22 @@ export default function App() {
         case "tabClose":
           void closeTab(useTabs.getState().active);
           break;
+        case "nextNode":
+        case "prevNode": {
+          if (st.mode !== "edit") break;
+          const id = stepNode(st.doc, st.layer, st.sel?.type === "node" ? st.sel.id : null, action === "nextNode" ? 1 : -1);
+          if (!id) break;
+          st.select({ type: "node", id });
+          const cv = document.getElementById("cv")?.getBoundingClientRect();
+          const b = box(nodeById(st.doc, id)!);
+          const v = useEditor.getState().view;
+          // 화면 밖이면 가운데로
+          if (cv && (b.x1 * v.k + v.x < 0 || b.x0 * v.k + v.x > cv.width || b.y1 * v.k + v.y < 0 || b.y0 * v.k + v.y > cv.height)) st.set({ view: centerOn(st.doc, id, v, { w: cv.width, h: cv.height }) });
+          break;
+        }
+        case "focusPanel":
+          if (st.sel?.type === "node") (document.getElementById("pName") as HTMLInputElement | null)?.focus();
+          break;
         case "toggleNav":
           if (st.mode === "edit") void chooseFold("navFolded", !useSession.getState().navFolded);
           break;
@@ -213,6 +240,25 @@ export default function App() {
       off.then((f) => f());
     };
   }, []);
+
+  // 뜬 패널이 고른 요소를 가리면 화면을 비켜 준다 — 끄는 중이면 놓은 뒤에
+  const selId = useEditor((s) => (s.sel?.type === "node" ? s.sel.id : null));
+  useEffect(() => {
+    if (panel !== "float" || !selId || mode !== "edit") return;
+    const reveal = () => {
+      const st = useEditor.getState();
+      const n = nodeById(st.doc, selId);
+      const cv = document.getElementById("cv");
+      if (!n || !cv || st.sel?.id !== selId) return;
+      const v = revealX(st.view, box(n), cv.getBoundingClientRect().width - PANEL_COVER);
+      if (v !== st.view) st.set({ view: v });
+    };
+    if (pointerDown) {
+      window.addEventListener("pointerup", reveal, { once: true });
+      return () => window.removeEventListener("pointerup", reveal);
+    }
+    reveal();
+  }, [selId, panel, mode]);
 
   // 상세 파일이 있는지 — 연결이 바뀌거나 다른 파일·탭으로 갈 때, 창으로 돌아올 때
   const refs = useEditor((s) => refsKey(s.doc, s.filePath));

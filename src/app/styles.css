@@ -444,3 +444,6 @@ select.inl { border: 1px solid var(--line); background: var(--panel-2); border-r
 /* 찾을 수 없는 상세 파일 */
 .refbad .reflink rect { fill: var(--danger-soft); stroke: var(--danger); stroke-opacity: 1; stroke-dasharray: 3 2; }
 .refbad .reflink text { fill: var(--danger); }
+.badge .tipi { color: var(--muted); padding-left: 10px; border-left: 1px solid var(--line); cursor: help; }
+.tab.dragging { opacity: .5; }
+.tab.dropbefore { box-shadow: -3px 0 0 var(--accent); }
