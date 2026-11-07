@@ -4,6 +4,8 @@ import { nodeById } from "../core/query";
 import { tr } from "../i18n";
 import { useEditor } from "../store/editor";
 import { connect, copyTarget } from "./connect";
+import { refName } from "../core/ref";
+import { openRef, pickRef } from "./tabs";
 
 /** 요소 우클릭 메뉴 — 접속 열기·주소 복사·접속 추가·영향 분석 */
 export function NodeMenu({ id, x, y, onClose }: { id: string; x: number; y: number; onClose: () => void }) {
@@ -60,6 +62,15 @@ export function NodeMenu({ id, x, y, onClose }: { id: string; x: number; y: numb
       ))}
       {!eps.length && <div className="meta ctxnone">{t.none}</div>}
       <hr />
+      {n.ref ? (
+        <button id="ctxOpenRef" onClick={run(() => void openRef(id))}>
+          {tr().ref.menuOpen(refName(n.ref))}
+        </button>
+      ) : (
+        <button id="ctxPickRef" onClick={run(() => void pickRef(id))}>
+          {tr().ref.menuPick}
+        </button>
+      )}
       <button
         id="ctxAddEp"
         onClick={run(() => {

@@ -1430,6 +1430,65 @@ const suites = [
     await evaluate(`${S}.load(${sample}, null)`);
     await evaluate(`${S}.set({ layer: "L2", sel: null })`);
   },
+  // file-link — 요소에 다른 저장 파일 연결(ref) → ↗ 로 새 탭, 탭마다 되돌리기·변경 표시, Alt+←·Ctrl+Tab, 없는 파일은 알림만
+  async ({ send, evaluate, tmp, docPath }) => {
+    const { click, key, center } = io(send, evaluate);
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    const has = (sel) => evaluate(`!!document.querySelector(${JSON.stringify(sel)})`);
+    const ALT = 1;
+    fs.mkdirSync(path.join(tmp, "racks"), { recursive: true });
+    const child = { schema: "archyscape/0.1", title: "Rack A 상세", layers: [{ id: "L1", name: "장비", kind: "infra" }], nodes: [{ id: "sv-9", layer: "L1", type: "server", name: "DB 서버 9", x: 300, y: 200 }], edges: [], links: [], scenarios: [] };
+    fs.writeFileSync(path.join(tmp, "racks", "rack-a.archyscape"), JSON.stringify(child));
+    const sample = fs.readFileSync(path.join(here, "fixtures", "sample.archyscape"), "utf8").trim();
+    await evaluate(`${S}.load(${sample}, ${JSON.stringify(docPath)})`);
+    await evaluate(`${S}.apply((d) => ({ ...d, nodes: d.nodes.map((n) => (n.id === "rack-a" ? { ...n, ref: "racks/rack-a.archyscape" } : n)) }))`);
+    await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: null, impact: null })`);
+    await key("f");
+    await sleep(150);
+    check("연결한 요소에 ↗ 표시", await has('#scene [data-ref="rack-a"]'));
+    check("탭이 하나면 탭 줄이 없다", !(await has("#tabs")));
+    await press('#scene [data-ref="rack-a"] rect');
+    check("↗ 를 누르면 연결 파일이 새 탭으로", await until(async () => String(await evaluate(`${S}.filePath`)).endsWith("rack-a.archyscape"), 4000));
+    check("새 탭의 문서", (await evaluate(`${S}.doc.title`)) === "Rack A 상세" && (await evaluate(`${S}.history.past.length`)) === 0);
+    check("탭 두 개와 경로(본사 › rack-a)", (await evaluate(`document.querySelectorAll("#tabs .tab").length`)) === 2 && String(await evaluate(`document.getElementById("crumbs")?.textContent`)).includes("본사 인프라›rack-a"), await evaluate(`document.getElementById("crumbs")?.textContent`));
+    await evaluate(`${S}.apply((d) => ({ ...d, title: "Rack A 고침" }))`);
+    await sleep(80);
+    check("고친 탭에 변경 표시", (await evaluate(`document.querySelector("#tabs .tab.on .dirty") !== null`)) === true);
+    await key("ArrowLeft", ALT);
+    await sleep(120);
+    check("Alt+← 로 연결해 온 파일로", String(await evaluate(`${S}.filePath`)) === docPath && (await evaluate(`${S}.doc.nodes.find((n) => n.id === "rack-a").ref`)) === "racks/rack-a.archyscape");
+    check("탭마다 되돌리기 기록", (await evaluate(`${S}.history.past.length`)) === 1 && (await evaluate(`${S}.layer`)) === "L1");
+    check("다른 탭의 변경 표시는 남는다", (await evaluate(`[...document.querySelectorAll("#tabs .tab")].filter((t) => t.querySelector(".dirty")).length`)) === 2);
+    await press('#scene [data-ref="rack-a"] rect');
+    await sleep(150);
+    check("이미 열린 파일은 그 탭으로(고친 내용 그대로)", (await evaluate(`document.querySelectorAll("#tabs .tab").length`)) === 2 && (await evaluate(`${S}.doc.title`)) === "Rack A 고침");
+    await key("Tab", CTRL);
+    await sleep(100);
+    check("Ctrl+Tab 다음 탭", String(await evaluate(`${S}.filePath`)) === docPath);
+    await key("Tab", CTRL);
+    await key("z", CTRL);
+    await sleep(80);
+    await press("#tabs .tab.on .tx");
+    await sleep(150);
+    check("깨끗한 탭은 묻지 않고 닫힌다 → 탭 줄 사라짐", !(await has("#tabs")) && String(await evaluate(`${S}.filePath`)) === docPath);
+    // 없는 파일
+    await evaluate(`${S}.apply((d) => ({ ...d, nodes: d.nodes.map((n) => (n.id === "rack-a" ? { ...n, ref: "없음/x.archyscape" } : n)) }))`);
+    await sleep(100);
+    await press('#scene [data-ref="rack-a"] rect');
+    check("없는 연결 파일은 알림만(탭 안 생김)", (await until(async () => String(await evaluate(`document.getElementById("toast")?.textContent ?? ""`)).includes("열 수 없어요"), 3000)) && !(await has("#tabs")));
+    // 패널 — 연결 칸, 빼기
+    await evaluate(`${S}.set({ sel: { type: "node", id: "rack-a" } })`);
+    await sleep(100);
+    check("패널에 연결 파일", String(await evaluate(`document.getElementById("pRefOpen")?.textContent`)).includes("x"));
+    await press("#pRefUnlink");
+    check("연결 빼기", (await evaluate(`"ref" in ${S}.doc.nodes.find((n) => n.id === "rack-a")`)) === false && !(await has('#scene [data-ref="rack-a"]')));
+    await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ layer: "L2", sel: null })`);
+  },
+
   // chrome-slim — 패널 고정 풀기(고를 때만 뜸)·? 단축키·⚙ 레이어 설정·아이콘 막대·레이어 지도 자리/크기/M·시나리오 없으면 단추 하나
   async ({ send, evaluate, tmp }) => {
     const { click, key, center, dragTo } = io(send, evaluate);

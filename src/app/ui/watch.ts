@@ -17,6 +17,19 @@ export const useWatch = create<{ changed: { path: string; at: number } | null }>
 let known: number | null = null;
 let dismissed: number | null = null;
 
+/** 탭을 바꿀 때 — 탭마다 기준 시각을 따로 둔다 */
+export interface WatchSnap {
+  known: number | null;
+  dismissed: number | null;
+  changed: { path: string; at: number } | null;
+}
+export const watchSnap = (): WatchSnap => ({ known, dismissed, changed: useWatch.getState().changed });
+export function watchRestore(s: WatchSnap | null) {
+  known = s?.known ?? null;
+  dismissed = s?.dismissed ?? null;
+  useWatch.setState({ changed: s?.changed ?? null });
+}
+
 /** 열거나 저장한 직후 — 그 시각을 기준으로 삼는다 */
 export async function rememberMtime(path: string | null) {
   known = path ? await fileMtime(path) : null;

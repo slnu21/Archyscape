@@ -74,6 +74,7 @@ export const en: Dict = {
     badU: (id: string) => `Element ${id}: invalid U position`,
     badUnits: (id: string) => `Element ${id}: invalid rack height`,
     badEndpoints: (id: string) => `Element ${id}: invalid endpoints — expected [{ kind, host, port?, user? }]`,
+    badRef: (id: string) => `Element ${id}: the linked file (ref) must be a non-empty path string`,
     badAttrs: (id: string) => `Element ${id}: invalid attrs — expected [{ key, value, pin? }]`,
     noParent: (id: string, p: string) => `Element ${id}: no such parent ${p}`,
     parentOtherLayer: (id: string, p: string) => `Element ${id}: parent ${p} is on another layer`,
@@ -319,6 +320,7 @@ export const en: Dict = {
       "[[Del]] delete selection · [[Esc]] deselect",
       "[[Ctrl]]+click, [[Shift]]+drag to select many · [[Ctrl+A]] all",
       "[[Ctrl+C]]/[[V]]/[[D]] copy, paste, duplicate · arrows move",
+      "[[Ctrl+Tab]] next tab · [[Alt+←]] back to the linking file · [[Ctrl+W]] close tab",
     ],
     example: "Try it: select **UPS-1** and press **Impact**.",
   },
@@ -385,6 +387,31 @@ export const en: Dict = {
     more: (n: number) => `+${n}`,
     suggest: ["IP", "OS", "Owner", "Model", "Serial", "Location", "Purpose"],
     viewerAll: "Show all attributes",
+  },
+
+  ref: {
+    title: "Linked file",
+    hint: "Keep this element's details in a separate saved file and link it (e.g. Server room A → room-a.archyscape). Open it in a tab with ↗ on the card.",
+    pick: "＋ Choose a linked file…",
+    change: "Change",
+    open: "Open",
+    openTip: (name: string) => `Open the linked file — ${name}`,
+    cardTip: (name: string) => `Linked file: ${name} — click to open in a tab`,
+    unlink: "Remove the link (the file stays)",
+    menuOpen: (name: string) => `↗ Open linked file · ${name}`,
+    menuPick: "Choose a linked file…",
+    needSaved: "Save this document first — linked files are found relative to its folder",
+    desktopOnly: "Linked files can be chosen in the desktop app",
+    self: "A document cannot link to itself",
+    linked: (name: string) => `Linked: ${name} · Ctrl+Z to undo`,
+    opened: (name: string) => `Opened in a tab: ${name} · Alt+← to go back`,
+    missing: (ref: string, msg: string) => `Cannot open the linked file (${ref}) — ${msg} · choose it again in the panel`,
+  },
+
+  tabs: {
+    label: "Open files",
+    close: "Close tab (Ctrl+W)",
+    parentTip: "How you got here — Alt+← for the file above",
   },
 
   endpoints: {

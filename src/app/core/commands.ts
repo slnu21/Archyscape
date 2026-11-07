@@ -26,6 +26,14 @@ export function updateNode(doc: ArchyDoc, id: string, patch: Partial<Pick<ArchyN
   return { ...doc, nodes: doc.nodes.map((n) => (n.id === id ? { ...n, ...patch } : n)) };
 }
 
+/** 다른 저장 파일 연결 — undefined 면 뺀다(필드째) */
+export function setNodeRef(doc: ArchyDoc, id: string, ref: string | undefined): ArchyDoc {
+  const n = nodeById(doc, id);
+  if (!n || n.ref === ref) return doc;
+  const { ref: _old, ...rest } = n;
+  return { ...doc, nodes: doc.nodes.map((m) => (m.id === id ? (ref ? { ...rest, ref } : rest) : m)) };
+}
+
 /** 노드(그룹이면 자손까지)를 옮긴 위치로 놓는다. 일반 노드는 놓인 곳의 그룹으로 소속을 다시 정한다. */
 export function placeNodes(doc: ArchyDoc, positions: Record<string, { x: number; y: number }>, primary?: string): ArchyDoc {
   let nodes = doc.nodes.map((n) => (positions[n.id] ? { ...n, x: positions[n.id].x, y: positions[n.id].y } : n));

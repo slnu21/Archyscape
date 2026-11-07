@@ -10,6 +10,7 @@ import { fitToStage } from "./Canvas";
 import { clearRecovery, forgetRecent, rememberRecent } from "./session";
 import { rememberMtime } from "./watch";
 import { showToast } from "./Toast";
+import { focusTabOf } from "./tabs";
 
 function fail(e: unknown) {
   if (e instanceof DocError) showToast(`${e.message}${e.details.length ? ` — ${e.details.slice(0, 3).join(" · ")}` : ""}`, true);
@@ -39,6 +40,7 @@ export async function openFile() {
     if (!(await guard())) return;
     const r = await openDocument();
     if (!r) return;
+    if (focusTabOf(r.path)) return;
     loadInto(r.doc, r.path);
     showToast(tr().file.opened(r.path ? baseName(r.path) : r.doc.title));
   } catch (e) {
@@ -87,6 +89,7 @@ export async function exportImage(data: string | Uint8Array, name: string, ext: 
 /** 최근 파일 열기 — 없어졌거나 열 수 없으면 목록에서 뺀다 */
 export async function openRecent(path: string) {
   try {
+    if (focusTabOf(path)) return;
     if (!(await guard())) return;
     loadInto(await readDocument(path), path);
     showToast(tr().file.opened(baseName(path)));

@@ -3,6 +3,7 @@ import * as C from "./commands";
 import { nodeById } from "./query";
 import { blankDoc, sampleDoc } from "./sample";
 import { validate } from "./serialize";
+import { toMarkdown } from "./exporter";
 
 describe("addNode", () => {
   it("스냅된 위치에, 놓인 곳의 그룹으로 소속", () => {
@@ -145,5 +146,24 @@ describe("moveStep", () => {
     expect(C.moveStep(d0, sc.id, -1, 0)).toBe(d0);
     expect(C.moveStep(d0, sc.id, 0, sc.steps.length)).toBe(d0);
     expect(C.moveStep(d0, "nope", 0, 1)).toBe(d0);
+  });
+});
+
+describe("setNodeRef — 다른 저장 파일 연결", () => {
+  it("붙이고, 바꾸고, 필드째 뺀다", () => {
+    const d0 = sampleDoc();
+    const d1 = C.setNodeRef(d0, "rack-a", "racks/rack-a.archyscape");
+    expect(nodeById(d1, "rack-a")!.ref).toBe("racks/rack-a.archyscape");
+    expect(validate(d1)).toEqual([]);
+    expect(C.setNodeRef(d1, "rack-a", "racks/rack-a.archyscape")).toBe(d1);
+    const d2 = C.setNodeRef(d1, "rack-a", undefined);
+    expect("ref" in nodeById(d2, "rack-a")!).toBe(false);
+    expect(C.setNodeRef(d0, "없음", "x")).toBe(d0);
+    expect(toMarkdown(d1)).toContain("  - 연결 파일: `racks/rack-a.archyscape`");
+  });
+  it("빈 글자 ref 는 검증 오류", () => {
+    const d = { ...sampleDoc() };
+    d.nodes = d.nodes.map((n) => (n.id === "ups-1" ? { ...n, ref: "" } : n));
+    expect(validate(d).join()).toContain("ups-1");
   });
 });

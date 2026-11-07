@@ -14,6 +14,11 @@ describe("keyAction", () => {
     expect(keyAction(k("Delete"))).toBe("delete");
     expect(keyAction(k("m"))).toBe("toggleNav");
     expect(keyAction(k("q"))).toBeNull();
+    expect(keyAction(k("ArrowLeft", { alt: true }))).toBe("tabParent");
+    expect(keyAction(k("ArrowRight", { alt: true }))).toBeNull();
+    expect(keyAction(k("Tab", { ctrl: true }))).toBe("tabNext");
+    expect(keyAction(k("Tab", { ctrl: true, shift: true }))).toBe("tabPrev");
+    expect(keyAction(k("w", { ctrl: true, typing: true }))).toBe("tabClose");
   });
   it("Ctrl+F 찾기 — 입력 중에도", () => {
     expect(keyAction({ key: "f", ctrl: true, shift: false, alt: false, typing: false })).toBe("find");

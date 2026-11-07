@@ -42,6 +42,7 @@
 | 랙 U 배치 | 랙 선택 → 패널의 정면도에서 "자동 배치" 또는 장비 선택 → 시작 U·높이 입력(겹치면 거절) |
 | 잇기 | `C`(연결 도구) → 출발 요소 → 도착 요소 |
 | 레이어 이동 | 오른쪽 아래 레이어 판 클릭, `PgUp`/`PgDn` |
+| 큰 구성을 파일로 나누기 | 요소(구역·랙도) 선택 → 패널 "연결 파일"에서 다른 `.archyscape` 파일 고르기(이 문서를 먼저 저장). 카드 오른쪽 위 ↗ 를 누르면 그 파일이 **탭**으로 열리고, 위쪽에 연결해 온 경로가 보입니다. `Alt+←` 연결해 온 파일, `Ctrl+Tab` 다음 탭, `Ctrl+W` 탭 닫기. 경로는 이 문서 폴더 기준이라 폴더째 옮겨도 이어집니다 |
 | 화면 넓게 쓰기 | 속성 패널은 요소를 고를 때만 캔버스 위에 뜹니다(📌 로 늘 옆에 고정). 레이어 이름·종류는 왼쪽 위 ⚙, 단축키는 오른쪽 위 ?. 팔레트는 « 로 아이콘 막대, 레이어 지도는 머리줄을 끌어 다른 모서리로·⊕/⊖ 로 크기·`M` 으로 숨기기. 시나리오가 없으면 타임라인은 ＋ 시나리오 단추 하나 |
 | 위·아래 레이어 관계 | 요소 선택 → 오른쪽 패널 "레이어 간 관계"에서 아래 요소와 종류 고르고 추가 |
 | 속성 적기(IP·OS 등) | 요소 선택 → 패널 "속성"에서 ＋ 속성 → 이름·값. 마우스를 올리면 툴팁으로 보이고, 📌 를 누른 것은 카드 아래에 늘 보입니다. 캔버스 위쪽 "속성 ▾"에서 "항상 표시"로 모두 보이게 할 수 있습니다 |
@@ -112,7 +113,7 @@ Infrastructure diagrams are usually a single picture, so it's hard to trace whic
 - Documents are local `.archyscape` (JSON) files. No network access.
 - **파일 ▾** (File) lists the 8 most recent files. Unsaved changes are written every 15 s to a separate recovery copy in the app data folder (never over your file) and offered for restore on the next launch after a crash.
 
-Keys: `C` connect · `V` select · `PgUp`/`PgDn` layer · `E` exploded view · `M` show/hide the layer map · `Space` play scenario · `Ctrl+Z`/`Ctrl+Y` undo/redo · `Ctrl+S` save · `Ctrl`+click or `Shift`+drag on empty space to select several · `Ctrl+C`/`V`/`D` copy/paste/duplicate · arrow keys to nudge. The properties panel floats over the canvas only while something is selected (📌 pins it); layer settings are under ⚙ (top left) and shortcuts under ? (top right). « shrinks the palette to an icon bar; drag the layer map's header to another corner and use ⊕/⊖ for its size.
+Keys: `C` connect · `V` select · `PgUp`/`PgDn` layer · `E` exploded view · `M` show/hide the layer map · `Alt+←` back to the linking file · `Ctrl+Tab` next tab · `Ctrl+W` close tab · `Space` play scenario · `Ctrl+Z`/`Ctrl+Y` undo/redo · `Ctrl+S` save · `Ctrl`+click or `Shift`+drag on empty space to select several · `Ctrl+C`/`V`/`D` copy/paste/duplicate · arrow keys to nudge. To split a large architecture into several files, select an element and choose a **Linked file** in the panel; ↗ on the card opens it in a tab (paths are stored relative to the document's folder). The properties panel floats over the canvas only while something is selected (📌 pins it); layer settings are under ⚙ (top left) and shortcuts under ? (top right). « shrinks the palette to an icon bar; drag the layer map's header to another corner and use ⊕/⊖ for its size.
 
 ## Development
 

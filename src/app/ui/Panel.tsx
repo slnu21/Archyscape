@@ -17,6 +17,8 @@ import { inTauri } from "../platform/docio";
 import { connect } from "./connect";
 import { chooseLayout, chooseVncViewer, useSession } from "./session";
 import { panelMode } from "../core/layout";
+import { refName } from "../core/ref";
+import { openRef, pickRef, unlinkRef } from "./tabs";
 import { EDGE_KINDS, LAYER_KINDS, LINK_KINDS, typeInfo } from "../core/catalog";
 import { edgeKindLabel, layerKindLabel, linkKindLabel, tr, typeLabel } from "../i18n";
 import { Rich } from "./Rich";
@@ -148,6 +150,40 @@ function AttrsSection({ id }: { id: string }) {
       <button className="btn wide" id="pAttrAdd" onClick={add}>
         {t.add}
       </button>
+    </div>
+  );
+}
+
+/** 연결 파일 — 고르기·열기·빼기. ADR 0003 */
+function RefSection({ id }: { id: string }) {
+  const ref = useEditor((s) => nodeById(s.doc, id)?.ref);
+  const t = tr().ref;
+  return (
+    <div id="pRef">
+      <div className="sub">{t.title}</div>
+      {ref ? (
+        <div className="lkrow">
+          <button className="lk" id="pRefOpen" title={`${t.openTip(refName(ref))} · ${ref}`} onClick={() => void openRef(id)}>
+            ↗ {refName(ref)}
+            <em>{t.open}</em>
+          </button>
+          <button className="x" id="pRefPick" title={t.change} aria-label={t.change} onClick={() => void pickRef(id)}>
+            ✎
+          </button>
+          <button className="x" id="pRefUnlink" title={t.unlink} aria-label={t.unlink} onClick={() => unlinkRef(id)}>
+            ✕
+          </button>
+        </div>
+      ) : (
+        <>
+          <p className="meta" style={{ margin: "0 0 6px" }}>
+            {t.hint}
+          </p>
+          <button className="btn wide" id="pRefPick" style={{ marginTop: 0 }} onClick={() => void pickRef(id)}>
+            {t.pick}
+          </button>
+        </>
+      )}
     </div>
   );
 }
@@ -298,6 +334,7 @@ function NodeSection({ id }: { id: string }) {
       </dl>
       <AttrsSection id={n.id} />
       <EndpointsSection id={n.id} />
+      <RefSection id={n.id} />
       {isRack(n) && <RackSection id={n.id} />}
       {rackOf(doc, n.id) && <UField key={n.id} id={n.id} />}
 
