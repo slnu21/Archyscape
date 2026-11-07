@@ -24,7 +24,7 @@ export function ExportModal({ onClose, onSaveFile }: { onClose: () => void; onSa
   const [tab, setTab] = useState<Tab>("md");
   const [copied, setCopied] = useState("");
   const t = tr().export, c = tr().common;
-  // 연결 파일 포함(AI 컨텍스트·뷰어) — ↗ 로 이어진 파일을 차례로 읽는다. 맨 위는 지금 고친 그대로
+  // 상세 파일 포함(AI 컨텍스트·뷰어) — ↗ 로 이어진 파일을 차례로 읽는다. 맨 위는 지금 고친 그대로
   const filePath = useEditor((s) => s.filePath);
   const hasRefs = raw.nodes.some((n) => n.ref);
   const [withLinked, setWithLinked] = useState(true);

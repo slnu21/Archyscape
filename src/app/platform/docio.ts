@@ -94,6 +94,24 @@ export async function saveDocument(doc: ArchyDoc, path: string | null, saveAs = 
   return target;
 }
 
+/** 새 문서 파일 위치 고르기(저장 대화상자, 이름 제안) — 브라우저에서는 null */
+export async function pickSaveDocPath(defaultPath: string): Promise<string | null> {
+  if (!inTauri()) return null;
+  const picked = await save({ filters: docFilter(), defaultPath });
+  return picked ? ensureExt(picked, DOC_EXT) : null;
+}
+
+/** 문서를 그 경로에 쓴다(묻지 않음) */
+export async function writeDocument(doc: ArchyDoc, path: string): Promise<void> {
+  await invoke("write_text_file", { path, contents: serializeDoc(doc) });
+}
+
+/** 예/아니오 확인 */
+export async function askYes(msg: string, okLabel: string): Promise<boolean> {
+  if (inTauri()) return ask(msg, { title: "Archyscape", kind: "info", okLabel, cancelLabel: tr().common.cancel });
+  return window.confirm(msg);
+}
+
 /** 내보내기(Markdown/JSON)를 파일로 */
 export async function exportText(text: string, stem: string, ext: "md" | "json"): Promise<string | null> {
   const name = `${safeFileStem(stem)}.${ext}`;

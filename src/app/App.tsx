@@ -31,6 +31,7 @@ import { togglePlay } from "./ui/playback";
 import { copySelection, cutSelection, deleteSelection, duplicate, nudge, paste, selectAll } from "./ui/selectionActions";
 import { Timeline } from "./ui/Timeline";
 import { TabBar } from "./ui/TabBar";
+import { checkRefs, refsKey } from "./ui/detail";
 import { anyDirty, closeTab, cycleTab, goParentTab, useTabs } from "./ui/tabs";
 import { Toast } from "./ui/Toast";
 import "./styles.css";
@@ -211,6 +212,17 @@ export default function App() {
       window.removeEventListener("focus", onFocus);
       off.then((f) => f());
     };
+  }, []);
+
+  // 상세 파일이 있는지 — 연결이 바뀌거나 다른 파일·탭으로 갈 때, 창으로 돌아올 때
+  const refs = useEditor((s) => refsKey(s.doc, s.filePath));
+  useEffect(() => {
+    void checkRefs();
+  }, [refs]);
+  useEffect(() => {
+    const onFocus = () => void checkRefs();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
   }, []);
 
   useEffect(() => {

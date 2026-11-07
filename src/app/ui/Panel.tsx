@@ -19,6 +19,8 @@ import { chooseLayout, chooseVncViewer, useSession } from "./session";
 import { panelMode } from "../core/layout";
 import { refName } from "../core/ref";
 import { openRef, pickRef, unlinkRef } from "./tabs";
+import { createDetail, extractToDetail, useRefCheck } from "./detail";
+import { canExtract } from "../core/extract";
 import { EDGE_KINDS, LAYER_KINDS, LINK_KINDS, typeInfo } from "../core/catalog";
 import { edgeKindLabel, layerKindLabel, linkKindLabel, tr, typeLabel } from "../i18n";
 import { Rich } from "./Rich";
@@ -154,13 +156,20 @@ function AttrsSection({ id }: { id: string }) {
   );
 }
 
-/** 연결 파일 — 고르기·열기·빼기. ADR 0003 */
+/** 상세 파일 — 고르기·열기·빼기. ADR 0003 */
 function RefSection({ id }: { id: string }) {
   const ref = useEditor((s) => nodeById(s.doc, id)?.ref);
+  const extractable = useEditor((s) => !nodeById(s.doc, id)?.ref && canExtract(s.doc, id));
+  const broken = useRefCheck((s) => s.missing.has(id));
   const t = tr().ref;
   return (
     <div id="pRef">
       <div className="sub">{t.title}</div>
+      {ref && broken && (
+        <div className="umsg" id="pRefBroken">
+          {t.broken}
+        </div>
+      )}
       {ref ? (
         <div className="lkrow">
           <button className="lk" id="pRefOpen" title={`${t.openTip(refName(ref))} · ${ref}`} onClick={() => void openRef(id)}>
@@ -179,9 +188,17 @@ function RefSection({ id }: { id: string }) {
           <p className="meta" style={{ margin: "0 0 6px" }}>
             {t.hint}
           </p>
-          <button className="btn wide" id="pRefPick" style={{ marginTop: 0 }} onClick={() => void pickRef(id)}>
+          <button className="btn wide" id="pRefNew" style={{ marginTop: 0 }} title={t.createTip} onClick={() => void createDetail(id)}>
+            {t.create}
+          </button>
+          <button className="btn wide" id="pRefPick" style={{ marginTop: 6 }} onClick={() => void pickRef(id)}>
             {t.pick}
           </button>
+          {extractable && (
+            <button className="btn wide" id="pRefExtract" title={t.extractTip} onClick={() => void extractToDetail(id)}>
+              {t.extract}
+            </button>
+          )}
         </>
       )}
     </div>

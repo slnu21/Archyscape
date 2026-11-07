@@ -25,7 +25,7 @@ const read = async (p: string) => {
 };
 const hq = doc("본사", [{ id: "dc", ref: "dc.archyscape" }, { id: "gone", ref: "없는.archyscape" }, { id: "plain" }]);
 
-describe("연결 파일 묶기", () => {
+describe("상세 파일 묶기", () => {
   it("이어진 파일을 가까운 것부터, 순환은 한 번만", async () => {
     const b = await collectLinked(hq, "C:\\a\\hq.archyscape", read);
     expect(b.files.map((f) => f.key)).toEqual(["hq.archyscape", "dc.archyscape", "racks/r1.archyscape"]);
@@ -52,12 +52,12 @@ describe("연결 파일 묶기", () => {
   it("Markdown 하나로 — 파일마다 절, 어디서 왔는지, 열 수 없던 연결", async () => {
     const md = toMarkdownBundle(await collectLinked(hq, "C:\\a\\hq.archyscape", read));
     expect(md.startsWith("# 본사 — Archyscape 아키텍처 컨텍스트")).toBe(true);
-    expect(md).toContain("# 연결 파일 `dc.archyscape` — 전산실");
+    expect(md).toContain("# 상세 파일 `dc.archyscape` — 전산실");
     expect(md).toContain("> `hq.archyscape` 의 **본사 요소 0**(`dc`)에서 연결");
-    // 연결 파일 안의 제목은 한 단계 내린다
+    // 상세 파일 안의 제목은 한 단계 내린다
     expect(md).toContain("## 전산실 — Archyscape 아키텍처 컨텍스트");
     expect(md).toContain("### L0 · 장비");
-    expect(md).toContain("# 연결 파일 `racks/r1.archyscape` — 랙 1");
+    expect(md).toContain("# 상세 파일 `racks/r1.archyscape` — 랙 1");
     expect(md).toContain("- `hq.archyscape` 의 `gone` → `없는.archyscape` — 없음");
   });
 });

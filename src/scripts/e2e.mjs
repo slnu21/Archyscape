@@ -1451,7 +1451,7 @@ const suites = [
     check("연결한 요소에 ↗ 표시", await has('#scene [data-ref="rack-a"]'));
     check("탭이 하나면 탭 줄이 없다", !(await has("#tabs")));
     await press('#scene [data-ref="rack-a"] rect');
-    check("↗ 를 누르면 연결 파일이 새 탭으로", await until(async () => String(await evaluate(`${S}.filePath`)).endsWith("rack-a.archyscape"), 4000));
+    check("↗ 를 누르면 상세 파일이 새 탭으로", await until(async () => String(await evaluate(`${S}.filePath`)).endsWith("rack-a.archyscape"), 4000));
     check("새 탭의 문서", (await evaluate(`${S}.doc.title`)) === "Rack A 상세" && (await evaluate(`${S}.history.past.length`)) === 0);
     check("탭 두 개와 경로(본사 › rack-a)", (await evaluate(`document.querySelectorAll("#tabs .tab").length`)) === 2 && String(await evaluate(`document.getElementById("crumbs")?.textContent`)).includes("본사 인프라›rack-a"), await evaluate(`document.getElementById("crumbs")?.textContent`));
     await evaluate(`${S}.apply((d) => ({ ...d, title: "Rack A 고침" }))`);
@@ -1459,7 +1459,7 @@ const suites = [
     check("고친 탭에 변경 표시", (await evaluate(`document.querySelector("#tabs .tab.on .dirty") !== null`)) === true);
     await key("ArrowLeft", ALT);
     await sleep(120);
-    check("Alt+← 로 연결해 온 파일로", String(await evaluate(`${S}.filePath`)) === docPath && (await evaluate(`${S}.doc.nodes.find((n) => n.id === "rack-a").ref`)) === "racks/rack-a.archyscape");
+    check("Alt+← 로 상위 파일로", String(await evaluate(`${S}.filePath`)) === docPath && (await evaluate(`${S}.doc.nodes.find((n) => n.id === "rack-a").ref`)) === "racks/rack-a.archyscape");
     check("탭마다 되돌리기 기록", (await evaluate(`${S}.history.past.length`)) === 1 && (await evaluate(`${S}.layer`)) === "L1");
     check("다른 탭의 변경 표시는 남는다", (await evaluate(`[...document.querySelectorAll("#tabs .tab")].filter((t) => t.querySelector(".dirty")).length`)) === 2);
     const recFile = path.join(tmp, "state", "recovery.archyscape");
@@ -1480,11 +1480,11 @@ const suites = [
     await evaluate(`${S}.apply((d) => ({ ...d, nodes: d.nodes.map((n) => (n.id === "rack-a" ? { ...n, ref: "없음/x.archyscape" } : n)) }))`);
     await sleep(100);
     await press('#scene [data-ref="rack-a"] rect');
-    check("없는 연결 파일은 알림만(탭 안 생김)", (await until(async () => String(await evaluate(`document.getElementById("toast")?.textContent ?? ""`)).includes("열 수 없어요"), 3000)) && !(await has("#tabs")));
+    check("없는 상세 파일은 알림만(탭 안 생김)", (await until(async () => String(await evaluate(`document.getElementById("toast")?.textContent ?? ""`)).includes("열 수 없어요"), 3000)) && !(await has("#tabs")));
     // 패널 — 연결 칸, 빼기
     await evaluate(`${S}.set({ sel: { type: "node", id: "rack-a" } })`);
     await sleep(100);
-    check("패널에 연결 파일", String(await evaluate(`document.getElementById("pRefOpen")?.textContent`)).includes("x"));
+    check("패널에 상세 파일", String(await evaluate(`document.getElementById("pRefOpen")?.textContent`)).includes("x"));
     await press("#pRefUnlink");
     check("연결 빼기", (await evaluate(`"ref" in ${S}.doc.nodes.find((n) => n.id === "rack-a")`)) === false && !(await has('#scene [data-ref="rack-a"]')));
     // 복구 — 탭 둘이 저장 안 됨으로 되살아난다
@@ -1508,7 +1508,7 @@ const suites = [
     await evaluate(`${S}.set({ layer: "L2", sel: null })`);
   },
 
-  // export-linked — 내보내기 "연결 파일 포함": AI 컨텍스트 하나로 묶기, 뷰어 HTML 안에서 ↗ 로 들어가고 ← 로 돌아오기
+  // export-linked — 내보내기 "상세 파일 포함": AI 컨텍스트 하나로 묶기, 뷰어 HTML 안에서 ↗ 로 들어가고 ← 로 돌아오기
   async ({ send, evaluate, tmp, docPath }) => {
     const { click, key, center } = io(send, evaluate);
     const press = async (sel) => {
@@ -1524,24 +1524,24 @@ const suites = [
     await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: null, impact: null })`);
     await press("#bExport");
     const body = () => evaluate(`document.getElementById("mBody")?.textContent ?? ""`);
-    check("연결 파일 포함 — 기본으로 켜지고 개수", await until(async () => String(await evaluate(`document.getElementById("mLinkedNote")?.textContent`)).includes("연결 파일 1개"), 4000), await evaluate(`document.getElementById("mLinkedNote")?.textContent`));
+    check("상세 파일 포함 — 기본으로 켜지고 개수", await until(async () => String(await evaluate(`document.getElementById("mLinkedNote")?.textContent`)).includes("상세 파일 1개"), 4000), await evaluate(`document.getElementById("mLinkedNote")?.textContent`));
     const md = String(await body());
-    check("AI 컨텍스트에 연결 파일 절과 내용", md.includes("# 연결 파일 `racks/rack-a.archyscape` — Rack A 상세") && md.includes("DB 서버 9") && md.includes("(`rack-a`)에서 연결"));
-    check("되돌아가는 연결(순환)은 한 번만", md.split("# 연결 파일 `").length === 2);
+    check("AI 컨텍스트에 상세 파일 절과 내용", md.includes("# 상세 파일 `racks/rack-a.archyscape` — Rack A 상세") && md.includes("DB 서버 9") && md.includes("(`rack-a`)에서 연결"));
+    check("되돌아가는 연결(순환)은 한 번만", md.split("# 상세 파일 `").length === 2);
     await press("#mHideIp");
-    check("IP 숨기기는 연결 파일에도", await until(async () => !String(await body()).includes("10.9.9.9") && String(await body()).includes("DB 서버 9"), 2000));
+    check("IP 숨기기는 상세 파일에도", await until(async () => !String(await body()).includes("10.9.9.9") && String(await body()).includes("DB 서버 9"), 2000));
     await press("#mHideIp");
     await press("#mLinked");
-    check("끄면 지금 파일만", await until(async () => !String(await body()).includes("# 연결 파일 `"), 2000));
+    check("끄면 지금 파일만", await until(async () => !String(await body()).includes("# 상세 파일 `"), 2000));
     await press("#mLinked");
-    await until(async () => String(await body()).includes("# 연결 파일 `"), 3000);
+    await until(async () => String(await body()).includes("# 상세 파일 `"), 3000);
 
     await press('[data-tab="viewer"]');
     await until(async () => (await evaluate("!!window.__archyscapeViewer")) === true, 4000);
     await until(async () => String(await evaluate("window.__archyscapeViewer.html()")).includes('id="archy-linked"'), 4000);
     const html = String(await evaluate("window.__archyscapeViewer.html()"));
     await key("Escape");
-    check("뷰어 HTML 에 연결 파일 묶음", html.includes('id="archy-linked"'));
+    check("뷰어 HTML 에 상세 파일 묶음", html.includes('id="archy-linked"'));
     const file = path.join(tmp, "연결 뷰어.html");
     fs.writeFileSync(file, html);
     const url = "file:///" + file.replace(/\\/g, "/");
@@ -1551,20 +1551,64 @@ const suites = [
       await until(async () => (await E(`!!document.querySelector('#vCanvas [data-ref="rack-a"] rect')`)) === true, 6000);
       const tapRef = `(() => { const r = document.querySelector('#vCanvas [data-ref="rack-a"] rect').getBoundingClientRect(); const o = { bubbles: true, pointerId: 1, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; const svg = document.getElementById("vCanvas"); svg.dispatchEvent(new PointerEvent("pointerdown", o)); svg.dispatchEvent(new PointerEvent("pointerup", o)); })()`;
       await E(tapRef);
-      check("뷰어에서 ↗ 를 누르면 연결 파일로", await until(async () => (await E(`document.querySelector(".vtitle").textContent`)) === "Rack A 상세", 3000));
+      check("뷰어에서 ↗ 를 누르면 상세 파일로", await until(async () => (await E(`document.querySelector(".vtitle").textContent`)) === "Rack A 상세", 3000));
       check("경로·주소에 파일", (await E(`!!document.getElementById("vTrail")`)) === true && String(await E("location.hash")).includes("file=racks"));
       await E(`document.getElementById("vBack").click()`);
       await sleep(150);
-      check("← 로 연결해 온 파일", (await E(`document.querySelector(".vtitle").textContent`)) !== "Rack A 상세" && !(await E(`!!document.getElementById("vTrail")`)));
+      check("← 로 상위 파일", (await E(`document.querySelector(".vtitle").textContent`)) !== "Rack A 상세" && !(await E(`!!document.getElementById("vTrail")`)));
     } finally {
       await edge.close();
     }
     const edge2 = await openEdge(url + "#file=racks%2Frack-a.archyscape");
     try {
-      check("#file= 링크로 연결 파일에서 시작", await until(async () => (await edge2.evaluate(`document.querySelector(".vtitle")?.textContent`)) === "Rack A 상세", 6000));
+      check("#file= 링크로 상세 파일에서 시작", await until(async () => (await edge2.evaluate(`document.querySelector(".vtitle")?.textContent`)) === "Rack A 상세", 6000));
     } finally {
       await edge2.close();
     }
+    await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ layer: "L2", sel: null })`);
+  },
+
+  // link-flow — 새 상세 파일 만들기 · 찾을 수 없는 상세 파일 표시 · 상세 파일로 떼어 내기(쌓인 것까지, 경계 선은 랙으로)
+  async ({ send, evaluate, tmp, docPath }) => {
+    const { key } = io(send, evaluate);
+    const has = (sel) => evaluate(`!!document.querySelector(${JSON.stringify(sel)})`);
+    const D = "window.__archyscapeDetail";
+    const sample = fs.readFileSync(path.join(here, "fixtures", "sample.archyscape"), "utf8").trim();
+    await evaluate(`${S}.load(${sample}, ${JSON.stringify(docPath)})`);
+    await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: { type: "node", id: "rack-a" }, impact: null })`);
+    await sleep(100);
+    check("패널에 새로 만들기·고르기·떼어 내기", (await has("#pRefNew")) && (await has("#pRefPick")) && (await has("#pRefExtract")));
+    // 새로 만들기
+    const upsFile = path.join(tmp, "UPS-1.archyscape");
+    await evaluate(`${D}.createDetail("ups-1", ${JSON.stringify(upsFile)})`);
+    await sleep(150);
+    const made = fs.existsSync(upsFile) ? JSON.parse(fs.readFileSync(upsFile, "utf8")) : null;
+    check("새 상세 파일 — 같은 레이어 구성에 그 요소 하나", made?.title === "UPS-1" && made.layers.length === 4 && made.nodes.length === 1 && made.nodes[0].id === "ups-1");
+    check("만들면 탭으로 열린다", String(await evaluate(`${S}.filePath`)) === upsFile && (await evaluate(`document.querySelectorAll("#tabs .tab").length`)) === 2);
+    await key("w", CTRL);
+    await sleep(100);
+    check("원래 문서에 연결(이 폴더 기준)", (await evaluate(`${S}.doc.nodes.find((n) => n.id === "ups-1").ref`)) === "UPS-1.archyscape");
+    // 찾을 수 없는 상세 파일
+    fs.unlinkSync(upsFile);
+    await evaluate(`${D}.checkRefs()`);
+    await sleep(100);
+    check("파일이 없으면 ↗ 를 빨간 점선으로", await has('#scene .refbad[data-id="ups-1"] .reflink'));
+    await evaluate(`${S}.set({ sel: { type: "node", id: "ups-1" } })`);
+    await sleep(80);
+    check("패널에 찾을 수 없음 안내", await has("#pRefBroken"));
+    // 떼어 내기
+    const rackFile = path.join(tmp, "Rack A.archyscape");
+    await evaluate(`${D}.extractToDetail("rack-a", ${JSON.stringify(rackFile)}, true)`);
+    await sleep(150);
+    const child = fs.existsSync(rackFile) ? JSON.parse(fs.readFileSync(rackFile, "utf8")) : null;
+    check("떼어 낸 파일 — 랙·장비·VM·서비스 10개", child?.nodes.length === 10 && child.nodes.some((n) => n.id === "svc-db"));
+    check("원래 문서 — 옮긴 것은 빠지고 랙은 ↗ 상자로", (await evaluate(`${S}.doc.nodes.some((n) => n.id === "host-01" || n.id === "vm-web")`)) === false && (await evaluate(`${S}.doc.nodes.find((n) => n.id === "rack-a").ref`)) === "Rack A.archyscape");
+    check("코어 스위치 → 장비 선은 랙으로 다시 잇는다", (await evaluate(`${S}.doc.edges.filter((e) => e.from === "sw-core" && e.to === "rack-a").length`)) === 1);
+    check("알림에 옮긴 수·다시 이은 선", String(await evaluate(`document.getElementById("toast")?.textContent ?? ""`)).includes("옮길 요소 9개"));
+    await key("z", CTRL);
+    await sleep(80);
+    check("Ctrl+Z 로 이 문서는 되돌리고 새 파일은 남는다", (await evaluate(`${S}.doc.nodes.some((n) => n.id === "host-01")`)) === true && fs.existsSync(rackFile));
     await evaluate(`${S}.load(${sample}, null)`);
     await evaluate(`${S}.set({ layer: "L2", sel: null })`);
   },

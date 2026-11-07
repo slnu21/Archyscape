@@ -159,7 +159,7 @@ describe("setNodeRef — 다른 저장 파일 연결", () => {
     const d2 = C.setNodeRef(d1, "rack-a", undefined);
     expect("ref" in nodeById(d2, "rack-a")!).toBe(false);
     expect(C.setNodeRef(d0, "없음", "x")).toBe(d0);
-    expect(toMarkdown(d1)).toContain("  - 연결 파일: `racks/rack-a.archyscape`");
+    expect(toMarkdown(d1)).toContain("  - 상세 파일: `racks/rack-a.archyscape`");
   });
   it("빈 글자 ref 는 검증 오류", () => {
     const d = { ...sampleDoc() };
