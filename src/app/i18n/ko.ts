@@ -14,6 +14,8 @@ export const ko = {
   linkKinds: { ...LINK_KINDS } as Record<string, string>,
 
   common: {
+    /** 위 레이어에 만든 요소 이름 — "ESXi host-02 위 가상 머신" */
+    aboveName: (type: string, lower: string) => `${lower} 위 ${type}`,
     close: "닫기 (Esc)",
     cancel: "취소",
     delete: "삭제",

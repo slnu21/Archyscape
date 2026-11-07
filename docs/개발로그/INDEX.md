@@ -8,6 +8,7 @@
 
 ## 2026-11-07
 
+- [(19) review-3 — v0.2.0 3차 점검(성능·원칙·과제 6개 ○) + 수정 셋: 영향 분석 켜면 패널 맨 위로, 위 레이어 요소 이름 "서버 1 위 가상 머신"(번호), 접속 추가 시 속성 IP 로 호스트 채움. vitest 295 · e2e OK(332)](2026-11-07-19-review-3.md)
 - [(18) release-0-2-0 — v0.2.0 첫 릴리스: 버전 단일원 0.2.0, releasenotes(ko+en), 고지 재생성, 설치 파일·포터블·CLI 를 GitHub 릴리스(비공개)에. vitest 293 · cargo 14 · e2e OK(331)](2026-11-07-18-release-0-2-0.md)
 - [(17) walkthrough — 진행표 과제 6개를 처음 쓰는 사람처럼 따라가기(CDP·캡처) → 화면 맞춤이 지도·타임라인·뜬 패널을 피하게(fitPad, 지도가 UPS-1 을 덮던 것), 빈 호스트 안내. 2차 평가 문서·본인용 확인표, release\ 갱신. vitest 293 · e2e OK(331)](2026-11-07-17-walkthrough.md)
 - [(16) cross-file — 상세 파일까지 영향 분석(걸린 상세 파일은 전체, 아래로 끝까지 — ADR 0004)·Ctrl+F 찾기·AI 컨텍스트 줄. core/crossImpact, useLinkedBundle. vitest 291 · e2e OK(331)](2026-11-07-16-cross-file.md)
