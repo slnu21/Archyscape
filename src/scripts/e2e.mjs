@@ -1425,9 +1425,103 @@ const suites = [
     await evaluate(`document.querySelector('#palette .item[data-type="switch"]').focus()`);
     await key("Enter");
     check("팔레트 항목에서 Enter 로 넣기", (await evaluate(`${S}.doc.nodes.at(-1)?.type`)) === "switch");
-    check("아이콘 단추에 이름(스크린 리더)", (await evaluate(`["bUndo", "bRedo", "zIn", "zFit", "zFind", "navAdd", "bPrev"].every((id) => !!document.getElementById(id)?.getAttribute("aria-label"))`)) === true);
+    check("아이콘 단추에 이름(스크린 리더)", (await evaluate(`["bUndo", "bRedo", "zIn", "zFit", "zFind", "zHelp", "navAdd", "navSize", "bNewSc"].every((id) => !!document.getElementById(id)?.getAttribute("aria-label"))`)) === true);
     const sample = fs.readFileSync(path.join(here, "fixtures", "sample.archyscape"), "utf8").trim();
     await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ layer: "L2", sel: null })`);
+  },
+  // chrome-slim — 패널 고정 풀기(고를 때만 뜸)·? 단축키·⚙ 레이어 설정·아이콘 막대·레이어 지도 자리/크기/M·시나리오 없으면 단추 하나
+  async ({ send, evaluate, tmp }) => {
+    const { click, key, center, dragTo } = io(send, evaluate);
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    const prefs = () => JSON.parse(fs.readFileSync(path.join(tmp, "state", "prefs.json"), "utf8"));
+    const rect = (sel) => evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height) }; })()`);
+    const has = (sel) => evaluate(`!!document.querySelector(${JSON.stringify(sel)})`);
+    const sample = fs.readFileSync(path.join(here, "fixtures", "sample.archyscape"), "utf8").trim();
+    await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: null, impact: null, layerPanel: false })`);
+    await sleep(150);
+    const w0 = (await rect("#cv")).w;
+    await press("#pPin");
+    await sleep(150);
+    check("고정 풀기 — 고른 게 없으면 패널이 닫히고 캔버스가 넓어진다", !(await has("#panel")) && (await rect("#cv")).w >= w0 + 270, `${w0} → ${(await rect("#cv")).w}`);
+    check("고정 풀기를 기억", await until(async () => prefs().panelPinned === false, 2000));
+    const w1 = (await rect("#cv")).w;
+    await evaluate(`${S}.set({ sel: { type: "node", id: "ups-1" } })`);
+    await sleep(150);
+    const pr = await rect("#panel");
+    check("고르면 패널이 캔버스 위에 뜬다(캔버스 폭 그대로)", (await has("#panel.float")) && (await rect("#cv")).w === w1);
+    check("뜬 패널만큼 확대 단추가 비켜 선다", (await rect("#zIn")).r < pr.l, `${(await rect("#zIn")).r} < ${pr.l}`);
+    check("뜬 패널에는 고른 요소만(레이어 설정 없음)", (await has("#pName")) && !(await has("#pLName")));
+    await key("Escape");
+    await sleep(100);
+    check("Esc 로 선택을 풀면 패널이 닫힌다", !(await has("#panel")));
+    await press("#bLayerSet");
+    check("⚙ 로 레이어 설정이 뜬다", await has("#panel.float #pLName"));
+    await press("#pClose");
+    check("✕ 로 닫는다", !(await has("#panel")));
+    await press("#zHelp");
+    check("? 로 단축키 목록", (await evaluate(`document.querySelectorAll("#help .keys li").length`)) >= 8);
+    await press("#cv");
+    check("바깥을 누르면 단축키 목록이 닫힌다", !(await has("#help")));
+
+    // 팔레트 아이콘 막대
+    await press("#palRail");
+    await sleep(100);
+    const pw = (await rect("#palette")).w;
+    check("팔레트를 아이콘 막대로", pw <= 56 && (await evaluate(`[...document.querySelectorAll("#palette .lbl")].every((e) => e.offsetParent === null)`)) === true, pw);
+    check("아이콘 막대를 기억", await until(async () => prefs().paletteRail === true, 2000));
+    check("아이콘에 이름(툴팁·스크린 리더)", (await evaluate(`[...document.querySelectorAll("#palette .item")].every((e) => !!e.title)`)) === true);
+    const n0 = await evaluate(`${S}.doc.nodes.length`);
+    await press('#palette .item[data-type="switch"]');
+    check("아이콘 막대에서도 눌러 넣기", (await evaluate(`${S}.doc.nodes.length`)) === n0 + 1 && (await evaluate(`${S}.doc.nodes.at(-1).type`)) === "switch");
+    await key("z", CTRL);
+    await key("Escape");
+    await press("#palRail");
+    await sleep(100);
+    check("다시 이름과 함께 펼치기", (await rect("#palette")).w >= 200);
+
+    // 레이어 지도 — M 으로 숨기기, 크기 두 가지, 끌어서 모서리 옮기기
+    await key("m");
+    check("M 으로 레이어 지도 접기", !(await has("#navsvg")));
+    await key("m");
+    check("M 으로 다시 펼치기", await has("#navsvg"));
+    await press("#navSize");
+    await sleep(100);
+    check("지도 크게(440)", (await rect("#navsvg")).w === 440 && (await until(async () => prefs().navSize === "l", 2000)));
+    await press("#navSize");
+    await sleep(100);
+    check("지도 작게(240)", (await rect("#navsvg")).w === 240);
+    const st = await rect("#stage");
+    const nh = await center("#nav .nh");
+    await dragTo(nh.x - 60, nh.y, st.l + 120, st.t + 120, 10);
+    await sleep(150);
+    const nv = await rect("#nav");
+    check("머리줄을 끌어 왼쪽 위로", (await has("#nav.pos-tl")) && nv.l - st.l < 40 && nv.t - st.t < 80, JSON.stringify(nv));
+    check("자리를 기억", await until(async () => prefs().navPos === "tl", 2000));
+    check("지도가 위에 있으면 타임라인이 넓어진다", (await rect("#tl")).w > 620);
+    const nh2 = await center("#nav .nh");
+    await dragTo(nh2.x - 60, nh2.y, st.r - 60, st.b - 40, 10);
+    await sleep(150);
+    check("다시 오른쪽 아래로", await has("#nav.pos-br"));
+
+    // 시나리오가 없으면 타임라인은 단추 하나
+    await evaluate(`${S}.load({ schema: "archyscape/0.1", title: "빈", layers: [{ id: "L1", name: "장비", kind: "infra" }], nodes: [], edges: [], links: [], scenarios: [] }, null)`);
+    await sleep(150);
+    const tl = await rect("#tl");
+    check("시나리오가 없으면 작은 단추 하나", (await has("#tl.mini #bNewSc")) && !(await has("#scSel")) && tl.w < 160, JSON.stringify(tl));
+    await press("#bNewSc");
+    check("눌러 만들면 원래 타임라인", (await has("#scSel")) && (await has("#bAddStep")));
+
+    // 뒤 시나리오를 위해 다시 고정
+    await evaluate(`${S}.load(${sample}, null)`);
+    await evaluate(`${S}.set({ layer: "L1", sel: { type: "node", id: "ups-1" } })`);
+    await sleep(100);
+    await press("#pPin");
+    check("다시 고정", await until(async () => prefs().panelPinned === true, 2000));
     await evaluate(`${S}.set({ layer: "L2", sel: null })`);
   },
 ];
@@ -1440,7 +1534,8 @@ fs.copyFileSync(path.join(here, "fixtures", "sample.archyscape"), docPath);
 // 화면 언어는 한국어로 고정(검사 문자열이 한국어) — OS 언어와 상관없이
 fs.mkdirSync(stateDir, { recursive: true });
 // 첫 실행 안내는 끈다(onboarding 시나리오가 따로 켜서 본다)
-fs.writeFileSync(path.join(stateDir, "prefs.json"), JSON.stringify({ lang: "ko", introDone: true }));
+// 앞쪽 시나리오는 패널을 고정(옆에 붙은 예전 배치)으로 — chrome-slim 시나리오가 고정을 풀고 본다
+fs.writeFileSync(path.join(stateDir, "prefs.json"), JSON.stringify({ lang: "ko", introDone: true, panelPinned: true }));
 try {
   app = spawn(exe, [docPath], {
     // 최근 목록·복구본은 임시 폴더로 — 사용자의 실제 앱 상태를 건드리지 않는다

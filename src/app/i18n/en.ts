@@ -145,6 +145,8 @@ export const en: Dict = {
     libItemTip: (label: string) => `${label} (library) — drop to add to this document`,
     libRemove: "Remove from library",
     itemTip: (label: string) => `${label} — drag onto the canvas`,
+    collapse: "Shrink to an icon bar",
+    expand: "Expand with names",
   },
 
   custom: {
@@ -181,6 +183,7 @@ export const en: Dict = {
     refTip: "Layer shown faintly under the one you are editing",
     below: (li: number) => (li > 0 ? `Directly below (L${li - 1})` : "Directly below (none)"),
     off: "Off",
+    layerSet: "Layer settings (name, kind, order)",
   },
 
   canvas: {
@@ -246,7 +249,15 @@ export const en: Dict = {
     readFail: (e: string) => `Couldn't read the CSV: ${e}`,
   },
 
-  nav: { title: "Layers", add: "Add a layer on top", fold: "Collapse the layer map", unfold: "Expand the layer map" },
+  nav: {
+    title: "Layers",
+    add: "Add a layer on top",
+    fold: "Hide the layer map (M)",
+    unfold: "Show the layer map (M)",
+    bigger: "Bigger map",
+    smaller: "Smaller map",
+    moveTip: "Drag to another corner",
+  },
 
   panel: {
     layer: "Current layer",
@@ -296,10 +307,13 @@ export const en: Dict = {
     clear: "Clear",
     toExplode: "See in exploded view",
     keys: "Shortcuts",
+    pin: "Pin the panel — keep it open",
+    unpin: "Unpin — show only when something is selected",
+    close: "Close (Esc)",
     keyList: [
       "[[V]] select · [[C]] connector",
       "[[PgUp]]/[[PgDn]] layer up/down",
-      "[[E]] edit ↔ exploded view",
+      "[[E]] edit ↔ exploded view · [[F]] fit · [[M]] layer map",
       "[[Space]] play/stop scenario",
       "[[Ctrl+Z]]/[[Ctrl+Y]] undo/redo",
       "[[Del]] delete selection · [[Esc]] deselect",
@@ -332,6 +346,7 @@ export const en: Dict = {
     unfold: "Expand the step list",
     none: "No scenarios",
     new: "New scenario",
+    newShort: "＋ Scenario",
     rename: "Rename scenario",
     delete: "Delete scenario (Ctrl+Z to undo)",
     prev: "Previous step",

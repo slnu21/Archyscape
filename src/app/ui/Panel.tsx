@@ -15,7 +15,8 @@ import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { baseName } from "../core/filename";
 import { inTauri } from "../platform/docio";
 import { connect } from "./connect";
-import { chooseVncViewer, useSession } from "./session";
+import { chooseLayout, chooseVncViewer, useSession } from "./session";
+import { panelMode } from "../core/layout";
 import { EDGE_KINDS, LAYER_KINDS, LINK_KINDS, typeInfo } from "../core/catalog";
 import { edgeKindLabel, layerKindLabel, linkKindLabel, tr, typeLabel } from "../i18n";
 import { Rich } from "./Rich";
@@ -514,34 +515,48 @@ function ImpactSection() {
   );
 }
 
+/** 지금 패널 모양 — 고정(옆에 붙음)·뜸(볼 것이 있을 때)·닫힘 */
+export function usePanelMode() {
+  const pinned = useSession((s) => s.panelPinned);
+  const sel = useEditor((s) => !!s.sel);
+  const impact = useEditor((s) => !!s.impact);
+  const layer = useEditor((s) => s.layerPanel);
+  return panelMode({ pinned, sel, impact, layer });
+}
+
+/** 패널 닫기 = 볼 것 내려놓기(선택·영향 분석·레이어 설정) */
+export const closePanel = () => useEditor.getState().set({ sel: null, pending: null, impact: null, layerPanel: false });
+
 export function Panel() {
   const sel = useEditor((s) => s.sel);
   const doc = useEditor((s) => s.doc);
   const many = useEditor((s) => s.multi.length > 0 && s.sel?.type === "node");
+  const impactOn = useEditor((s) => !!s.impact);
+  const layerPanel = useEditor((s) => s.layerPanel);
+  const mode = usePanelMode();
+  if (!mode) return null;
   const node = !many && sel?.type === "node" && nodeById(doc, sel.id);
   const edge = sel?.type === "edge" && doc.edges.some((e) => e.id === sel.id);
+  const t = tr().panel;
+  // 떠 있을 때는 고른 것만 — 레이어 설정은 따로 열었거나 볼 것이 없을 때
+  const showLayer = mode === "dock" || layerPanel || (!sel && !impactOn);
   return (
-    <aside id="panel">
+    <aside id="panel" className={mode}>
+      <div className="phead">
+        <button id="pPin" className={mode === "dock" ? "on" : ""} title={mode === "dock" ? t.unpin : t.pin} aria-label={mode === "dock" ? t.unpin : t.pin} aria-pressed={mode === "dock"} onClick={() => void chooseLayout({ panelPinned: mode !== "dock" })}>
+          📌
+        </button>
+        {mode === "float" && (
+          <button id="pClose" title={t.close} aria-label={t.close} onClick={closePanel}>
+            ✕
+          </button>
+        )}
+      </div>
       <ImpactSection />
-      <LayerSection />
+      {showLayer && <LayerSection />}
       {node && <NodeSection key={sel!.id} id={sel!.id} />}
       {many && <MultiSection />}
       {edge && <EdgeSection key={sel!.id} id={sel!.id} />}
-      {!sel && (
-        <section>
-          <h3>{tr().panel.keys}</h3>
-          <ul className="keys">
-            {tr().panel.keyList.map((k) => (
-              <li key={k}>
-                <Rich text={k} />
-              </li>
-            ))}
-          </ul>
-          <p className="meta" style={{ margin: "10px 0 0" }}>
-            <Rich text={tr().panel.example} />
-          </p>
-        </section>
-      )}
     </aside>
   );
 }

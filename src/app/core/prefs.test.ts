@@ -9,6 +9,11 @@ describe("설정 — 레이어 지도·단계 목록 접기", () => {
     expect(parsePrefs(serializePrefs({ introDone: true }))).toEqual({ introDone: true });
     expect(parsePrefs('{"introDone":1}')).toEqual({});
   });
+  it("화면 틀 — 패널 고정·아이콘 막대·레이어 지도 자리와 크기", () => {
+    const p = { panelPinned: true, paletteRail: true, navPos: "tl" as const, navSize: "s" as const };
+    expect(parsePrefs(serializePrefs(p))).toEqual(p);
+    expect(parsePrefs('{"navPos":"middle","navSize":"xl","panelPinned":"y"}')).toEqual({});
+  });
   it("모양이 틀리면 버린다(fail-soft)", () => {
     expect(parsePrefs('{"navFolded":"yes","tlFolded":1,"lang":"ko"}')).toEqual({ lang: "ko" });
     expect(parsePrefs("{깨짐")).toEqual({});

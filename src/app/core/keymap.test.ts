@@ -12,6 +12,7 @@ describe("keyAction", () => {
     expect(keyAction(k("["))).toBe("layerDown");
     expect(keyAction(k(" "))).toBe("togglePlay");
     expect(keyAction(k("Delete"))).toBe("delete");
+    expect(keyAction(k("m"))).toBe("toggleNav");
     expect(keyAction(k("q"))).toBeNull();
   });
   it("Ctrl+F 찾기 — 입력 중에도", () => {

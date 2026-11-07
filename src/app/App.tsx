@@ -21,11 +21,12 @@ import { Header } from "./ui/Header";
 import { IconSprite } from "./ui/icons";
 import { Palette } from "./ui/Palette";
 import { Navigator } from "./ui/Navigator";
-import { Panel } from "./ui/Panel";
+import { Panel, usePanelMode } from "./ui/Panel";
+import { HelpButton } from "./ui/Help";
 import { RecoveryBar } from "./ui/RecoveryBar";
 import { ExternalBar } from "./ui/ExternalBar";
 import { checkExternal, WATCH_MS } from "./ui/watch";
-import { AUTOSAVE_MS, autosaveNow, clearRecovery, initSession, useSession } from "./ui/session";
+import { AUTOSAVE_MS, autosaveNow, chooseFold, clearRecovery, initSession, useSession } from "./ui/session";
 import { togglePlay } from "./ui/playback";
 import { copySelection, cutSelection, deleteSelection, duplicate, nudge, paste, selectAll } from "./ui/selectionActions";
 import { Timeline } from "./ui/Timeline";
@@ -39,6 +40,9 @@ export default function App() {
   const [exporting, setExporting] = useState(false);
   const tool = useEditor((s) => s.tool);
   const mode = useEditor((s) => s.mode);
+  const panel = usePanelMode();
+  const rail = useSession((s) => s.paletteRail);
+  const navPos = useSession((s) => s.navPos);
   useEffect(() => {
     document.body.dataset.tool = tool;
   }, [tool]);
@@ -128,9 +132,12 @@ export default function App() {
         case "togglePlay":
           togglePlay();
           break;
+        case "toggleNav":
+          if (st.mode === "edit") void chooseFold("navFolded", !useSession.getState().navFolded);
+          break;
         case "escape":
           if (typing) t.blur();
-          else st.set({ sel: null, pending: null, impact: null });
+          else st.set({ sel: null, pending: null, impact: null, layerPanel: false });
           break;
       }
     };
@@ -203,9 +210,9 @@ export default function App() {
     <>
       <IconSprite />
       <Header onExport={() => setExporting(true)} fileMenu={<FileMenu />} />
-      <div className="app">
+      <div className={`app ${panel ? `p-${panel}` : ""} ${rail ? "rail" : ""}`}>
         <Palette />
-        <main id="stage">
+        <main id="stage" className={`nav-${navPos}`}>
           {mode === "edit" ? <Canvas /> : <Explode />}
           <Badge />
           {mode === "edit" && <ZoomButtons />}
@@ -248,6 +255,7 @@ function ZoomButtons() {
       <button id="zFind" title={tr().find.open} aria-label={tr().find.open} onClick={openFind}>
         ⌕
       </button>
+      <HelpButton />
     </div>
   );
 }

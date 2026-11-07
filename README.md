@@ -42,6 +42,7 @@
 | 랙 U 배치 | 랙 선택 → 패널의 정면도에서 "자동 배치" 또는 장비 선택 → 시작 U·높이 입력(겹치면 거절) |
 | 잇기 | `C`(연결 도구) → 출발 요소 → 도착 요소 |
 | 레이어 이동 | 오른쪽 아래 레이어 판 클릭, `PgUp`/`PgDn` |
+| 화면 넓게 쓰기 | 속성 패널은 요소를 고를 때만 캔버스 위에 뜹니다(📌 로 늘 옆에 고정). 레이어 이름·종류는 왼쪽 위 ⚙, 단축키는 오른쪽 위 ?. 팔레트는 « 로 아이콘 막대, 레이어 지도는 머리줄을 끌어 다른 모서리로·⊕/⊖ 로 크기·`M` 으로 숨기기. 시나리오가 없으면 타임라인은 ＋ 시나리오 단추 하나 |
 | 위·아래 레이어 관계 | 요소 선택 → 오른쪽 패널 "레이어 간 관계"에서 아래 요소와 종류 고르고 추가 |
 | 속성 적기(IP·OS 등) | 요소 선택 → 패널 "속성"에서 ＋ 속성 → 이름·값. 마우스를 올리면 툴팁으로 보이고, 📌 를 누른 것은 카드 아래에 늘 보입니다. 캔버스 위쪽 "속성 ▾"에서 "항상 표시"로 모두 보이게 할 수 있습니다 |
 | 서버에 접속하기 | 요소 선택 → 패널 "접속"에서 ＋ 접속 → SSH·RDP·VNC·웹과 호스트(IP)·포트·사용자(SSH). 요소를 **더블클릭**하면 첫 접속을, **우클릭**하면 메뉴에서 골라 엽니다(SSH 는 Windows Terminal, RDP 는 원격 데스크톱, VNC 는 지정한 뷰어 또는 vnc:// 프로그램, 웹은 기본 브라우저). 비밀번호는 저장하지 않으며, 인증은 그 프로그램이 묻습니다 |
@@ -111,7 +112,7 @@ Infrastructure diagrams are usually a single picture, so it's hard to trace whic
 - Documents are local `.archyscape` (JSON) files. No network access.
 - **파일 ▾** (File) lists the 8 most recent files. Unsaved changes are written every 15 s to a separate recovery copy in the app data folder (never over your file) and offered for restore on the next launch after a crash.
 
-Keys: `C` connect · `V` select · `PgUp`/`PgDn` layer · `E` exploded view · `Space` play scenario · `Ctrl+Z`/`Ctrl+Y` undo/redo · `Ctrl+S` save · `Ctrl`+click or `Shift`+drag on empty space to select several · `Ctrl+C`/`V`/`D` copy/paste/duplicate · arrow keys to nudge.
+Keys: `C` connect · `V` select · `PgUp`/`PgDn` layer · `E` exploded view · `M` show/hide the layer map · `Space` play scenario · `Ctrl+Z`/`Ctrl+Y` undo/redo · `Ctrl+S` save · `Ctrl`+click or `Shift`+drag on empty space to select several · `Ctrl+C`/`V`/`D` copy/paste/duplicate · arrow keys to nudge. The properties panel floats over the canvas only while something is selected (📌 pins it); layer settings are under ⚙ (top left) and shortcuts under ? (top right). « shrinks the palette to an icon bar; drag the layer map's header to another corner and use ⊕/⊖ for its size.
 
 ## Development
 

@@ -126,6 +126,8 @@ export const ko = {
     libItemTip: (label: string) => `${label} (라이브러리) — 끌어다 놓으면 이 문서에 추가`,
     libRemove: "라이브러리에서 빼기",
     itemTip: (label: string) => `${label} — 캔버스로 끌어다 놓기`,
+    collapse: "아이콘 막대로 줄이기",
+    expand: "이름과 함께 펼치기",
   },
 
   custom: {
@@ -162,6 +164,7 @@ export const ko = {
     refTip: "편집 중인 레이어 밑에 흐리게 비춰 볼 레이어",
     below: (li: number) => (li > 0 ? `바로 아래(L${li - 1})` : "바로 아래(없음)"),
     off: "끄기",
+    layerSet: "레이어 설정(이름·종류·순서)",
   },
 
   canvas: {
@@ -227,7 +230,15 @@ export const ko = {
     readFail: (e: string) => `CSV 를 읽지 못했어요: ${e}`,
   },
 
-  nav: { title: "레이어", add: "맨 위에 레이어 추가", fold: "레이어 지도 접기", unfold: "레이어 지도 펼치기" },
+  nav: {
+    title: "레이어",
+    add: "맨 위에 레이어 추가",
+    fold: "레이어 지도 접기 (M)",
+    unfold: "레이어 지도 펼치기 (M)",
+    bigger: "지도 크게",
+    smaller: "지도 작게",
+    moveTip: "끌어서 다른 모서리로 옮기기",
+  },
 
   panel: {
     layer: "현재 레이어",
@@ -277,10 +288,13 @@ export const ko = {
     clear: "해제",
     toExplode: "분해도로 보기",
     keys: "단축키",
+    pin: "패널 고정 — 늘 옆에 두기",
+    unpin: "고정 풀기 — 고를 때만 띄우기",
+    close: "닫기 (Esc)",
     keyList: [
       "[[V]] 선택 · [[C]] 연결선",
       "[[PgUp]]/[[PgDn]] 위·아래 레이어",
-      "[[E]] 편집 ↔ 분해도",
+      "[[E]] 편집 ↔ 분해도 · [[F]] 화면 맞춤 · [[M]] 레이어 지도",
       "[[Space]] 시나리오 재생/정지",
       "[[Ctrl+Z]]/[[Ctrl+Y]] 되돌리기·다시",
       "[[Del]] 선택 삭제 · [[Esc]] 해제",
@@ -313,6 +327,7 @@ export const ko = {
     unfold: "단계 목록 펼치기",
     none: "시나리오 없음",
     new: "새 시나리오",
+    newShort: "＋ 시나리오",
     rename: "시나리오 이름 바꾸기",
     delete: "시나리오 삭제 (Ctrl+Z 로 되돌리기)",
     prev: "이전 단계",

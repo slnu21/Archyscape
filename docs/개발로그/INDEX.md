@@ -8,6 +8,7 @@
 
 ## 2026-11-07
 
+- [(10) chrome-slim — 속성 패널 고정/뜸(고를 때만, 캔버스 폭 그대로)·단축키 ?·레이어 설정 ⚙·팔레트 아이콘 막대·레이어 지도 끌어서 모서리/크기 두 가지/M·시나리오 없으면 단추 하나. vitest 255 · e2e OK(+26)](2026-11-07-10-chrome-slim.md)
 - [(09) check-4 — 4차 수동 확인 6항목을 실제 OS 마우스·키보드로(창 크기·파일 대화상자·CP949 CSV·큰 문서 프레임) 전부 PASS. 레이어 지도 점 memo 는 효과 없어 버림](2026-11-07-09-check-4.md)
 - [(08) handoff-4 — 4차 1–6 마무리: release\ 설치 파일·포터블·CLI 갱신, TASKS 4차 수동 확인 6항목. vitest 251 · cargo 14 · e2e OK](2026-11-07-08-handoff-4.md)
 - [(07) onboarding — 첫 실행 안내(한 번, introDone)·빈 문서 안내(CSV/예제)·팔레트 클릭/Enter 로 가운데 넣기(ui/place.ts 공용)·아이콘 단추 aria-label 39곳. 점검 정정: blankDoc 은 이미 4레이어. vitest 251 · e2e OK · 실제 마우스 22 PASS](2026-11-07-07-onboarding.md)

@@ -32,6 +32,8 @@ export interface EditorState {
   /** 비춰 볼 참조 레이어 — null 이면 바로 아래 */
   refLayer: string | null;
   impact: string | null;
+  /** 패널을 고정하지 않았을 때 레이어 설정을 열어 둔다(선택이 없어도) */
+  layerPanel: boolean;
   view: View;
 
   scenario: string | null;
@@ -106,6 +108,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   ghost: true,
   refLayer: null,
   impact: null,
+  layerPanel: false,
   view: { x: 0, y: 0, k: 1 },
 
   scenario: initial.scenarios[0]?.id ?? null,
