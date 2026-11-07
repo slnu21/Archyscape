@@ -7,12 +7,23 @@ import { catLabel, tr, typeLabel } from "../i18n";
 import { useEditor } from "../store/editor";
 import { CustomTypeEditor } from "./CustomTypeEditor";
 import { Icon } from "./icons";
+import { CUSTOM_DRAG, LIB_DRAG, placeAtCenter } from "./place";
 import { dropFromLibrary, useSession } from "./session";
 
-/** 끌어 놓기 데이터 — 사용자 개체는 "custom:<id>" */
-export const CUSTOM_DRAG = "custom:";
-/** 라이브러리 항목은 "lib:<이름>" */
-export const LIB_DRAG = "lib:";
+/** 클릭·Enter·Space 로도 넣는다(끌어 놓기를 못 쓰는 경우·키보드) — 화면 가운데 */
+const pressable = (spec: string) => ({
+  role: "button",
+  tabIndex: 0,
+  onClick: (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest("button")) return; // ✎·✕ 단추
+    placeAtCenter(spec);
+  },
+  onKeyDown: (e: React.KeyboardEvent) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    placeAtCenter(spec);
+  },
+});
 
 export function Palette() {
   const tool = useEditor((s) => s.tool);
@@ -27,16 +38,16 @@ export function Palette() {
   return (
     <aside id="palette">
       <div className="tools">
-        <button className={tool === "select" ? "on" : ""} onClick={() => set({ tool: "select", pending: null })} title={t.selectTip}>
+        <button className={tool === "select" ? "on" : ""} onClick={() => set({ tool: "select", pending: null })} title={t.selectTip} aria-label={t.selectTip}>
           <Icon name="cursor" size={15} /> {t.select} <kbd>V</kbd>
         </button>
-        <button className={tool === "connect" ? "on" : ""} onClick={() => set({ tool: "connect", pending: null })} title={t.connectTip}>
+        <button className={tool === "connect" ? "on" : ""} onClick={() => set({ tool: "connect", pending: null })} title={t.connectTip} aria-label={t.connectTip}>
           <Icon name="link" size={15} /> {t.connect} <kbd>C</kbd>
         </button>
       </div>
       <div className="cat">
         {t.mine}
-        <button className="catadd" id="ctNew" title={t.newCustomTip} onClick={() => setEditing(null)}>
+        <button className="catadd" id="ctNew" title={t.newCustomTip} aria-label={t.newCustomTip} onClick={() => setEditing(null)}>
           {t.newCustom}
         </button>
       </div>
@@ -52,9 +63,10 @@ export function Palette() {
                 data-custom={c.id}
                 title={t.mineItemTip(c.label)}
                 onDragStart={(e) => e.dataTransfer.setData("text/plain", CUSTOM_DRAG + c.id)}
+                {...pressable(CUSTOM_DRAG + c.id)}
                 onDoubleClick={() => setEditing(c.id)}
               >
-                <button className="edit" title={t.edit} onClick={() => setEditing(c.id)}>
+                <button className="edit" title={t.edit} aria-label={t.edit} onClick={() => setEditing(c.id)}>
                   ✎
                 </button>
                 <Icon name={look.icon} size={22} glyph={look.glyph} />
@@ -80,8 +92,9 @@ export function Palette() {
                 data-lib={d.label}
                 title={t.libItemTip(d.label)}
                 onDragStart={(e) => e.dataTransfer.setData("text/plain", LIB_DRAG + d.label)}
+                {...pressable(LIB_DRAG + d.label)}
               >
-                <button className="edit" title={t.libRemove} onClick={() => void dropFromLibrary(d.label)}>
+                <button className="edit" title={t.libRemove} aria-label={t.libRemove} onClick={() => void dropFromLibrary(d.label)}>
                   ✕
                 </button>
                 <Icon name={d.icon ?? typeInfo(d.base).icon} size={22} glyph={d.glyph} />
@@ -98,7 +111,7 @@ export function Palette() {
             {Object.entries(NODE_TYPES)
               .filter(([, info]) => info.cat === c)
               .map(([k, info]) => (
-                <div key={k} className="item" draggable data-type={k} title={t.itemTip(typeLabel(k))} onDragStart={(e) => e.dataTransfer.setData("text/plain", k)}>
+                <div key={k} className="item" draggable data-type={k} title={t.itemTip(typeLabel(k))} onDragStart={(e) => e.dataTransfer.setData("text/plain", k)} {...pressable(k)}>
                   <Icon name={info.icon} size={22} />
                   {typeLabel(k)}
                 </div>

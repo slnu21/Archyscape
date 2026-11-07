@@ -8,6 +8,7 @@
 
 ## 2026-11-07
 
+- [(07) onboarding — 첫 실행 안내(한 번, introDone)·빈 문서 안내(CSV/예제)·팔레트 클릭/Enter 로 가운데 넣기(ui/place.ts 공용)·아이콘 단추 aria-label 39곳. 점검 정정: blankDoc 은 이미 4레이어. vitest 251 · e2e OK · 실제 마우스 22 PASS](2026-11-07-07-onboarding.md)
 - [(06) perf-scale — nodeById/linksFrom 색인(WeakMap)·요소별 memo·배율 0.35 아래 상자만·300개 넘으면 화면 밖 생략·분해도 400개 넘으면 타일만. 2,564개 끌기 82→33ms·레이어 전환 341→69ms. e2e 최근 파일 경쟁 조건 수정. vitest 250 · e2e 243 ×3](2026-11-07-06-perf-scale.md)
 - [(05) find-import — Ctrl+F 찾기(이름·IP·속성, 레이어 이동·가운데)·CSV 가져오기(열 별칭·미리 보기·랙 안/앵커 위 자동 배치·갱신 병합·UTF-8/EUC-KR). 뷰어에 사전이 들어가는 함정(예시 IP 192.0.2.x). vitest 246 · cargo 14 · e2e OK](2026-11-07-05-find-import.md)
 - [(04) grow-no-overlap — 커진 카드가 같은 부모 안 옆 카드를 덜 겹친 축으로 밀어냄(연쇄·위 요소 함께)·알림에 커짐/밀어냄. Panel→Canvas 순환 import 함정. vitest 235 · e2e OK](2026-11-07-04-grow-no-overlap.md)

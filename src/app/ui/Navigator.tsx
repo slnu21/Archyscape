@@ -48,7 +48,7 @@ export function Navigator() {
         <span>{folded ? `L${doc.layers.findIndex((L) => L.id === layer)} · ${doc.layers.find((L) => L.id === layer)?.name ?? ""}` : tr().nav.title}</span>
         <span className="nhb">
           {!folded && (
-            <button id="navAdd" title={tr().nav.add} onClick={addLayer}>
+            <button id="navAdd" title={tr().nav.add} aria-label={tr().nav.add} onClick={addLayer}>
               ＋
             </button>
           )}

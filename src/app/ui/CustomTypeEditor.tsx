@@ -54,7 +54,7 @@ export function CustomTypeEditor({ id, onClose }: { id: string | null; onClose: 
       <div className="mbox ctype" role="dialog" aria-label={t.dialog}>
         <div className="mhead">
           <b>{cur ? t.editTitle : t.newTitle}</b>
-          <button className="x" id="ctClose" title={c.close} onClick={onClose}>
+          <button className="x" id="ctClose" title={c.close} aria-label={c.close} onClick={onClose}>
             ✕
           </button>
         </div>
@@ -109,14 +109,14 @@ export function CustomTypeEditor({ id, onClose }: { id: string | null; onClose: 
         <div className="sub">{t.icon}</div>
         <div className="ctgrid">
           {CUSTOM_ICONS.map((k) => (
-            <button key={k} className={`cticon ${shown === k && !glyph.trim() ? "on" : ""}`} data-icon={k} title={k} onClick={() => (setIcon(k), setGlyph(""))}>
+            <button key={k} className={`cticon ${shown === k && !glyph.trim() ? "on" : ""}`} data-icon={k} title={k} aria-label={k} onClick={() => (setIcon(k), setGlyph(""))}>
               <Icon name={k} size={20} />
             </button>
           ))}
         </div>
         <div className="mfoot">
           {cur && (
-            <button className="btn danger" id="ctDel" onClick={remove} title={t.deleteTip}>
+            <button className="btn danger" id="ctDel" onClick={remove} title={t.deleteTip} aria-label={t.deleteTip}>
               {c.delete}
             </button>
           )}

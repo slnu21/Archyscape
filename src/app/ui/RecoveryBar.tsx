@@ -20,7 +20,7 @@ export function RecoveryBar() {
       <button className="btn primary" id="recAccept" onClick={() => void acceptRecovery()}>
         {t.restore}
       </button>
-      <button className="btn" id="recDismiss" title={t.discardTip} onClick={() => void dismissRecovery()}>
+      <button className="btn" id="recDismiss" title={t.discardTip} aria-label={t.discardTip} onClick={() => void dismissRecovery()}>
         {t.discard}
       </button>
     </div>

@@ -85,16 +85,16 @@ function LayerSection() {
       {drifted > 0 && (
         <div className="driftnote" id="pDriftLayer">
           {t.driftLayer} <b>{t.driftCount(drifted)}</b>
-          <button className="btn" id="pAlignAll" title={t.alignAllTip} onClick={() => alignWithNote((d, log) => alignAllAndFit(d, L.id, log))}>
+          <button className="btn" id="pAlignAll" title={t.alignAllTip} aria-label={t.alignAllTip} onClick={() => alignWithNote((d, log) => alignAllAndFit(d, L.id, log))}>
             {t.alignAll}
           </button>
         </div>
       )}
       <div className="row">
-        <button className="btn" title={t.upTip} disabled={li === doc.layers.length - 1} onClick={() => apply((d) => C.moveLayer(d, L.id, 1))}>
+        <button className="btn" title={t.upTip} aria-label={t.upTip} disabled={li === doc.layers.length - 1} onClick={() => apply((d) => C.moveLayer(d, L.id, 1))}>
           {t.up}
         </button>
-        <button className="btn" title={t.downTip} disabled={li === 0} onClick={() => apply((d) => C.moveLayer(d, L.id, -1))}>
+        <button className="btn" title={t.downTip} aria-label={t.downTip} disabled={li === 0} onClick={() => apply((d) => C.moveLayer(d, L.id, -1))}>
           {t.down}
         </button>
         <button
@@ -132,13 +132,13 @@ function AttrsSection({ id }: { id: string }) {
         <div className="attrrow" key={i} data-i={i}>
           <input className="ak" list="attrKeys" value={a.key} placeholder={t.keyPh} onChange={(e) => apply((d) => updateAttr(d, id, i, { key: e.target.value }), `attr-k:${id}:${i}`)} />
           <input className="av" value={a.value} placeholder={t.valuePh} onChange={(e) => apply((d) => updateAttr(d, id, i, { value: e.target.value }), `attr-v:${id}:${i}`)} />
-          <button className={`x pin ${a.pin ? "on" : ""}`} title={t.pin} aria-pressed={!!a.pin} onClick={() => apply((d) => updateAttr(d, id, i, { pin: !a.pin }))}>
+          <button className={`x pin ${a.pin ? "on" : ""}`} title={t.pin} aria-label={t.pin} aria-pressed={!!a.pin} onClick={() => apply((d) => updateAttr(d, id, i, { pin: !a.pin }))}>
             📌
           </button>
-          <button className="x" title={t.up} disabled={i === 0} onClick={() => apply((d) => moveAttr(d, id, i, -1))}>
+          <button className="x" title={t.up} aria-label={t.up} disabled={i === 0} onClick={() => apply((d) => moveAttr(d, id, i, -1))}>
             ↑
           </button>
-          <button className="x" title={t.remove} onClick={() => apply((d) => removeAttr(d, id, i))}>
+          <button className="x" title={t.remove} aria-label={t.remove} onClick={() => apply((d) => removeAttr(d, id, i))}>
             ✕
           </button>
         </div>
@@ -188,10 +188,10 @@ function EndpointsSection({ id }: { id: string }) {
                 placeholder={String(DEFAULT_PORT[e.kind] ?? "")}
                 onChange={(ev) => apply((d) => updateEndpoint(d, id, i, { port: ev.target.value ? Number(ev.target.value) : undefined }), `ep-p:${id}:${i}`)}
               />
-              <button className="x go" title={t.openTip(endpointLabel(e))} disabled={!!problem} onClick={() => void connect(e)}>
+              <button className="x go" title={t.openTip(endpointLabel(e))} aria-label={t.openTip(endpointLabel(e))} disabled={!!problem} onClick={() => void connect(e)}>
                 {t.open}
               </button>
-              <button className="x" title={t.remove} onClick={() => apply((d) => removeEndpoint(d, id, i))}>
+              <button className="x" title={t.remove} aria-label={t.remove} onClick={() => apply((d) => removeEndpoint(d, id, i))}>
                 ✕
               </button>
             </div>
@@ -304,7 +304,7 @@ function NodeSection({ id }: { id: string }) {
       {down.map((l) => (
         <div className="lkrow" key={l.id}>
           <NodeRef doc={doc} id={l.to} rel={l.kind} dir="↓" />
-          <button className="x" title={t.deleteLink} onClick={() => apply((d) => C.deleteLink(d, l.id))}>
+          <button className="x" title={t.deleteLink} aria-label={t.deleteLink} onClick={() => apply((d) => C.deleteLink(d, l.id))}>
             ✕
           </button>
         </div>
@@ -312,7 +312,7 @@ function NodeSection({ id }: { id: string }) {
       {up.map((l) => (
         <div className="lkrow" key={l.id}>
           <NodeRef doc={doc} id={l.from} rel={l.kind} dir="↑" />
-          <button className="x" title={t.deleteLink} onClick={() => apply((d) => C.deleteLink(d, l.id))}>
+          <button className="x" title={t.deleteLink} aria-label={t.deleteLink} onClick={() => apply((d) => C.deleteLink(d, l.id))}>
             ✕
           </button>
         </div>
@@ -321,7 +321,7 @@ function NodeSection({ id }: { id: string }) {
       {drift && (
         <div className="driftnote" id="pDrift">
           <Rich text={t.driftNode(drift.kind, nodeById(doc, drift.anchor)?.name ?? "")} />
-          <button className="btn" id="pAlign" title={t.alignTip} onClick={() => alignWithNote((d, log) => alignAndFit(d, n.id, log))}>
+          <button className="btn" id="pAlign" title={t.alignTip} aria-label={t.alignTip} onClick={() => alignWithNote((d, log) => alignAndFit(d, n.id, log))}>
             {t.align}
           </button>
         </div>
@@ -350,7 +350,7 @@ function NodeSection({ id }: { id: string }) {
       {es.map((e) => (
         <div className="lkrow" key={e.id}>
           <NodeRef doc={doc} id={e.from === n.id ? e.to : e.from} rel={e.kind} dir={e.from === n.id ? "→" : "←"} />
-          <button className="x" title={t.deleteEdge} onClick={() => apply((d) => C.deleteEdge(d, e.id))}>
+          <button className="x" title={t.deleteEdge} aria-label={t.deleteEdge} onClick={() => apply((d) => C.deleteEdge(d, e.id))}>
             ✕
           </button>
         </div>
@@ -430,7 +430,7 @@ function MultiSection() {
   const selectNodes = useEditor((s) => s.selectNodes);
   const t = tr().panel, c = tr().common;
   const btn = (id: string, label: string, title: string, on: () => void, disabled = false) => (
-    <button className="btn" id={id} title={title} disabled={disabled} onClick={on}>
+    <button className="btn" id={id} title={title} aria-label={title} disabled={disabled} onClick={on}>
       {label}
     </button>
   );

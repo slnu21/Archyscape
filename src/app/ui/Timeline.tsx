@@ -106,12 +106,12 @@ export function Timeline() {
             ))}
           </select>
         )}
-        <button id="bNewSc" title={t.new} onClick={newScenario}>
+        <button id="bNewSc" title={t.new} aria-label={t.new} onClick={newScenario}>
           ＋
         </button>
         {sc && (
           <>
-            <button id="bRenameSc" title={t.rename} onClick={() => setRenaming(true)}>
+            <button id="bRenameSc" title={t.rename} aria-label={t.rename} onClick={() => setRenaming(true)}>
               ✎
             </button>
             <button
@@ -126,13 +126,13 @@ export function Timeline() {
             </button>
           </>
         )}
-        <button id="bPrev" title={t.prev} disabled={!sc?.steps.length} onClick={() => stepBy(-1)}>
+        <button id="bPrev" title={t.prev} aria-label={t.prev} disabled={!sc?.steps.length} onClick={() => stepBy(-1)}>
           ⏮
         </button>
-        <button id="bPlay" className="play" disabled={!sc?.steps.length} onClick={togglePlay} title={t.playTip}>
+        <button id="bPlay" className="play" disabled={!sc?.steps.length} onClick={togglePlay} title={t.playTip} aria-label={t.playTip}>
           {playing ? t.stop : t.play}
         </button>
-        <button id="bNext" title={t.next} disabled={!sc?.steps.length} onClick={() => stepBy(1)}>
+        <button id="bNext" title={t.next} aria-label={t.next} disabled={!sc?.steps.length} onClick={() => stepBy(1)}>
           ⏭
         </button>
         {cur && !playing ? (
@@ -233,7 +233,7 @@ export function Timeline() {
                 </span>
               );
             })}
-            <button className="chip" id="bAddStep" title={addHint} disabled={!sel} onClick={addFromSelection}>
+            <button className="chip" id="bAddStep" title={addHint} aria-label={addHint} disabled={!sel} onClick={addFromSelection}>
               {t.addStep} {sel ? `(${addHint})` : ""}
             </button>
           </div>

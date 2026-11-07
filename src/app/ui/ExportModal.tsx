@@ -55,7 +55,7 @@ export function ExportModal({ onClose, onSaveFile }: { onClose: () => void; onSa
               {t.tabAgent}
             </button>
           </div>
-          <button className="x" id="mClose" title={c.close} onClick={onClose}>
+          <button className="x" id="mClose" title={c.close} aria-label={c.close} onClick={onClose}>
             ✕
           </button>
         </div>

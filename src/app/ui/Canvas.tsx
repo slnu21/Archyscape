@@ -2,20 +2,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { anchorAt, anchorDrop } from "../core/anchor";
 import * as C from "../core/commands";
-import { FLOOR_H, FLOOR_W, NODE_TYPES } from "../core/catalog";
+import { FLOOR_H, FLOOR_W } from "../core/catalog";
 import { linkKindLabel, tr } from "../i18n";
 import { box, isGroup } from "../core/geometry";
 import { impactOf } from "../core/impact";
 import { layerIndex, nodeById } from "../core/query";
 import type { ArchyDoc } from "../core/types";
 import { fit, toWorld, zoomAt } from "../core/viewport";
-import { addCustomNode, customTypeById } from "../core/custom";
 import { drifts } from "../core/drift";
 import { moveMany, nodesInRect } from "../core/selection";
 import { fitAnchor, fitStack, followersOf, newGrowLog, settle } from "../core/stack";
 import { growNote } from "./growNote";
-import { CUSTOM_DRAG, LIB_DRAG } from "./Palette";
-import { placeFromLibrary } from "../core/library";
+import { placeItem } from "./place";
 import { useSession } from "./session";
 import { refLayerOf, selectedNodes, useEditor } from "../store/editor";
 import { FlowDot } from "./FlowDot";
@@ -232,27 +230,7 @@ export function Canvas() {
 
   const onDrop = (ev: React.DragEvent) => {
     ev.preventDefault();
-    const type = ev.dataTransfer.getData("text/plain");
-    const customId = type.startsWith(CUSTOM_DRAG) ? type.slice(CUSTOM_DRAG.length) : null;
-    const libDef = type.startsWith(LIB_DRAG) ? useSession.getState().library.find((d) => d.label === type.slice(LIB_DRAG.length)) : undefined;
-    if (!NODE_TYPES[type] && !(customId && customTypeById(useEditor.getState().doc, customId)) && !libDef) return;
-    const st = useEditor.getState();
-    const p = world(ev);
-    let id = "";
-    let linkMsg = "";
-    st.apply((d) => {
-      const r = (libDef ? placeFromLibrary(d, libDef, st.layer, p) : customId ? addCustomNode(d, customId, st.layer, p) : C.addNode(d, type, st.layer, p)) as { doc: ArchyDoc; id: string };
-      id = r.id;
-      if (!anchorRef || ev.shiftKey) return r.doc;
-      const a = anchorDrop(r.doc, r.id, anchorRef);
-      const log = newGrowLog();
-      const fitted = a.anchor ? fitStack(a.doc, a.anchor.id, log) : a.doc;
-      const grew = growNote(fitted, log);
-      if (a.kind && a.anchor) linkMsg = tr().canvas.linkAdded(a.kind, linkKindLabel(a.kind), a.anchor.name) + (grew ? ` · ${grew}` : "");
-      return fitted;
-    });
-    st.select({ type: "node", id });
-    if (linkMsg) showToast(`${linkMsg} · ${tr().common.undoHint}`);
+    placeItem(ev.dataTransfer.getData("text/plain"), world(ev), ev.shiftKey);
   };
 
   return (
