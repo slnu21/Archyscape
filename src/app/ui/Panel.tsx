@@ -27,6 +27,7 @@ import { openFileInTab } from "./tabs";
 import { canExtract } from "../core/extract";
 import { EDGE_KINDS, LAYER_KINDS, LINK_KINDS, typeInfo } from "../core/catalog";
 import { edgeKindLabel, layerKindLabel, linkKindLabel, tr, typeLabel } from "../i18n";
+import { Hint } from "./Hint";
 import { Rich } from "./Rich";
 import { isGroup } from "../core/geometry";
 import { impactOf } from "../core/impact";
@@ -423,7 +424,9 @@ function NodeSection({ id }: { id: string }) {
       {isRack(n) && <RackSection id={n.id} />}
       {rackOf(doc, n.id) && <UField key={n.id} id={n.id} />}
 
-      <div className="sub">{t.links}</div>
+      <div className="sub">
+        {t.links} <Hint id="pLinksHelp" text={t.linksHelp} />
+      </div>
       {down.map((l) => (
         <div className="lkrow" key={l.id}>
           <NodeRef doc={doc} id={l.to} rel={l.kind} dir="↓" />
@@ -545,7 +548,9 @@ function MultiSection() {
   );
   return (
     <section id="pMulti">
-      <h3>{t.multi(ids.length)}</h3>
+      <h3>
+        {t.multi(ids.length)} <Hint id="pMultiHelp" text={t.multiHint} />
+      </h3>
       <div className="tags">
         {ids.map((id) => (
           <span className="tag" key={id} title={t.onlyThis} onClick={() => selectNodes([id])}>
@@ -581,9 +586,6 @@ function MultiSection() {
           {c.delete}
         </button>
       </div>
-      <p className="meta" style={{ margin: "8px 0 0" }}>
-        {t.multiHint}
-      </p>
     </section>
   );
 }

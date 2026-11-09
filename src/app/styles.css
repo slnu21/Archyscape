@@ -73,6 +73,7 @@ header { display: flex; align-items: center; gap: 12px; padding: 0 14px; backgro
 .tools kbd { font: 11px ui-monospace, Consolas, monospace; color: var(--muted); }
 /* 영어 이름은 길어 단축키 글자를 뺀다(툴팁에 있음) */
 :lang(en) .tools kbd { display: none; }
+.cat .hint { margin-left: 5px; width: 14px; height: 14px; line-height: 12px; font-size: 9.5px; }
 .cat { margin: 12px 0 6px; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .3px; }
 .items { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); cursor: grab; font-size: 11.5px; text-align: center; user-select: none; }
@@ -467,3 +468,9 @@ select.inl { border: 1px solid var(--line); background: var(--panel-2); border-r
 .pchips { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 10px; }
 .pchips .chip { color: var(--accent); }
 .pchips .chip:hover { border-color: var(--accent); }
+
+/* 숨겨 둔 설명(?) — ui/Hint */
+.hint { flex: none; width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); font-size: 10.5px; font-weight: 700; line-height: 14px; text-align: center; cursor: help; vertical-align: middle; }
+.hint:hover, .hint:focus-visible, .hint[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
+.hintpop { position: fixed; z-index: 1000; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow); padding: 9px 11px; font-size: 12px; line-height: 1.55; pointer-events: none; }
+.hintpop kbd, .hintpop code { font-size: 11px; }
