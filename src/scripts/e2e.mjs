@@ -284,12 +284,14 @@ const suites = [
 
     // 단계 하나: 레이어 간 이동(host-01 → vm-web) 은 도착 레이어로 넘어가고 도착 표시
     await evaluate(`${S}.set({ scenario: 's1', step: -1, playing: false })`);
+    await evaluate(`document.querySelector('#chips [data-step="4"]').scrollIntoView({ inline: 'nearest' })`); // 칩에 출발→도착이 함께 나와 넓다
     const chip = await center('#chips [data-step="4"]');
     await click(chip.x, chip.y);
     check("레이어 간 단계를 고르면 도착 레이어(L2)로", (await evaluate(`${S}.layer`)) === "L2");
     check("잠시 뒤 도착 노드에 도착 표시", await until(async () => (await evaluate(`${S}.pulse`)) === "vm-web", 2000));
 
     // 같은 레이어 단계는 점이 경로를 따라 움직인다
+    await evaluate(`document.querySelector('#chips [data-step="1"]').scrollIntoView({ inline: 'nearest' })`);
     const chip2 = await center('#chips [data-step="1"]');
     await click(chip2.x, chip2.y);
     await sleep(250);
@@ -310,27 +312,36 @@ const suites = [
     check("분해도에서 흐름 점이 움직인다", (await evaluate(`getComputedStyle(document.querySelector('#ex .flowdot')).display`)) !== "none");
     await key("e");
 
-    // 시나리오 만들기: 요소를 차례로 골라 단계 추가(레이어 넘나듦), 연결을 골라 추가
+    // 시나리오 만들기 = 바로 ● 기록: 요소를 차례로 고르면 단계(레이어 간 포함), 연결을 고르면 그 연결
     const nb = await center("#bNewSc");
     await click(nb.x, nb.y);
-    const add = async () => {
-      const b = await center("#bAddStep");
-      await click(b.x, b.y);
-    };
+    check("새 시나리오는 바로 기록 중", (await evaluate(`!!document.querySelector('#bRec.on')`)) === true);
     await evaluate(`${S}.set({ layer: 'L3', sel: { type: 'node', id: 'user' } })`);
     await sleep(50);
-    await add();
+    check("첫 요소는 출발점 — 기록 중 안내에 이름", String(await evaluate(`document.querySelector('#tlRec')?.textContent`)).includes("임직원"));
     await evaluate(`${S}.set({ layer: 'L1', sel: { type: 'node', id: 'ws-01' } })`);
     await sleep(50);
-    await add();
     await evaluate(`${S}.set({ sel: { type: 'edge', id: 'e2' } })`);
     await sleep(50);
-    await add();
     const steps = await evaluate(`(() => { const s = ${S}; return s.doc.scenarios.find(x => x.id === s.scenario).steps.map(t => t.from + '>' + t.to).join(','); })()`);
     check("요소·연결을 골라 단계를 기록(레이어 간 포함)", steps === "user>ws-01,sw-acc>sw-core", steps);
+    check("칩에 출발 → 도착", String(await evaluate(`document.querySelector('#chips [data-step="0"]').textContent`)).includes("→"));
+    // 분해도에서 타일을 눌러도 이어진다
+    await key("e");
+    const vt = await center('#ex [data-id="vm-web"] .etile');
+    await click(vt.x, vt.y);
+    const last = await evaluate(`(() => { const s = ${S}; return s.doc.scenarios.find(x => x.id === s.scenario).steps.at(-1); })()`);
+    check("분해도에서 누른 요소도 단계로(sw-core → VM web-01)", last?.from === "sw-core" && last?.to === "vm-web", JSON.stringify(last));
+    await key("e");
+    await key("Escape");
+    check("Esc 로 기록 끝", (await evaluate(`!!document.querySelector('#bRec.on')`)) === false);
+    await evaluate(`${S}.set({ sel: { type: 'node', id: 'user' } })`);
+    await sleep(50);
+    check("기록이 끝나면 골라도 단계가 늘지 않는다", (await evaluate(`(() => { const s = ${S}; return s.doc.scenarios.find(x => x.id === s.scenario).steps.length; })()`)) === 3);
+    await evaluate(`${S}.set({ sel: null })`);
     const x = await center('#chips [data-step="0"] .cx');
     await click(x.x, x.y);
-    check("단계 삭제", (await evaluate(`(() => { const s = ${S}; return s.doc.scenarios.find(x => x.id === s.scenario).steps.length; })()`)) === 1);
+    check("단계 삭제", (await evaluate(`(() => { const s = ${S}; return s.doc.scenarios.find(x => x.id === s.scenario).steps.length; })()`)) === 2);
   },
 
   // file-io — 대화상자는 CDP 로 못 누르므로, 경로가 정해진 문서의 Ctrl+S 와 커맨드 오류 경로를 본다
@@ -1875,7 +1886,8 @@ const suites = [
     const tl = await rect("#tl");
     check("시나리오가 없으면 작은 단추 하나", (await has("#tl.mini #bNewSc")) && !(await has("#scSel")) && tl.w < 160, JSON.stringify(tl));
     await press("#bNewSc");
-    check("눌러 만들면 원래 타임라인", (await has("#scSel")) && (await has("#bAddStep")));
+    check("눌러 만들면 원래 타임라인 + 바로 기록", (await has("#scSel")) && (await has("#bRec.on")));
+    await key("Escape");
 
     // 뒤 시나리오를 위해 다시 고정
     await evaluate(`${S}.load(${sample}, null)`);

@@ -5,18 +5,19 @@ import { resolveStep } from "../core/scenario";
 import { tr } from "../i18n";
 import { useEditor } from "../store/editor";
 import { playStep, resetPlayback, stepBy, togglePlay } from "./playback";
+import { startRecord, stopRecord, useRecord } from "./record";
 import { chooseFold, useSession } from "./session";
 
-/** 시나리오 타임라인 — 고르기·재생·단계 편집 */
+/** 시나리오 타임라인 — 고르기·재생·● 기록·단계 편집 */
 export function Timeline() {
   const doc = useEditor((s) => s.doc);
   const scenarioId = useEditor((s) => s.scenario);
   const step = useEditor((s) => s.step);
   const playing = useEditor((s) => s.playing);
-  const sel = useEditor((s) => s.sel);
   const apply = useEditor((s) => s.apply);
   const set = useEditor((s) => s.set);
-  const [chainStart, setChainStart] = useState<string | null>(null);
+  const recSc = useRecord((s) => s.scenario);
+  const recLast = useRecord((s) => s.last);
   const [renaming, setRenaming] = useState(false);
   /** 끄는 중인 단계와 놓일 자리(그 칩 — 왼쪽에서 끌면 뒤에, 오른쪽에서 끌면 앞에) */
   const [dragFrom, setDragFrom] = useState<number | null>(null);
@@ -31,6 +32,9 @@ export function Timeline() {
     chipsRef.current?.querySelector(".chip.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [step]);
 
+  const rec = !!sc && recSc === sc.id;
+
+  /** 새 시나리오는 바로 기록 — 요소를 차례로 누르면 된다 */
   const newScenario = () => {
     let id = "";
     apply((d) => {
@@ -38,26 +42,9 @@ export function Timeline() {
       id = r.id;
       return r.doc;
     });
-    set({ scenario: id, step: -1, playing: false, pulse: null });
-  };
-
-  /** 선택한 연결 → 그 연결을 단계로. 선택한 노드 → 마지막 도착지(또는 시작점)에서 그 노드까지. */
-  const addFromSelection = () => {
-    if (!sc || !sel) return;
-    if (sel.type === "edge") {
-      const e = doc.edges.find((x) => x.id === sel.id);
-      if (e) apply((d) => C.addStep(d, sc.id, { from: e.from, to: e.to, label: "" }));
-      return;
-    }
-    if (sel.type !== "node") return;
-    const from = sc.steps.at(-1)?.to ?? chainStart;
-    if (!from) {
-      setChainStart(sel.id);
-      return;
-    }
-    if (from === sel.id) return;
-    apply((d) => C.addStep(d, sc.id, { from, to: sel.id, label: "" }));
-    setChainStart(null);
+    set({ scenario: id, step: -1, playing: false, pulse: null, sel: null });
+    if (folded) void chooseFold("tlFolded", false);
+    startRecord();
   };
 
   /** 단계 순서 바꾸기 — 고른 단계가 새 자리를 따라간다 */
@@ -68,14 +55,12 @@ export function Timeline() {
   };
 
   const name = (id: string) => nodeById(doc, id)?.name ?? tr().common.deleted;
-  const startName = chainStart && name(chainStart);
-  const addHint = !sel
-    ? t.hintNoSel
-    : sel.type === "edge"
-      ? t.hintEdge
-      : sc?.steps.length || chainStart
-        ? `${startName ?? name(sc!.steps.at(-1)!.to)} → ${name(sel.id)}`
-        : t.hintStart(name(sel.id));
+  /** 칩 글자 — 이름이 길면 줄인다 */
+  const short = (id: string) => {
+    const s = name(id);
+    return s.length > 12 ? `${s.slice(0, 11)}…` : s;
+  };
+  const recNote = rec ? (recLast ? t.recNext(name(recLast)) : t.recStart) : null;
 
   // 시나리오가 하나도 없으면 작은 단추 하나 — 캔버스를 가리지 않게
   if (!doc.scenarios.length)
@@ -119,6 +104,18 @@ export function Timeline() {
         {!folded && (
           <button id="bNewSc" title={t.new} aria-label={t.new} onClick={newScenario}>
             ＋
+          </button>
+        )}
+        {sc && (
+          <button
+            id="bRec"
+            className={rec ? "rec on" : "rec"}
+            title={rec ? t.recStopTip : t.recTip}
+            aria-label={rec ? t.recStopTip : t.recTip}
+            aria-pressed={rec}
+            onClick={() => (rec ? stopRecord() : startRecord())}
+          >
+            {rec ? t.recStop : t.rec}
           </button>
         )}
         {sc && !folded && (
@@ -216,7 +213,7 @@ export function Timeline() {
                       ‹
                     </button>
                   )}
-                  {i + 1}. {name(st.to)}
+                  {i + 1}. {short(st.from)} → {short(st.to)}
                   {i === step && !playing && (
                     <button
                       className="cx mv"
@@ -245,11 +242,14 @@ export function Timeline() {
                 </span>
               );
             })}
-            <button className="chip" id="bAddStep" title={addHint} aria-label={addHint} disabled={!sel} onClick={addFromSelection}>
-              {t.addStep} {sel ? `(${addHint})` : ""}
-            </button>
           </div>
-          {!sc.steps.length && <div className="tlempty">{chainStart ? t.started(startName ?? "") : t.howTo}</div>}
+          {rec ? (
+            <div className="tlempty recnote" id="tlRec">
+              {recNote}
+            </div>
+          ) : (
+            !sc.steps.length && <div className="tlempty">{t.howTo}</div>
+          )}
         </>
       )}
     </div>

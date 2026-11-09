@@ -30,6 +30,7 @@ import { ExternalBar } from "./ui/ExternalBar";
 import { checkExternal, WATCH_MS } from "./ui/watch";
 import { AUTOSAVE_MS, autosaveNow, chooseFold, clearRecovery, initSession, useSession } from "./ui/session";
 import { togglePlay } from "./ui/playback";
+import { recording, stopRecord, watchRecord } from "./ui/record";
 import { copySelection, cutSelection, deleteSelection, duplicate, nudge, paste, selectAll } from "./ui/selectionActions";
 import { Timeline } from "./ui/Timeline";
 import { TabBar } from "./ui/TabBar";
@@ -58,6 +59,8 @@ export default function App() {
   useEffect(() => {
     document.body.dataset.tool = tool;
   }, [tool]);
+  // 시나리오 ● 기록: 선택이 바뀌는 대로 단계를 잇는다
+  useEffect(() => watchRecord(), []);
 
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
@@ -177,6 +180,7 @@ export default function App() {
           break;
         case "escape":
           if (typing) t.blur();
+          else if (recording()) stopRecord();
           else st.set({ sel: null, pending: null, impact: null, layerPanel: false });
           break;
       }
