@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { explodeBounds, layerBounds, pixelSize, viewBoxAttr } from "./bounds";
+import { layerBounds, panRect, pixelSize, viewBoxAttr, zoomRect } from "./bounds";
 import { blankDoc, sampleDoc } from "./sample";
 
 describe("layerBounds", () => {
@@ -13,15 +13,8 @@ describe("layerBounds", () => {
   });
 });
 
-describe("explodeBounds", () => {
-  it("레이어가 늘면 위로 gap 만큼 커진다", () => {
-    const iso = { scale: 0.5, gap: 150 };
-    const a = explodeBounds(4, iso), b = explodeBounds(5, iso);
-    expect(b.y).toBe(a.y - 150);
-    expect(b.h).toBe(a.h + 150);
-    expect(explodeBounds(0, iso)).toEqual(explodeBounds(1, iso));
-    expect(viewBoxAttr({ x: 1, y: 2, w: 3, h: 4 })).toBe("1 2 3 4");
-  });
+describe("viewBoxAttr", () => {
+  it("x y w h", () => expect(viewBoxAttr({ x: 1, y: 2, w: 3, h: 4 })).toBe("1 2 3 4"));
 });
 
 describe("pixelSize", () => {
@@ -29,4 +22,19 @@ describe("pixelSize", () => {
     expect(pixelSize({ x: 0, y: 0, w: 1000, h: 500 }, 2)).toEqual({ w: 2000, h: 1000 });
     expect(pixelSize({ x: 0, y: 0, w: 10000, h: 5000 }, 2, 8192)).toEqual({ w: 8192, h: 4096 });
   });
+});
+
+describe("zoomRect · panRect", () => {
+  const base = { x: 0, y: 0, w: 1000, h: 500 };
+  it("고정점은 그대로, 너비는 1/factor", () => {
+    const r = zoomRect(base, 250, 100, 2, base);
+    expect(r).toEqual({ x: 125, y: 50, w: 500, h: 250 });
+    // 고정점의 비율 위치가 같다
+    expect((250 - r.x) / r.w).toBeCloseTo(250 / 1000);
+  });
+  it("너무 가깝거나 멀면 멈춘다", () => {
+    expect(zoomRect(base, 0, 0, 100, base).w).toBe(125);
+    expect(zoomRect(base, 0, 0, 0.01, base).w).toBe(1500);
+  });
+  it("끌기", () => expect(panRect(base, 10, -5)).toEqual({ x: -10, y: 5, w: 1000, h: 500 }));
 });

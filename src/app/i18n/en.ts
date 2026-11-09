@@ -176,7 +176,7 @@ export const en: Dict = {
   },
 
   badge: {
-    explodeTip: "Click a plane's name to edit that layer · double-click an element to go there",
+    explodeTip: "Click a plane's name to edit that layer · double-click an element to go there · wheel to zoom · drag empty space to pan · double-click empty space to fit",
     connectTo: "Click the element to connect to",
     connectFrom: "Click the element to start from",
     anchorTip: "Drop on an element below to align and relate it · Shift = free placement (alone) · Alt = peek",

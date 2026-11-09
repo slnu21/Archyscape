@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { refName } from "../core/ref";
 import { explodeBounds, layerBounds, viewBoxAttr } from "../core/bounds";
+import { explodeGeo } from "../core/explode";
 
 import { nodeInfo } from "../core/custom";
 import { tipAttrs } from "../core/attrs";
@@ -257,7 +258,7 @@ export function Viewer({ doc, initial, fileKey, links = {}, trail = [], onOpen }
           ) : (
             <svg
               id="vExplode"
-              viewBox={viewBoxAttr(explodeBounds(doc.layers.length, EXPLODE_ISO))}
+              viewBox={viewBoxAttr(explodeBounds(doc.layers.length, explodeGeo(doc, EXPLODE_ISO)))}
               onClick={(e) => setSel((e.target as Element).closest("[data-id]")?.getAttribute("data-id") ?? null)}
               onDoubleClick={(e) => {
                 const id = (e.target as Element).closest("[data-id]")?.getAttribute("data-id");

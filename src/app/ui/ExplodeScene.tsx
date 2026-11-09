@@ -1,4 +1,5 @@
-import { FLOOR_H, FLOOR_W, typeInfo } from "../core/catalog";
+import { typeInfo } from "../core/catalog";
+import { explodeGeo } from "../core/explode";
 import { nodeInfo } from "../core/custom";
 import { box, groupsBySize, isGroup, pointsAttr, project, projectBox, route } from "../core/geometry";
 import { edgesOfLayer, nodeById, nodesOfLayer } from "../core/query";
@@ -18,19 +19,20 @@ export interface ExplodeFlags {
 /** 레이어에 요소가 이보다 많으면 타일만(아이콘·이름 생략) — 읽히지 않고 그리기만 무겁다 */
 export const DENSE_TILES = 400;
 
-/** 분해도 그림 — 상태 표시는 flags 로만. 편집 화면·이미지 내보내기 공용. */
+/** 분해도 그림 — 아이콘·이름은 타일(판 위 자리)에 붙인다. 상태 표시는 flags 로만. 편집 화면·이미지 내보내기 공용. */
 export function ExplodeScene({ doc, flags = {} }: { doc: ArchyDoc; flags?: ExplodeFlags }) {
   const { layer, sel, impact, flow = null, pulse } = flags;
-  const iso = EXPLODE_ISO;
+  // 판은 요소가 있는 범위로, 간격은 판 깊이에 비례 — 위 판이 아래 요소를 덮지 않게
+  const { iso, plane } = explodeGeo(doc, EXPLODE_ISO);
   return (
     <>
       {doc.layers.map((L, i) => {
-        const lc = project(0, FLOOR_H, i, iso);
+        const lc = project(plane.x0, plane.y1, i, iso);
         const nodes = nodesOfLayer(doc, L.id);
         const dense = nodes.length > DENSE_TILES;
         return (
           <g key={L.id} className={`eplane ${L.id === layer ? "on" : ""}`} data-layer={L.id} style={{ color: layerColor(doc, L.id) }}>
-            <polygon className="pl" points={pointsAttr(projectBox({ x0: 0, y0: 0, x1: FLOOR_W, y1: FLOOR_H }, i, iso))} />
+            <polygon className="pl" points={pointsAttr(projectBox(plane, i, iso))} />
             <text className="elabel" x={lc[0] - 16} y={lc[1] + 5} textAnchor="end">
               L{i} · {L.name}
             </text>
@@ -53,9 +55,9 @@ export function ExplodeScene({ doc, flags = {} }: { doc: ArchyDoc; flags?: Explo
                   <g key={m.id} data-id={m.id}>
                     <polygon className={`etile ${cls}`} points={pointsAttr(projectBox(box(m), i, iso))} />
                     <g className="eicon">
-                      <NodeIcon look={nodeInfo(doc, m)} x={cx - 11} y={cy - 34} size={22} />
+                      <NodeIcon look={nodeInfo(doc, m)} x={cx - 9} y={cy - 19} size={18} />
                     </g>
-                    <text className="elbl" x={cx} y={cy + 4}>
+                    <text className="elbl" x={cx} y={cy + 11}>
                       {m.name}
                     </text>
                   </g>
@@ -64,7 +66,7 @@ export function ExplodeScene({ doc, flags = {} }: { doc: ArchyDoc; flags?: Explo
           </g>
         );
       })}
-      <g>
+      <g className="elinks">
         {doc.links.map((l) => {
           if (!nodeById(doc, l.from) || !nodeById(doc, l.to)) return null;
           const [ax, ay] = centerIso(doc, l.from, iso), [bx, by] = centerIso(doc, l.to, iso);

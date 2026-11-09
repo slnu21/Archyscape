@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { explodeBounds, layerBounds, viewBoxAttr } from "../core/bounds";
+import { explodeGeo } from "../core/explode";
 import { imageFileName } from "../core/filename";
 import { layerById, layerIndex } from "../core/query";
 import { tr } from "../i18n";
@@ -25,7 +26,7 @@ export function ImagePanel({ doc }: { doc: ArchyDoc }) {
   const t = tr().image;
   const explode = target === EXPLODE || !layerById(doc, target);
   const layer = explode ? null : target;
-  const rect = layer ? layerBounds(doc, layer, 40, attrMode) : explodeBounds(doc.layers.length, EXPLODE_ISO);
+  const rect = layer ? layerBounds(doc, layer, 40, attrMode) : explodeBounds(doc.layers.length, explodeGeo(doc, EXPLODE_ISO));
   const part = layer ? `L${layerIndex(doc, layer)} ${layerById(doc, layer)!.name}` : t.explode;
 
   const svg = () => snapshotSvg(ref.current!, { rect, background });
