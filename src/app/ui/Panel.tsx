@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { aboveType, createAbove } from "../core/anchor";
+import { aboveType, createAbove, suggestLinkKind } from "../core/anchor";
+import { defaultLinkTarget, linkTargets } from "../core/linkTargets";
 import * as C from "../core/commands";
 import { customTypes, nodeInfo, setNodeCustom } from "../core/custom";
 import { drifts } from "../core/drift";
@@ -294,11 +295,15 @@ function NodeSection({ id }: { id: string }) {
   const down = doc.links.filter((l) => l.from === n.id);
   const up = doc.links.filter((l) => l.to === n.id);
   const es = doc.edges.filter((e) => e.from === n.id || e.to === n.id);
-  const below = nli > 0 ? nodesOfLayer(doc, doc.layers[nli - 1].id) : [];
+  // 관계 대상 = 아래 레이어 어디든(가까운 레이어부터). 기본은 같은 자리에 쌓인 요소
+  const belowGroups = useMemo(() => linkTargets(doc, n.id), [doc, n.id]);
   const above = doc.layers[nli + 1];
   const [linkTo, setLinkTo] = useState("");
-  const [linkKind, setLinkKind] = useState<LinkKind>("runs-on");
-  const target = below.some((m) => m.id === linkTo) ? linkTo : below[0]?.id ?? "";
+  const [kindPicked, setKindPicked] = useState<LinkKind | null>(null);
+  const target = belowGroups.some((g) => g.nodes.some((m) => m.id === linkTo)) ? linkTo : (defaultLinkTarget(doc, n.id) ?? belowGroups[0]?.nodes[0]?.id ?? "");
+  const targetNode = nodeById(doc, target);
+  // 종류는 고르기 전까지 대상에 맞춰 제안(OS 위 컨테이너 = 실행 위치, 랙 = 설치 위치 …)
+  const linkKind: LinkKind = kindPicked ?? (targetNode ? suggestLinkKind(doc, n, targetNode) : "runs-on");
   const drift = drifts(doc, n.layer).find((d) => d.id === n.id);
   const hasAttrs = attrsOf(n).length > 0;
   const hasEps = endpointsOf(n).length > 0;
@@ -444,21 +449,34 @@ function NodeSection({ id }: { id: string }) {
           </button>
         </div>
       )}
-      {below.length > 0 && (
+      {belowGroups.length > 0 && (
         <div className="addl">
           <select id="pLinkTo" value={target} onChange={(e) => setLinkTo(e.target.value)} title={t.belowTip}>
-            {below.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
+            {belowGroups.map((g) => (
+              <optgroup key={g.layer.id} label={`L${g.index} · ${g.layer.name}`}>
+                {g.nodes.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
-          <select value={linkKind} onChange={(e) => setLinkKind(e.target.value as LinkKind)} title={linkKind}>
+          <select id="pLinkKind" value={linkKind} onChange={(e) => setKindPicked(e.target.value as LinkKind)} title={linkKindLabel(linkKind)}>
             {Object.keys(LINK_KINDS).map((k) => (
               <option key={k} value={k}>{linkKindLabel(k)}</option>
             ))}
           </select>
-          <button id="pLinkAdd" onClick={() => target && apply((d) => C.addLink(d, n.id, target, linkKind).doc)}>
+          <button
+            id="pLinkAdd"
+            title={t.addLinkTip}
+            onClick={() => {
+              if (!target) return;
+              apply((d) => C.addLink(d, n.id, target, linkKind).doc);
+              setLinkTo("");
+              setKindPicked(null);
+            }}
+          >
             {t.addLink}
           </button>
         </div>
