@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { explodeGeo } from "../core/explode";
 import { pointAlong } from "../core/geometry";
 import { flatPath, isoPath, nextStep } from "../core/scenario";
 import type { Pt } from "../core/types";
@@ -23,7 +24,7 @@ export function FlowDot({ mode }: { mode: "edit" | "explode" }) {
     const step = sc?.steps[st.step];
     const g = gRef.current;
     if (!sc || !step || !g) return;
-    const pts: Pt[] | null = mode === "edit" ? flatPath(st.doc, step) : isoPath(st.doc, step, EXPLODE_ISO);
+    const pts: Pt[] | null = mode === "edit" ? flatPath(st.doc, step) : isoPath(st.doc, step, explodeGeo(st.doc, EXPLODE_ISO).iso);
     const r = mode === "edit" ? 6 : 4.5;
     let raf = 0;
     let timer = 0;

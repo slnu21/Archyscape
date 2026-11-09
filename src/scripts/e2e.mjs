@@ -223,7 +223,7 @@ const suites = [
 
   // layer-nav + flow-playback
   async ({ send, evaluate }) => {
-    const { click, key, center } = io(send, evaluate);
+    const { click, key, center, mouse, dragTo } = io(send, evaluate);
     // 네비게이터 판 클릭
     const plane = await center('#navsvg [data-layer="L3"] .npl');
     await click(plane.x, plane.y);
@@ -238,6 +238,30 @@ const suites = [
     // 분해도 ↔ 편집
     await key("e");
     check("E 로 분해도(4평면·관계선 16)", (await evaluate(`document.querySelectorAll('#ex .eplane').length + '/' + document.querySelectorAll('#ex .elink').length`)) === "4/16");
+    // 판이 겹치지 않게 — 바로 위 판이 아래 판 높이의 절반 넘게 덮지 않는다
+    const overlap = await evaluate(`(() => { const r = (id) => document.querySelector('#ex [data-layer="' + id + '"] .pl').getBoundingClientRect(); const a = r("L1"), b = r("L2"); return (b.bottom - a.top) / a.height; })()`);
+    check("분해도 판 겹침이 절반 미만", overlap < 0.5, String(overlap));
+    // 아이콘·이름이 타일에 붙어 있다(아이콘 아래 끝이 타일 안)
+    const stuck = await evaluate(`(() => { const g = document.querySelector('#ex [data-id="vm-db"]'); const t = g.querySelector('.etile').getBoundingClientRect(), i = g.querySelector('.eicon').getBoundingClientRect(); return i.bottom > t.top && i.bottom <= t.bottom; })()`);
+    check("분해도 아이콘이 타일 위에 붙는다", stuck === true);
+    // 휠 확대 · 빈 곳 끌어 이동 · 빈 곳 두 번 = 맞춤
+    const vbw = () => evaluate(`document.querySelector('#ex').viewBox.baseVal.width`);
+    const vbx = () => evaluate(`document.querySelector('#ex').viewBox.baseVal.x`);
+    const w0 = await vbw();
+    const box0 = await evaluate(`(() => { const r = document.querySelector('#ex').getBoundingClientRect(); return { x: r.right - 40, y: r.top + r.height * 0.45 }; })()`); // 오른쪽 가장자리 — 왼쪽 아래는 타임라인
+    await send("Input.dispatchMouseEvent", { type: "mouseWheel", x: box0.x - 300, y: box0.y, deltaX: 0, deltaY: -400 });
+    await sleep(120);
+    const w1 = await vbw();
+    check("분해도 휠로 확대", w1 < w0 * 0.8, `${w0} → ${w1}`);
+    const x1 = await vbx();
+    await dragTo(box0.x, box0.y, box0.x - 120, box0.y);
+    check("분해도 빈 곳 끌어 이동(선택·레이어 그대로)", (await vbx()) > x1 + 20 && (await evaluate(`${S}.mode`)) === "explode", `${x1} → ${await vbx()}`);
+    await mouse("mousePressed", box0.x, box0.y, { clickCount: 1 });
+    await mouse("mouseReleased", box0.x, box0.y, { clickCount: 1 });
+    await mouse("mousePressed", box0.x, box0.y, { clickCount: 2 });
+    await mouse("mouseReleased", box0.x, box0.y, { clickCount: 2 });
+    await sleep(100);
+    check("분해도 빈 곳 두 번 = 맞춤", Math.abs((await vbw()) - w0) < 1);
     const tile = await center('#ex [data-id="vm-db"] .etile');
     await click(tile.x, tile.y);
     check("분해도에서 요소를 누르면 선택되고 그 레이어가 강조", (await evaluate(`${S}.sel?.id + '/' + ${S}.layer`)) === "vm-db/L2");

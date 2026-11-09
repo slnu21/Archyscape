@@ -2,7 +2,8 @@
 
 import { type AttrMode, MAX_ATTR_LINES, shownAttrs } from "./attrs";
 import { FLOOR_H, FLOOR_W } from "./catalog";
-import { box, isGroup, type Iso } from "./geometry";
+import type { ExplodeGeo } from "./explode";
+import { box, isGroup } from "./geometry";
 import { nodesOfLayer } from "./query";
 import type { ArchyDoc } from "./types";
 
@@ -33,12 +34,24 @@ export function layerBounds(doc: ArchyDoc, layer: string, pad = 40, attrMode: At
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
-/** 분해도 전체(레이어 n 장 + 왼쪽 레이어 이름 자리) */
-export function explodeBounds(layerCount: number, iso: Iso): Rect {
-  const x0 = -FLOOR_H * 0.866 * iso.scale - 190, x1 = FLOOR_W * 0.866 * iso.scale + 20;
-  const y0 = -(Math.max(1, layerCount) - 1) * iso.gap - 50, y1 = (FLOOR_W + FLOOR_H) * 0.5 * iso.scale + 90;
+/** 분해도 전체(레이어 n 장 + 왼쪽 레이어 이름 자리) — 판·간격은 explodeGeo */
+export function explodeBounds(layerCount: number, geo: ExplodeGeo): Rect {
+  const { plane: p, iso } = geo;
+  const k = 0.866 * iso.scale;
+  const x0 = (p.x0 - p.y1) * k - 190, x1 = (p.x1 - p.y0) * k + 20;
+  const y0 = (p.x0 + p.y0) * 0.5 * iso.scale - (Math.max(1, layerCount) - 1) * iso.gap - 50, y1 = (p.x1 + p.y1) * 0.5 * iso.scale + 90;
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
+
+/** viewBox 를 (ux,uy) 를 고정점으로 factor 배 확대(factor>1 = 가까이). base 대비 1/8 ~ 1.5 배 너비로 묶는다. */
+export function zoomRect(r: Rect, ux: number, uy: number, factor: number, base: Rect): Rect {
+  const w = Math.min(base.w * 1.5, Math.max(base.w / 8, r.w / factor));
+  const k = w / r.w;
+  return { x: ux - (ux - r.x) * k, y: uy - (uy - r.y) * k, w, h: r.h * k };
+}
+
+/** viewBox 를 사용자 좌표로 (dx,dy) 만큼 끌기(그림이 따라 움직이도록 반대로) */
+export const panRect = (r: Rect, dx: number, dy: number): Rect => ({ ...r, x: r.x - dx, y: r.y - dy });
 
 export const viewBoxAttr = (r: Rect) => `${r.x} ${r.y} ${r.w} ${r.h}`;
 
