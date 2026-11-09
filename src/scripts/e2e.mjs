@@ -223,7 +223,20 @@ const suites = [
 
   // layer-nav + flow-playback
   async ({ send, evaluate }) => {
-    const { click, key, center, mouse, dragTo } = io(send, evaluate);
+    const { click, key, center, mouse, dragTo, typeInto } = io(send, evaluate);
+    // 레이어 간 관계 — 아래 레이어 어디든(L3 → L1 건너뛰기)
+    await evaluate(`${S}.set({ layer: 'L3', sel: { type: 'node', id: 'svc-web' } })`);
+    await sleep(120);
+    const groups = await evaluate(`[...document.querySelectorAll('#pLinkTo optgroup')].map(g => g.label.split(' ')[0]).join(',')`);
+    check("관계 대상: 아래 레이어 전부(가까운 것부터)", groups === "L2,L1,L0", groups);
+    await typeInto("#pLinkTo", "ups-1");
+    await sleep(60);
+    check("관계 종류를 대상에 맞춰 제안", (await evaluate(`document.querySelector('#pLinkKind').value`)) !== "", "");
+    const addBtn = await center("#pLinkAdd");
+    await click(addBtn.x, addBtn.y);
+    check("L3 → L1 관계를 만든다", (await evaluate(`${S}.doc.links.some(l => l.from === 'svc-web' && l.to === 'ups-1')`)) === true);
+    await evaluate(`${S}.undo()`);
+    await evaluate(`${S}.set({ sel: null })`);
     // 네비게이터 판 클릭
     const plane = await center('#navsvg [data-layer="L3"] .npl');
     await click(plane.x, plane.y);
