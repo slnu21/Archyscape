@@ -5,6 +5,7 @@ import { resolveStep } from "../core/scenario";
 import { tr } from "../i18n";
 import { useEditor } from "../store/editor";
 import { playStep, resetPlayback, stepBy, togglePlay } from "./playback";
+import { Hint } from "./Hint";
 import { startRecord, stopRecord, useRecord } from "./record";
 import { chooseFold, useSession } from "./session";
 
@@ -155,6 +156,7 @@ export function Timeline() {
         ) : (
           <span id="tlCap">{cur ? `${step + 1}/${sc!.steps.length} · ${cur.label || `${name(cur.from)} → ${name(cur.to)}`}` : sc ? (folded ? sc.name : t.steps(sc.steps.length)) : t.empty}</span>
         )}
+        {sc && !folded && <Hint id="tlHelp" text={t.help} />}
         {sc && (
           <button id="bTlFold" title={folded ? t.unfold : t.fold} aria-label={folded ? t.unfold : t.fold} onClick={() => void chooseFold("tlFolded", !folded)}>
             {folded ? "▴" : "▾"}

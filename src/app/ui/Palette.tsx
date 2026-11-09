@@ -8,6 +8,7 @@ import { useEditor } from "../store/editor";
 import { CustomTypeEditor } from "./CustomTypeEditor";
 import { Icon } from "./icons";
 import { CUSTOM_DRAG, LIB_DRAG, placeAtCenter } from "./place";
+import { Hint } from "./Hint";
 import { chooseLayout, dropFromLibrary, useSession } from "./session";
 
 /** 클릭·Enter·Space 로도 넣는다(끌어 놓기를 못 쓰는 경우·키보드) — 화면 가운데 */
@@ -52,11 +53,12 @@ export function Palette() {
       </div>
       <div className="cat">
         <span className="lbl">{t.mine}</span>
+        {!rail && <Hint id="mineHint" text={t.mineEmpty} />}
         <button className="catadd" id="ctNew" title={t.newCustomTip} aria-label={t.newCustomTip} onClick={() => setEditing(null)}>
           {rail ? "＋" : t.newCustom}
         </button>
       </div>
-      {mine.length > 0 ? (
+      {mine.length > 0 && (
         <div className="items" id="mine">
           {mine.map((c) => {
             const look = nodeInfo(doc, { type: c.base, custom: c.id });
@@ -80,8 +82,6 @@ export function Palette() {
             );
           })}
         </div>
-      ) : (
-        !libOnly.length && <div className="meta mineEmpty">{t.mineEmpty}</div>
       )}
       {libOnly.length > 0 && (
         <>

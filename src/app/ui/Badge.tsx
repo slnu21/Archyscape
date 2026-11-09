@@ -5,6 +5,7 @@ import { tr } from "../i18n";
 import { refLayerOf, useEditor } from "../store/editor";
 import { layerColor } from "./theme";
 import { chooseAttrMode, useSession } from "./session";
+import { Hint } from "./Hint";
 import type { AttrMode } from "../core/attrs";
 
 /** 캔버스 좌상단: 현재 레이어 · 비춰 볼 참조 레이어 · 도움말 */
@@ -89,14 +90,14 @@ export function Badge() {
           </select>
         </label>
       )}
-      {/* 지금 해야 할 일(연결 중·분해도)만 글로 — 평소 안내는 ⓘ 툴팁으로 줄인다 */}
-      {mode === "explode" || tool === "connect" ? (
+      {/* 지금 해야 할 일(연결 중)만 글로 — 나머지 안내는 ? 말풍선 */}
+      {tool === "connect" && mode !== "explode" ? (
         <span className="tip" id="badgeTip" title={tip}>
           {tip}
         </span>
       ) : (
-        <span className="tipi" id="badgeTip" title={tip} aria-label={tip} tabIndex={0}>
-          ⓘ
+        <span className="tipi">
+          <Hint id="badgeTip" text={tip} />
         </span>
       )}
     </div>

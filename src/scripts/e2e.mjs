@@ -462,7 +462,7 @@ const suites = [
     await mouse("mouseReleased", fw.x, fw.y, { modifiers: CTRL });
     await sleep(80);
     check("Ctrl+클릭으로 여러 개 고르기", JSON.stringify(await evaluate(SEL)) === '["rtr","fw"]' && (await evaluate(`document.querySelectorAll("#scene .node.sel").length`)) === 2);
-    check("여러 개면 패널에 묶음 섹션", (await evaluate(`document.querySelector("#pMulti h3")?.textContent`)) === "2개 선택");
+    check("여러 개면 패널에 묶음 섹션", String(await evaluate(`document.querySelector("#pMulti h3")?.textContent ?? ""`)).startsWith("2개 선택") && (await evaluate(`!!document.querySelector("#pMultiHelp")`)));
 
     const k = await evaluate(`${S}.view.k`);
     await dragTo(rtr.x, rtr.y, rtr.x + 100 * k, rtr.y);
@@ -819,7 +819,7 @@ const suites = [
     };
     await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: null, ghost: false })`);
     await sleep(60);
-    check("팔레트에 내 개체 칸(처음엔 안내)", (await evaluate(`!!document.querySelector("#palette .mineEmpty")`)) === true);
+    check("팔레트에 내 개체 칸(안내는 ? 말풍선)", (await evaluate(`!!document.querySelector("#palette #mineHint") && !document.querySelector("#palette .mineEmpty")`)) === true);
 
     await press("#ctNew");
     check("＋ 새 개체로 편집기가 열린다", (await evaluate(`!!document.querySelector("#modal .ctype")`)) === true);
@@ -1687,7 +1687,16 @@ const suites = [
     // 화면 맞춤은 이제 지도·패널 자리를 비워 두므로, UPS-1 이 오른쪽 끝(뜬 패널 자리)에 오게 옮겨 둔다
     await evaluate(`(() => { const s = ${S}; const r = document.getElementById("cv").getBoundingClientRect(); const u = s.doc.nodes.find((n) => n.id === "ups-1"); s.set({ view: { ...s.view, x: r.width - 150 - (u.x + 75) * s.view.k } }); })()`);
     await sleep(100);
-    check("평소 안내는 ⓘ 하나로", (await evaluate(`document.getElementById("badgeTip").textContent.trim()`)) === "ⓘ");
+    check("평소 안내는 ? 하나로", (await evaluate(`document.getElementById("badgeTip").textContent.trim()`)) === "?");
+    {
+      const h = await evaluate(`(() => { const r = document.getElementById("badgeTip").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+      await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: h.x, y: h.y });
+      await sleep(80);
+      check("? 에 올리면 말풍선", String(await evaluate(`document.querySelector(".hintpop")?.textContent ?? ""`)).length > 10);
+      await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: h.x + 300, y: h.y + 300 });
+      await sleep(80);
+      check("벗어나면 말풍선이 닫힌다", (await evaluate(`!document.querySelector(".hintpop")`)) === true);
+    }
     const before = await rect('#scene [data-id="ups-1"] .card');
     await evaluate(`${S}.set({ sel: { type: "node", id: "ups-1" } })`);
     await sleep(200);
