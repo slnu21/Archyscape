@@ -196,6 +196,8 @@ svg:has(.eplane [data-id]:hover, .eplane .elabel:hover) .elinks { opacity: .35; 
 .np text { fill: var(--nav-muted); font-size: 11.5px; }
 .np.on text { fill: var(--nav-text); font-weight: 700; }
 .np .ib { fill: var(--danger); }
+.np .fb { fill: var(--pulse); }
+.np .fbt { fill: #fff; font-size: 8.5px; font-weight: 700; text-anchor: middle; }
 .np .ibt { fill: #fff; font-size: 9.5px; font-weight: 700; text-anchor: middle; }
 
 /* 시나리오 타임라인 */
@@ -203,6 +205,11 @@ svg:has(.eplane [data-id]:hover, .eplane .elabel:hover) .elinks { opacity: .35; 
 .tlh { display: flex; align-items: center; gap: 6px; }
 .tlh select, .tlh input { border: 1px solid var(--line); background: var(--panel-2); border-radius: 7px; padding: 4px 6px; font-weight: 600; min-width: 0; }
 .tlh button { border: 1px solid var(--line); background: var(--panel-2); border-radius: 7px; padding: 4px 9px; font-weight: 600; white-space: nowrap; }
+.chip .fork { color: var(--pulse); font-weight: 700; margin-left: 3px; }
+.chip.on .fork { color: #fff; }
+.tlbranches { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 10px 6px; font-size: 12px; color: var(--muted); }
+.tlbranches .br { display: inline-flex; align-items: center; gap: 4px; border: 1px dashed var(--pulse); border-radius: 12px; padding: 1px 4px 1px 9px; color: var(--text); }
+.tlbranches .br button { border: 0; background: none; color: var(--muted); padding: 0 4px; }
 .tlh button.speed { min-width: 44px; font-variant-numeric: tabular-nums; color: var(--muted); }
 .tlh button.play { background: var(--pulse); border-color: var(--pulse); color: #fff; }
 #tlCap { flex: 1; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 4px; }

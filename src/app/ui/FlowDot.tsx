@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { explodeGeo } from "../core/explode";
-import { flatPath, isoPath, nextStep } from "../core/scenario";
+import { nextStep, stepPaths } from "../core/scenario";
 import type { Pt } from "../core/types";
 import { useEditor } from "../store/editor";
 import { FlowRun, GAP_MS } from "./FlowRun";
@@ -16,7 +16,8 @@ export function FlowDot({ mode, onFrame }: { mode: "edit" | "explode"; onFrame?:
     const st = useEditor.getState();
     const step = st.doc.scenarios.find((s) => s.id === st.scenario)?.steps[st.step];
     if (!step) return [];
-    return [mode === "edit" ? flatPath(st.doc, step) : isoPath(st.doc, step, explodeGeo(st.doc, EXPLODE_ISO).iso)];
+    // 편집 화면은 재생이 고른 레이어(주 갈래)만 — 다른 레이어 갈래는 레이어 지도에 표시
+    return stepPaths(st.doc, step, mode === "edit" ? { shown: st.layer } : { iso: explodeGeo(st.doc, EXPLODE_ISO).iso });
   }, [runToken, mode]);
 
   const arrive = () => {

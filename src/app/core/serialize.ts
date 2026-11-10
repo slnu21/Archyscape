@@ -3,7 +3,7 @@ import { validAttrs } from "./attrs";
 import { validEndpoints } from "./endpoints";
 import { validRef } from "./ref";
 import { isGroup } from "./geometry";
-import { SCHEMA, type ArchyDoc, type EdgeKind, type LayerKind, type LinkKind } from "./types";
+import { SCHEMA, type ArchyDoc, type EdgeKind, type LayerKind, type LinkKind, type Scenario } from "./types";
 
 const LAYER_KINDS: LayerKind[] = ["site", "infra", "virtual", "service", "custom"];
 const EDGE_KINDS: EdgeKind[] = ["network", "power", "storage", "data", "logical"];
@@ -78,6 +78,20 @@ export function validate(doc: ArchyDoc): string[] {
   return errs;
 }
 
+/** 선택 필드 also(동시 갈래)를 다듬는다 — 배열이 아니거나 from/to 가 글자가 아닌 갈래는 버린다(fail-soft) */
+function cleanScenario(s: Scenario): Scenario {
+  if (!s || !Array.isArray(s.steps)) return s;
+  return {
+    ...s,
+    steps: s.steps.map((st) => {
+      if (!st || !("also" in st)) return st;
+      const { also, ...main } = st;
+      const ok = Array.isArray(also) ? also.filter((b) => b && typeof b.from === "string" && typeof b.to === "string").map((b) => ({ from: b.from, to: b.to })) : [];
+      return ok.length ? { ...main, also: ok } : main;
+    }),
+  };
+}
+
 export type ParseResult = { ok: true; doc: ArchyDoc } | { ok: false, errors: string[] };
 
 /** 파일 텍스트 → 문서. 스키마 버전이 다르거나 불변식이 깨지면 열지 않는다(사용자 데이터 보호). */
@@ -98,7 +112,7 @@ export function parseDoc(text: string): ParseResult {
     nodes: Array.isArray(r.nodes) ? r.nodes : [],
     edges: Array.isArray(r.edges) ? r.edges : [],
     links: Array.isArray(r.links) ? r.links : [],
-    scenarios: Array.isArray(r.scenarios) ? r.scenarios : [],
+    scenarios: Array.isArray(r.scenarios) ? r.scenarios.map(cleanScenario) : [],
   };
   if (Array.isArray(r.types) && r.types.length) doc.types = r.types;
   if (!doc.layers.length) return { ok: false, errors: [tr().validate.noLayers] };

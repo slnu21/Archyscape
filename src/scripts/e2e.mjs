@@ -831,6 +831,56 @@ const suites = [
     await evaluate(`${S}.set({ sel: null })`);
   },
 
+  // flow-branch — ● 기록 중 Shift+클릭 = 같은 출발점 동시 갈래, 재생하면 점이 함께, 다른 레이어 갈래는 지도에 ⑂
+  async ({ send, evaluate }) => {
+    const { click, key, center } = io(send, evaluate);
+    await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: null, impact: null, playing: false, step: -1 })`);
+    await evaluate(`${S}.set({ view: { x: 20, y: 160, k: 0.7 } })`);
+    const shiftClick = async (sel) => {
+      const c = await center(sel);
+      await send("Input.dispatchMouseEvent", { type: "mousePressed", x: c.x, y: c.y, button: "left", buttons: 1, clickCount: 1, modifiers: 8 });
+      await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: c.x, y: c.y, button: "left", buttons: 0, clickCount: 1, modifiers: 8 });
+      await sleep(80);
+    };
+    const press = async (sel) => {
+      const c = await center(sel);
+      await click(c.x, c.y);
+    };
+    await press("#bNewSc");
+    const sc = await evaluate(`${S}.scenario`);
+    await press('#scene [data-id="sw-acc"] .card');
+    await press('#scene [data-id="sw-core"] .card');
+    await shiftClick('#scene [data-id="ws-01"] .card');
+    const st0 = () => evaluate(`JSON.stringify(${S}.doc.scenarios.find(x => x.id === ${JSON.stringify(sc)}).steps[0])`);
+    check("기록 중 Shift+클릭 = 같은 출발점에서 동시 갈래", JSON.parse(await st0()).also?.[0]?.to === "ws-01", await st0());
+    check("갈래를 더해도 다음 출발점은 주 갈래 끝(코어 스위치)", String(await evaluate(`document.getElementById("tlRec")?.textContent`)).includes("코어 스위치"));
+    // 분해도에서도 Shift+클릭 — 다른 레이어(L2)로 가는 갈래
+    await key("e");
+    await shiftClick('#ex [data-id="vm-web"] .etile');
+    check("분해도에서 Shift+클릭 — 다른 레이어 갈래", JSON.parse(await st0()).also?.length === 2, await st0());
+    await key("e");
+    await key("Escape");
+    check("칩에 갈래 수 ⑂3", String(await evaluate(`document.querySelector('#chips [data-step="0"] .fork')?.textContent`)) === "⑂3");
+    // 편집 화면 재생 — 이 레이어 갈래 둘은 점 둘, L2 갈래는 지도에 ⑂1
+    await press('#chips [data-step="0"]');
+    await sleep(200);
+    check("편집 화면 — 같은 레이어 갈래마다 점(2)", (await evaluate(`[...document.querySelectorAll('#cv .flowdot > g')].filter(g => g.style.display !== "none").length`)) === 2);
+    check("다른 레이어 갈래는 레이어 지도에 ⑂", String(await evaluate(`document.querySelector('#navsvg [data-layer="L2"] .fork')?.textContent`)).includes("⑂1"));
+    check("주 갈래가 도착하면 갈래 도착지도 깜빡임", await until(async () => (await evaluate(`["sw-core","ws-01"].every(id => document.querySelector('#scene [data-id="' + id + '"]')?.classList.contains("pulse"))`)) === true, 3000));
+    check("고른 단계의 갈래 목록", (await evaluate(`document.querySelectorAll('#tlBranches .br').length`)) === 2);
+    // 분해도 재생 — 갈래 셋 모두 점
+    await key("e");
+    await press('#chips [data-step="0"]');
+    await sleep(200);
+    check("분해도 — 갈래마다 점이 함께(3)", (await evaluate(`[...document.querySelectorAll('#ex .flowdot > g')].filter(g => g.style.display !== "none").length`)) === 3);
+    await key("e");
+    await evaluate(`[...document.querySelectorAll('#tlBranches .br button')][0].click()`);
+    await sleep(80);
+    check("갈래 빼기 ✕", JSON.parse(await st0()).also?.length === 1 && JSON.parse(await st0()).also[0].to === "vm-web", await st0());
+    await press("#bDelSc");
+    await evaluate(`${S}.set({ sel: null, step: -1 })`);
+  },
+
   // recent-autosave
   async ({ send, evaluate, docPath }) => {
     const { click, key, center, typeInto } = io(send, evaluate);

@@ -1,6 +1,6 @@
 import { box, project, route, type Iso } from "./geometry";
 import { layerIndex, nodeById } from "./query";
-import type { ArchyDoc, Pt, Step } from "./types";
+import type { ArchyDoc, Branch, Pt, Step } from "./types";
 
 export type ResolvedStep =
   | { kind: "same"; layer: string; from: string; to: string }
@@ -51,6 +51,37 @@ export function stepLayer(doc: ArchyDoc, step: Step): string | null {
 /** 다음 재생 단계 — 끝이면 null */
 export const nextStep = (count: number, current: number) => (current + 1 < count ? current + 1 : null);
 
-/** 단계가 지금 어떤 edge/link 를 따라가는지(강조용) — 방향 무관 */
+/** 단계의 갈래 전부 — 주 갈래가 먼저, 그다음 동시 갈래(also) */
+export const branchesOf = (step: Step): Branch[] => [{ from: step.from, to: step.to }, ...(step.also ?? [])];
+
+/** 단계가 지금 어떤 edge/link 를 따라가는지(강조용) — 방향 무관, 갈래 전부 */
 export const stepTouches = (step: Step | null | undefined, a: string, b: string) =>
-  !!step && ((step.from === a && step.to === b) || (step.from === b && step.to === a));
+  !!step && branchesOf(step).some((x) => (x.from === a && x.to === b) || (x.from === b && x.to === a));
+
+/** 도착 표시(깜빡임) 대상 — 주 갈래가 도착했으면(pulse = 주 도착지) 모든 갈래의 도착지 */
+export const pulseHits = (step: Step | null | undefined, pulse: string | null | undefined, id: string) =>
+  !!pulse && (pulse === id || (!!step && step.to === pulse && (step.also ?? []).some((b) => b.to === id)));
+
+/**
+ * 한 단계의 점 경로 — 갈래마다 하나(주 갈래가 먼저).
+ * 편집 화면(shown = 보이는 레이어)은 그 레이어 안 이동만 그리고 나머지는 null(도착만 기다린다),
+ * 분해도(iso)는 모든 갈래를 그린다.
+ */
+export function stepPaths(doc: ArchyDoc, step: Step, view: { shown: string } | { iso: Iso }): (Pt[] | null)[] {
+  return branchesOf(step).map((b) => {
+    const s = { ...b, label: "" };
+    if ("iso" in view) return isoPath(doc, s, view.iso);
+    const r = resolveStep(doc, s);
+    return r.kind === "same" && r.layer === view.shown ? flatPath(doc, s) : null;
+  });
+}
+
+/** 다른 레이어로 가는 동시 갈래 — 편집 화면(한 레이어만 보임)에서 레이어 지도에 표시. 레이어 id → 갈래 수 */
+export function offLayerBranches(doc: ArchyDoc, step: Step | null | undefined, shown: string): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const b of step?.also ?? []) {
+    const L = stepLayer(doc, { ...b, label: "" });
+    if (L && L !== shown) out.set(L, (out.get(L) ?? 0) + 1);
+  }
+  return out;
+}

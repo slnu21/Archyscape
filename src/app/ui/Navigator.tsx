@@ -5,6 +5,7 @@ import { FLOOR_H, FLOOR_W } from "../core/catalog";
 import { box, isGroup, pointsAttr, project, projectBox, type Iso } from "../core/geometry";
 import { impactOf } from "../core/impact";
 import { nodesOfLayer } from "../core/query";
+import { offLayerBranches } from "../core/scenario";
 import { tr } from "../i18n";
 import { useEditor } from "../store/editor";
 import { chooseFold, chooseLayout, useSession } from "./session";
@@ -21,6 +22,9 @@ export function Navigator() {
   const set = useEditor((s) => s.set);
   const apply = useEditor((s) => s.apply);
   const impact = useMemo(() => (impactId ? impactOf(doc, impactId) : null), [doc, impactId]);
+  // 재생 중인 단계의 동시 갈래가 다른 레이어로 가면 그 레이어에 ⑂ 표시(편집 화면은 한 레이어만 보이므로)
+  const flow = useEditor((s) => (s.step >= 0 ? s.doc.scenarios.find((x) => x.id === s.scenario)?.steps[s.step] : undefined));
+  const forks = useMemo(() => offLayerBranches(doc, flow, layer), [doc, flow, layer]);
   const folded = useSession((s) => s.navFolded);
   const pos = useSession((s) => s.navPos);
   const size = useSession((s) => s.navSize);
@@ -113,6 +117,15 @@ export function Navigator() {
                 <title>{L.name}</title>
                 L{i} {L.name.length > 16 ? L.name.slice(0, 15) + "…" : L.name}
               </text>
+              {forks.get(L.id) && (
+                <g className="fork">
+                  <title>{tr().timeline.forkTip}</title>
+                  <circle className="fb" cx={rx + (ic > 0 ? 20 : 2)} cy={ry - 9} r={7} />
+                  <text className="fbt" x={rx + (ic > 0 ? 20 : 2)} y={ry - 5.8}>
+                    ⑂{forks.get(L.id)}
+                  </text>
+                </g>
+              )}
               {ic > 0 && (
                 <>
                   <circle className="ib" cx={rx + 2} cy={ry - 9} r={7} />

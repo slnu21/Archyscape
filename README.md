@@ -56,7 +56,7 @@
 | 여러 개 다루기 | `Ctrl`+클릭 또는 `Shift`+빈 곳 끌기로 고르기 → 패널에서 정렬·고르게 분배, `Ctrl+C`/`V`/`D` 복사·붙여넣기·복제, 방향키로 조금씩 이동(다른 레이어에 붙이면 같은 자리) |
 | 전체 보기 | `E`(분해도) |
 | 영향 분석 | 요소 선택 → 영향 분석. 영향 받은 요소에 상세 파일이 걸려 있으면 패널 "상세 파일까지"에 그 파일(전체)이 나오고, 누르면 탭으로 엽니다. `Ctrl+F` 찾기도 상세 파일 안까지 찾습니다 |
-| 흐름 기록·재생 | 아래 타임라인 ＋(새 시나리오, 바로 ● 기록) → 요소·연결을 차례로 누르기(분해도에서도, 레이어 넘나들어도) → `Esc` 로 기록 끝 → `Space`. 이어서 기록하려면 ● 기록 |
+| 흐름 기록·재생 | 아래 타임라인 ＋(새 시나리오, 바로 ● 기록) → 요소·연결을 차례로 누르기(분해도에서도, 레이어 넘나들어도) → 같은 출발점에서 동시에 나가는 갈래는 **Shift+클릭**(분해도에서 점이 함께 움직이고, 편집 화면은 다른 레이어 갈래를 레이어 지도에 ⑂ 로) → `Esc` 로 기록 끝 → `Space`(⏭ 옆 `1×` 로 배속). 이어서 기록하려면 ● 기록 |
 | AI에게 넘기기 | 내보내기 → AI 컨텍스트(Markdown) 복사 또는 파일로 저장 |
 | 앱 없는 사람에게 보여 주기 | 내보내기 → 뷰어 (HTML) → HTML 저장. 받은 사람은 브라우저로 열어 레이어·분해도·관계·영향 분석·흐름 재생을 봅니다(읽기 전용, 오프라인). 주소 뒤 `#layer=L2&sel=vm-db` 처럼 화면을 가리킬 수 있습니다 |
 | AI 에이전트에게 맡기기 | 내보내기 → 에이전트 → 매뉴얼 복사(또는 저장)·CLI 저장. 에이전트가 파일을 직접 고치고 `node archyscape.mjs validate` 로 검사하면, 앱이 바뀐 파일을 알아채 "다시 불러오기"를 제안합니다. 매뉴얼: [AGENT-GUIDE.md](AGENT-GUIDE.md) |
@@ -96,7 +96,7 @@ Infrastructure diagrams are usually a single picture, so it's hard to trace whic
 - Per-layer editing with the layer below shown as a tracing underlay
 - Game-map style layer navigator and an isometric exploded view of all layers
 - Impact analysis: "what stops if UPS-1 fails?"
-- Flow scenario playback across layers
+- Flow scenario playback across layers: record by clicking in order (Shift+click adds a parallel branch), adjustable speed, the exploded view can follow the moving dot
 - AI-ready export (Markdown summary, JSON source) and image export (SVG/PNG, copy to clipboard for PowerPoint)
 - Custom objects: name your own element types (e.g. CCTV, PLC) with an icon or 1–2 letter glyph; they behave like a chosen built-in type
 - Interactive HTML viewer export: one self-contained file anyone can open in a browser (layers, exploded view, relations, impact analysis, flow playback; read-only, offline, deep links via `#`)

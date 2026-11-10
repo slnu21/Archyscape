@@ -5,7 +5,7 @@ import { typeLabel, tr } from "../i18n";
 import { DEFAULT_EDGE_KIND, NODE_H, NODE_W, typeInfo } from "./catalog";
 import { box, containerAt, descendants, isGroup, snap } from "./geometry";
 import { layerById, newId, nodeById } from "./query";
-import type { ArchyDoc, ArchyNode, EdgeKind, Layer, LayerKind, LinkKind, Step } from "./types";
+import type { ArchyDoc, ArchyNode, Branch, EdgeKind, Layer, LayerKind, LinkKind, Step } from "./types";
 
 export function addNode(doc: ArchyDoc, type: string, layer: string, at: { x: number; y: number }): { doc: ArchyDoc; id: string } {
   const info = typeInfo(type);
@@ -90,8 +90,21 @@ export function deleteNode(doc: ArchyDoc, id: string): ArchyDoc {
       }),
     edges: doc.edges.filter((e) => e.from !== id && e.to !== id),
     links: doc.links.filter((l) => l.from !== id && l.to !== id),
-    scenarios: doc.scenarios.map((s) => ({ ...s, steps: s.steps.filter((st) => st.from !== id && st.to !== id) })),
+    scenarios: doc.scenarios.map((s) => ({ ...s, steps: dropNodeFromSteps(s.steps, id) })),
   };
+}
+
+/** 지운 요소를 지나는 단계는 빼고, 동시 갈래만 그 요소를 지나면 그 갈래만 뺀다 */
+function dropNodeFromSteps(steps: Step[], id: string): Step[] {
+  return steps
+    .filter((st) => st.from !== id && st.to !== id)
+    .map((st) => {
+      if (!st.also?.some((b) => b.from === id || b.to === id)) return st;
+      const also = st.also.filter((b) => b.from !== id && b.to !== id);
+      if (also.length) return { ...st, also };
+      const { also: _a, ...rest } = st;
+      return rest;
+    });
 }
 
 export function addEdge(doc: ArchyDoc, from: string, to: string, kind?: EdgeKind): { doc: ArchyDoc; id: string | null } {
@@ -188,6 +201,40 @@ export function removeStep(doc: ArchyDoc, scenarioId: string, index: number): Ar
   return {
     ...doc,
     scenarios: doc.scenarios.map((s) => (s.id !== scenarioId ? s : { ...s, steps: s.steps.filter((_, i) => i !== index) })),
+  };
+}
+
+/** 단계에 동시 갈래 더하기 — 없는 요소·같은 요소·이미 있는 갈래(주 갈래 포함)면 무변경 */
+export function addBranch(doc: ArchyDoc, scenarioId: string, index: number, b: Branch): ArchyDoc {
+  if (!nodeById(doc, b.from) || !nodeById(doc, b.to) || b.from === b.to) return doc;
+  const s = doc.scenarios.find((x) => x.id === scenarioId);
+  const st = s?.steps[index];
+  if (!st) return doc;
+  const all = [{ from: st.from, to: st.to }, ...(st.also ?? [])];
+  if (all.some((x) => x.from === b.from && x.to === b.to)) return doc;
+  return updateStep(doc, scenarioId, index, { also: [...(st.also ?? []), { from: b.from, to: b.to }] });
+}
+
+/** 동시 갈래 빼기 — 마지막 갈래면 also 를 지운다(단방향으로) */
+export function removeBranch(doc: ArchyDoc, scenarioId: string, index: number, branch: number): ArchyDoc {
+  const st = doc.scenarios.find((x) => x.id === scenarioId)?.steps[index];
+  if (!st?.also || branch < 0 || branch >= st.also.length) return doc;
+  const also = st.also.filter((_, i) => i !== branch);
+  return {
+    ...doc,
+    scenarios: doc.scenarios.map((s) =>
+      s.id !== scenarioId
+        ? s
+        : {
+            ...s,
+            steps: s.steps.map((x, i) => {
+              if (i !== index) return x;
+              if (also.length) return { ...x, also };
+              const { also: _a, ...rest } = x;
+              return rest;
+            }),
+          },
+    ),
   };
 }
 

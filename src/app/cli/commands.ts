@@ -67,6 +67,8 @@ export function warnings(doc: ArchyDoc): string[] {
   for (const s of doc.scenarios)
     s.steps.forEach((st, i) => {
       if (resolveStep(doc, st).kind === "invalid") w.push(`시나리오 ${s.id} ${i + 1}단계: ${st.from} → ${st.to} 를 그릴 수 없음(없는 요소이거나 같은 요소)`);
+      for (const b of st.also ?? [])
+        if (resolveStep(doc, { ...b, label: "" }).kind === "invalid") w.push(`시나리오 ${s.id} ${i + 1}단계 동시 갈래: ${b.from} → ${b.to} 를 그릴 수 없음(없는 요소이거나 같은 요소)`);
     });
   return w;
 }

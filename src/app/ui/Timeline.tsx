@@ -161,7 +161,7 @@ export function Timeline() {
             style={{ flex: 1 }}
           />
         ) : (
-          <span id="tlCap">{cur ? `${step + 1}/${sc!.steps.length} · ${cur.label || `${name(cur.from)} → ${name(cur.to)}`}` : sc ? (folded ? sc.name : t.steps(sc.steps.length)) : t.empty}</span>
+          <span id="tlCap">{cur ? `${step + 1}/${sc!.steps.length} · ${cur.label || `${name(cur.from)} → ${name(cur.to)}`}${cur.also?.length ? ` · ⑂${cur.also.length + 1}` : ""}` : sc ? (folded ? sc.name : t.steps(sc.steps.length)) : t.empty}</span>
         )}
         {sc && !folded && <Hint id="tlHelp" text={t.help} />}
         {sc && (
@@ -222,7 +222,14 @@ export function Timeline() {
                       ‹
                     </button>
                   )}
-                  {i + 1}. {short(st.from)} → {short(st.to)}
+                  {i + 1}.
+                  {/* 갈래 수는 이름 앞에 — 칩이 좁아 끝이 잘려도 보이게 */}
+                  {st.also?.length ? (
+                    <b className="fork" title={t.forkTip}>
+                      ⑂{st.also.length + 1}
+                    </b>
+                  ) : null}{" "}
+                  {short(st.from)} → {short(st.to)}
                   {i === step && !playing && (
                     <button
                       className="cx mv"
@@ -252,6 +259,23 @@ export function Timeline() {
               );
             })}
           </div>
+          {cur?.also?.length && !playing ? (
+            <div className="tlbranches" id="tlBranches">
+              <span title={t.forkTip}>⑂ {t.branches}</span>
+              {cur.also.map((b, bi) => (
+                <span className="br" key={`${b.from}>${b.to}`}>
+                  {short(b.from)} → {short(b.to)}
+                  <button
+                    title={t.removeBranch}
+                    aria-label={t.removeBranch}
+                    onClick={() => apply((d) => C.removeBranch(d, sc.id, step, bi))}
+                  >
+                    ✕
+                  </button>
+                </span>
+              ))}
+            </div>
+          ) : null}
           {rec ? (
             <div className="tlempty recnote" id="tlRec">
               {recNote}
