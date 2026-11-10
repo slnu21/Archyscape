@@ -19,7 +19,8 @@ body { overflow: hidden; }
 .vlayer b { font-size: 12.5px; }
 .vmain { position: relative; min-width: 0; background: var(--canvas); }
 .vmain svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; }
-#vCanvas { cursor: grab; touch-action: none; }
+#vCanvas, #vExplode { cursor: grab; touch-action: none; }
+#vExplode.zoomed:active { cursor: grabbing; }
 .vghost { opacity: .35; pointer-events: none; }
 .vhint { position: absolute; left: 12px; bottom: 10px; font-size: 11.5px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 3px 8px; pointer-events: none; }
 .vside { background: var(--panel); border-left: 1px solid var(--line); padding: 14px; overflow: auto; font-size: 13px; }

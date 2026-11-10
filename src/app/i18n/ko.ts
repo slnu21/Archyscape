@@ -538,7 +538,7 @@ export const ko = {
     steps: (n: number) => `${n}단계`,
     layerMeta: (kind: string, n: number, impact: number) => `${kind} · ${n}개${impact ? ` · 영향 ${impact}` : ""}`,
     hintLayer: "휠 확대 · 끌어서 이동 · 요소를 누르면 관계",
-    hintExplode: "요소를 두 번 누르면 그 레이어로",
+    hintExplode: "휠 = 확대 · 빈 곳 끌기 = 이동 · 빈 곳 두 번 = 맞춤 · 요소 두 번 = 그 레이어로",
     sideEmpty: '요소를 누르면 정보와 레이어 간 관계가 나옵니다. 영향 분석으로 "이것이 멈추면 무엇이 멈추나"를 봅니다.',
     impact: (name: string, n: number) => `영향 분석 · ${name} — ${n}개`,
     basedOn: (base: string) => ` (${base} 기준)`,

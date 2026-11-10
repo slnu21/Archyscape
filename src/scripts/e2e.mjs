@@ -719,6 +719,24 @@ const suites = [
       await E(`document.getElementById("vNext").click()`);
       await sleep(100);
       check("흐름 단계 넘기기", String(await E(`document.getElementById("vCap").textContent`)).startsWith("2/"));
+      // 분해도 확대·맞춤 — 앱과 같은 코드(useExplodeView)
+      const vw0 = await E(`document.getElementById("vExplode").viewBox.baseVal.width`);
+      await E(`(() => { const s = document.getElementById("vExplode"), r = s.getBoundingClientRect(); s.dispatchEvent(new WheelEvent("wheel", { deltaY: -400, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, bubbles: true, cancelable: true })); })()`);
+      await sleep(100);
+      const vw1 = await E(`document.getElementById("vExplode").viewBox.baseVal.width`);
+      check("뷰어 분해도 — 휠로 확대", vw1 < vw0 * 0.8 && (await E(`document.getElementById("vExplode").classList.contains("zoomed")`)), `${vw0} → ${vw1}`);
+      await E(`document.getElementById("vExplode").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))`);
+      await sleep(100);
+      check("뷰어 분해도 — 빈 곳 두 번 = 맞춤", (await E(`document.getElementById("vExplode").viewBox.baseVal.width`)) === vw0);
+      // 재생하면 점이 움직이고, 도착하면 깜빡임
+      await E(`document.getElementById("vPlay").click()`);
+      check("뷰어 재생 — 분해도에 흐름 점이 보인다", await until(async () => (await E(`[...document.querySelectorAll("#vExplode .flowdot > g")].some(g => g.style.display !== "none")`)) === true, 2000));
+      await E(`document.getElementById("vPlay").click()`);
+      await E(`document.getElementById("vModeLayer").click()`);
+      await sleep(100);
+      await E(`document.getElementById("vPrev").click()`); // 2단계(같은 L1 안 이동)
+      check("뷰어 단계 넘기기 — 레이어 화면에도 점", await until(async () => (await E(`[...document.querySelectorAll("#vCanvas .flowdot > g")].some(g => g.style.display !== "none")`)) === true, 2000));
+      check("점이 도착하면 도착 요소 깜빡임", await until(async () => (await E(`document.querySelectorAll("#vCanvas .pulse").length`)) > 0, 3000));
     } finally {
       await edge.close();
     }
