@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fit, MAX_ZOOM, toWorld, zoomAt } from "./viewport";
+import { fit, MAX_ZOOM, offscreen, toWorld, zoomAt } from "./viewport";
 
 describe("viewport", () => {
   it("toWorld 는 translate·scale 의 역", () => {
@@ -25,5 +25,20 @@ describe("viewport", () => {
     const s = fit({ x: 100, y: 100, w: 2000, h: 500 }, { w: 1040, h: 600 }, { left: 20, top: 50, right: 20, bottom: 50 });
     expect(s.k).toBe(0.5);
     expect(s.x + 100 * s.k).toBe(20);
+  });
+});
+
+describe("offscreen", () => {
+  const stage = { w: 800, h: 600 };
+  const v = { x: -100, y: 0, k: 2 };
+  it("조금이라도 보이면 false", () => {
+    expect(offscreen(v, { x0: 40, y0: 10, x1: 60, y1: 30 }, stage)).toBe(false);
+    expect(offscreen(v, { x0: 0, y0: 0, x1: 51, y1: 10 }, stage)).toBe(false);
+  });
+  it("완전히 밖이면 true(네 방향)", () => {
+    expect(offscreen(v, { x0: 0, y0: 0, x1: 40, y1: 10 }, stage)).toBe(true);
+    expect(offscreen(v, { x0: 460, y0: 0, x1: 500, y1: 10 }, stage)).toBe(true);
+    expect(offscreen(v, { x0: 100, y0: -50, x1: 120, y1: -1 }, stage)).toBe(true);
+    expect(offscreen(v, { x0: 100, y0: 301, x1: 120, y1: 320 }, stage)).toBe(true);
   });
 });

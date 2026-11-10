@@ -41,3 +41,8 @@ export function revealX(v: View, b: { x0: number; x1: number }, visW: number, ma
   if (s0 + dx < margin) dx = margin - s0;
   return { ...v, x: Math.round(v.x + dx) };
 }
+
+/** 월드 상자가 화면(w×h)에서 완전히 벗어났는지 — 조금이라도 보이면 false */
+export function offscreen(v: View, b: { x0: number; y0: number; x1: number; y1: number }, stage: { w: number; h: number }): boolean {
+  return b.x1 * v.k + v.x < 0 || b.x0 * v.k + v.x > stage.w || b.y1 * v.k + v.y < 0 || b.y0 * v.k + v.y > stage.h;
+}

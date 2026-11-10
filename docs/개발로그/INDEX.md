@@ -8,6 +8,7 @@
 
 ## 2026-11-10
 
+- [(04) layer-view-keep — 레이어 전환 시 화면 이동 재현 조사(지도·키·패널 관계 이동 모두 transform 같음 → 재현 순서 재문의), 분해도 두 번 누르기로 온 요소가 화면 밖이면 가운데(core/viewport.offscreen, ui/reveal). 회귀 e2e. vitest 331 · e2e OK(375)](2026-11-10-04-layer-view-keep.md)
 - [(03) explode-follow — 분해도 확대 중 재생하면 점을 따라 화면 이동(core/bounds.followRect, useExplodeView.follow 는 viewBox 직접·vbRef 기준), 분해도 바·뷰어 "점 따라가기"(기본 켬, prefs followDot), 체크 후 포커스 놓기(Space 재생). vitest 329 · e2e OK(370)](2026-11-10-03-explode-follow.md)
 - [(02) play-speed — 재생 배속 0.5·1·1.5·2×(core/speed, 타임라인 #bSpeed, prefs.json playSpeed 기억, 뷰어 #vSpeed localStorage). 이동·건너뛰기·쉼 모두 배속. vitest 327 · e2e OK(365)](2026-11-10-02-play-speed.md)
 - [(01) viewer-explode — 내보낸 뷰어: 분해도 휠 확대·끌기·두 번 맞춤(앱과 공용 ui/useExplodeView), 재생 점(레이어·분해도, 도착해야 깜빡임). 흐름 점을 스토어와 뗀 ui/FlowRun(여러 점·배속·프레임 콜백). vitest 323 · e2e OK(361)](2026-11-10-01-viewer-explode.md)

@@ -9,6 +9,7 @@ import { FlowDot } from "./FlowDot";
 import { EXPLODE_ISO } from "./theme";
 import { useExplodeView } from "./useExplodeView";
 import { useSession } from "./session";
+import { revealNode } from "./reveal";
 
 export { ExplodeScene } from "./ExplodeScene";
 
@@ -45,7 +46,11 @@ export function Explode() {
   const onDoubleClick = (ev: React.MouseEvent) => {
     const id = (ev.target as Element).closest("[data-id]")?.getAttribute("data-id");
     const node = id ? nodeById(doc, id) : undefined;
-    if (node) set({ sel: { type: "node", id: node.id }, layer: node.layer, mode: "edit" });
+    if (node) {
+      set({ sel: { type: "node", id: node.id }, layer: node.layer, mode: "edit" });
+      // 편집 화면은 보던 위치를 지킨다 — 그 요소가 화면 밖일 때만 가운데로(캔버스가 그려진 뒤)
+      requestAnimationFrame(() => revealNode(node.id));
+    }
     else view.setVb(null);
   };
 
