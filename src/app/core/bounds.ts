@@ -53,6 +53,12 @@ export function zoomRect(r: Rect, ux: number, uy: number, factor: number, base: 
 /** viewBox 를 사용자 좌표로 (dx,dy) 만큼 끌기(그림이 따라 움직이도록 반대로) */
 export const panRect = (r: Rect, dx: number, dy: number): Rect => ({ ...r, x: r.x - dx, y: r.y - dy });
 
+/** 점 따라가기 — 보이는 범위의 가운데를 p 쪽으로 k(0–1)만큼 옮긴다. k = 1 이면 p 가 정확히 가운데. 크기는 그대로. */
+export function followRect(r: Rect, p: [number, number], k = 1): Rect {
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  return { ...r, x: r.x + (p[0] - cx) * k, y: r.y + (p[1] - cy) * k };
+}
+
 export const viewBoxAttr = (r: Rect) => `${r.x} ${r.y} ${r.w} ${r.h}`;
 
 /** 긴 변이 maxSide 를 넘지 않게 — PNG 픽셀 크기 */

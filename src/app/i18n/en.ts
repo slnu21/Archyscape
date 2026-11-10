@@ -176,6 +176,8 @@ export const en: Dict = {
   },
 
   badge: {
+    follow: "Follow dot",
+    followTip: "While zoomed in, keep the flow dot centered and follow it during playback",
     explodeTip: "Click a plane's name to edit that layer · double-click an element to go there · wheel to zoom · drag empty space to pan · double-click empty space to fit",
     connectTo: "Click the element to connect to",
     connectFrom: "Click the element to start from",

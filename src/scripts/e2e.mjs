@@ -328,6 +328,37 @@ const suites = [
     await click(c0.x, c0.y);
     await sleep(250);
     check("분해도에서 흐름 점이 움직인다", (await evaluate(`[...document.querySelectorAll('#ex .flowdot > g')].some(g => g.style.display !== "none")`)) === true);
+
+    // 확대해 둔 채 재생하면 점을 따라 화면이 움직인다(점 따라가기 켬 = 기본)
+    check("분해도 바에 점 따라가기(기본 켬)", (await evaluate(`document.getElementById("followDot")?.checked`)) === true);
+    const exr = await evaluate(`(() => { const r = document.getElementById("ex").getBoundingClientRect(); return { x: r.x + r.width * 0.5, y: r.y + r.height * 0.4 }; })()`);
+    await send("Input.dispatchMouseEvent", { type: "mouseWheel", x: exr.x, y: exr.y, deltaX: 0, deltaY: -900 });
+    await sleep(150);
+    const vbNow = () => evaluate(`(() => { const b = document.getElementById("ex").viewBox.baseVal; return { x: b.x, y: b.y, w: b.width, h: b.height }; })()`);
+    const vbA = await vbNow();
+    await evaluate(`document.querySelector('#chips [data-step="3"]').scrollIntoView({ inline: 'nearest' })`);
+    const c3 = await center('#chips [data-step="3"]');
+    await click(c3.x, c3.y);
+    await until(async () => (await evaluate(`${S}.pulse`)) === "host-01", 3000);
+    await sleep(200);
+    const vbB = await vbNow();
+    const dot = await evaluate(`(() => { const [a, b] = ${JSON.stringify(["sw-core", "host-01"])}; const c = [...document.querySelectorAll('#ex .flowdot circle.dot')][0]; return { x: +c.getAttribute("cx"), y: +c.getAttribute("cy") }; })()`);
+    const near = Math.abs(dot.x - (vbB.x + vbB.w / 2)) < vbB.w * 0.2 && Math.abs(dot.y - (vbB.y + vbB.h / 2)) < vbB.h * 0.2;
+    check("확대 중 재생 — 화면이 점을 따라가 점이 가운데 근처", vbA.w < 1500 && (vbA.x !== vbB.x || vbA.y !== vbB.y) && vbB.w === vbA.w && near, JSON.stringify({ vbA, vbB, dot }));
+    // 끄면 화면은 그대로
+    const fd = await center("#followDot");
+    await click(fd.x, fd.y);
+    check("점 따라가기 끄기 — 설정에 남음", await until(async () => JSON.parse(fs.readFileSync(path.join(tmp, "state", "prefs.json"), "utf8")).followDot === false, 2000));
+    await evaluate(`document.querySelector('#chips [data-step="2"]').scrollIntoView({ inline: 'nearest' })`);
+    const c2 = await center('#chips [data-step="2"]');
+    await click(c2.x, c2.y);
+    await until(async () => (await evaluate(`${S}.pulse`)) === "sw-core", 3000);
+    await sleep(200);
+    const vbC = await vbNow();
+    check("체크 상자는 누른 뒤 포커스를 놓는다(단축키가 먹게)", (await evaluate(`document.activeElement?.id ?? ""`)) !== "followDot");
+    check("끄면 재생해도 화면이 그대로", vbC.x === vbB.x && vbC.y === vbB.y, JSON.stringify({ vbB, vbC }));
+    await click(fd.x, fd.y);
+    await evaluate(`document.getElementById("ex").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))`);
     await key("e");
 
     // 시나리오 만들기 = 바로 ● 기록: 요소를 차례로 고르면 단계(레이어 간 포함), 연결을 고르면 그 연결

@@ -4,7 +4,7 @@ import { layerById, layerIndex } from "../core/query";
 import { tr } from "../i18n";
 import { refLayerOf, useEditor } from "../store/editor";
 import { layerColor } from "./theme";
-import { chooseAttrMode, useSession } from "./session";
+import { chooseAttrMode, chooseFollowDot, useSession } from "./session";
 import { Hint } from "./Hint";
 import type { AttrMode } from "../core/attrs";
 
@@ -22,6 +22,7 @@ export function Badge() {
   const attrMode = useSession((s) => s.attrMode);
   const pinned = useSession((s) => s.panelPinned);
   const layerPanel = useEditor((s) => s.layerPanel);
+  const followDot = useSession((s) => s.followDot);
   // 패널이 닫혀 있어도 어긋난 요소가 있으면 보이게
   const drifted = useMemo(() => (mode === "edit" && !pinned ? drifts(doc, layer).length : 0), [doc, layer, mode, pinned]);
   const L = layerById(doc, layer);
@@ -88,6 +89,13 @@ export function Badge() {
             <option value="hover">{tr().attrs.modeHover}</option>
             <option value="always">{tr().attrs.modeAlways}</option>
           </select>
+        </label>
+      )}
+      {mode === "explode" && doc.scenarios.length > 0 && (
+        <label title={t.followTip}>
+          {/* 누른 뒤 포커스를 놓는다 — Space(재생)·E 같은 단축키가 체크 상자로 가지 않게 */}
+          <input id="followDot" type="checkbox" checked={followDot} onChange={(e) => (void chooseFollowDot(e.target.checked), e.currentTarget.blur())} />
+          {t.follow}
         </label>
       )}
       {/* 지금 해야 할 일(연결 중)만 글로 — 나머지 안내는 ? 말풍선 */}
