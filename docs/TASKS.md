@@ -124,6 +124,7 @@ MCP 서버는 사용자 제안에 따라 **에이전트 매뉴얼 + CLI + 앱 �
 ## 진행 중
 
 (없음 — 8차 1–8 완료, main push·v0.3.0 GitHub 릴리스(2026-11-10).)
+- 공개 준비 완료(2026-11-10, 데브로그 08) — **확인 대기: 저장소 public 전환**, 그다음 Partner Center 이름 예약 → `packaging/pack-msix.ps1 -IdentityName … -Publisher …` → 제출(`docs/deployment/microsoft-store.md`)
 - 확인 대기: 8차 4번 — 레이어 전환 시 화면이 옮겨지는 재현 순서(지도·PgUp·패널 관계 이동은 유지 확인됨)
 - 후보: 갈래마다 다른 다음 단계(지금은 시나리오 나누기 권장), 편집 화면 재생 점 따라가기 4번은 재현 안 됨 → 사용자에게 재현 순서 문의.
 

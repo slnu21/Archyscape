@@ -387,7 +387,7 @@ export const en: Dict = {
     recStopTip: "Stop recording (Esc)",
     recStart: "● Recording — click the starting element · Esc to stop",
     recNext: (name: string) => `● Recording — click the next element after ${name} · Shift+click = parallel branch from the same start · Esc to stop`,
-    forkTip: "Parallel branches — one step fans out to several places at once. Branches to other layers are marked ⑂ on the layer map; in the exploded view their dots move together",
+    forkTip: "Parallel branches — one step fans out to several places at once. Branches to other layers are marked ∥ on the layer map; in the exploded view their dots move together",
     branches: "Parallel branches",
     removeBranch: "Remove this branch",
     howTo: "Press ● Record and click elements one after another to record the flow (works in the exploded view and across layers).",

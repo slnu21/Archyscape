@@ -161,7 +161,7 @@ export function Timeline() {
             style={{ flex: 1 }}
           />
         ) : (
-          <span id="tlCap">{cur ? `${step + 1}/${sc!.steps.length} · ${cur.label || `${name(cur.from)} → ${name(cur.to)}`}${cur.also?.length ? ` · ⑂${cur.also.length + 1}` : ""}` : sc ? (folded ? sc.name : t.steps(sc.steps.length)) : t.empty}</span>
+          <span id="tlCap">{cur ? `${step + 1}/${sc!.steps.length} · ${cur.label || `${name(cur.from)} → ${name(cur.to)}`}${cur.also?.length ? ` · ∥${cur.also.length + 1}` : ""}` : sc ? (folded ? sc.name : t.steps(sc.steps.length)) : t.empty}</span>
         )}
         {sc && !folded && <Hint id="tlHelp" text={t.help} />}
         {sc && (
@@ -223,10 +223,10 @@ export function Timeline() {
                     </button>
                   )}
                   {i + 1}.
-                  {/* 갈래 수는 이름 앞에 — 칩이 좁아 끝이 잘려도 보이게 */}
+                  {/* 갈래 수는 이름 앞에 — 칩이 좁아 끝이 잘려도 보이게. ⑂(U+2442)는 맑은 고딕에 없어 ψ 처럼 보였다 → ∥ */}
                   {st.also?.length ? (
                     <b className="fork" title={t.forkTip}>
-                      ⑂{st.also.length + 1}
+                      ∥{st.also.length + 1}
                     </b>
                   ) : null}{" "}
                   {short(st.from)} → {short(st.to)}
@@ -261,7 +261,7 @@ export function Timeline() {
           </div>
           {cur?.also?.length && !playing ? (
             <div className="tlbranches" id="tlBranches">
-              <span title={t.forkTip}>⑂ {t.branches}</span>
+              <span title={t.forkTip}>∥ {t.branches}</span>
               {cur.also.map((b, bi) => (
                 <span className="br" key={`${b.from}>${b.to}`}>
                   {short(b.from)} → {short(b.to)}

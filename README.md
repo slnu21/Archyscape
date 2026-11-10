@@ -4,7 +4,13 @@
 
 *레이어로 쌓아 보는 온프레미스 인프라 아키텍처 디자인 툴*
 
+[**내려받기(GitHub 릴리스)**](https://github.com/slnu21/Archyscape/releases/latest) · Windows 10/11 · 오프라인 · MIT
+
+<img src="docs/deployment/screenshots/02-impact-ko.png" alt="분해도에서 UPS-1 영향 분석 — 위 레이어의 VM·서비스까지 붉게 표시" width="860">
+
 </div>
+
+> **0.x 초기 버전입니다.** 실제로 쓰면서 다듬는 중이라 화면과 동작이 바뀔 수 있습니다. 불편한 점은 [이슈](https://github.com/slnu21/Archyscape/issues)로 알려 주세요.
 
 ## 왜
 
@@ -17,7 +23,7 @@
 - 쌓아 그리기: 아래 요소를 끌면 위에 놓인 요소가 따라오고(`Shift` = 혼자), 한 요소 위에 여럿을 올리면 나란히 놓이며 아래 요소·랙·구역이 그만큼 커짐
 - 게임 지도 같은 레이어 네비게이터, 전체 레이어 분해도(아이소메트릭)
 - 영향 분석: "UPS-1이 멈추면 어떤 서비스가 멈추나?"
-- 흐름 시나리오 재생: 패킷·데이터가 레이어를 오가며 이동
+- 흐름 시나리오: 누르는 순서대로 ● 기록, **Shift+클릭**으로 동시 갈래(병렬), 배속, 분해도에서 점 따라가기 — 패킷·데이터가 레이어를 오가며 이동
 - AI용 내보내기(Markdown 요약 · JSON 원본), 이미지 내보내기(SVG/PNG · 클립보드 복사 → 파워포인트)
 - 내 개체: 기본 목록에 없는 장비(CCTV·PLC 등)를 이름·아이콘(또는 글자)을 붙여 만들어 쓰기. 동작은 고른 기본 종류를 따름
 - 인터랙티브 HTML 뷰어 내보내기: 파일 하나로 브라우저에서 레이어·분해도·관계·영향 분석·흐름 재생(읽기 전용·오프라인·`#` 링크)
@@ -28,9 +34,14 @@
 - 찾기·가져오기: `Ctrl+F` 로 이름·IP·속성을 찾아 그 요소로 바로 이동. **CSV 가져오기**(파일 ▾)로 자산 대장을 한꺼번에 — 랙 안 격자, 올려놓을 곳 위 격자로 자동 배치(UTF-8·EUC-KR)
 - 오프라인·로컬 파일(`.archyscape`)
 
+| | |
+|---|---|
+| <img src="docs/deployment/screenshots/01-edit-ko.png" alt="편집 화면 — 가상화 레이어, 아래 레이어 비춰 보기, 레이어 간 관계"> | <img src="docs/deployment/screenshots/03-flow-ko.png" alt="분해도에서 시나리오 재생 — 동시 갈래 점 두 개"> |
+
 ## 시작하기
 
-- Windows 10/11 (WebView2). 설치 파일 `Archyscape_0.3.0_x64-setup.exe`(사용자 단위 설치, `.archyscape` 파일 연결) 또는 단일 실행 파일.
+- Windows 10/11 (WebView2). [GitHub 릴리스](https://github.com/slnu21/Archyscape/releases/latest)에서 설치 파일 `Archyscape_<버전>_x64-setup.exe`(사용자 단위 설치, `.archyscape` 파일 연결) 또는 단일 실행 파일 `Archyscape-portable.exe`를 받으세요. Microsoft Store 판은 준비 중입니다.
+- 설치 파일은 아직 코드 서명이 없어 처음 실행할 때 Windows SmartScreen 이 "Windows의 PC 보호" 창을 띄웁니다. **추가 정보 → 실행**을 누르면 됩니다.
 - 처음 켜면 예제 문서 "본사 IT 인프라"가 열립니다. **파일 ▾ → 새 문서**로 빈 4레이어 문서를 시작하세요.
 - 문서는 로컬 `.archyscape`(JSON) 파일입니다. 네트워크를 쓰지 않습니다.
 - **파일 ▾**에 최근 파일 8개가 나옵니다. 저장하지 않은 변경은 15초마다 별도 복구본(앱 데이터 폴더)에 남아, 앱이 비정상 종료돼도 다음 시작 때 복구할 수 있습니다. 사용자의 파일을 덮어쓰지는 않습니다.
@@ -56,7 +67,7 @@
 | 여러 개 다루기 | `Ctrl`+클릭 또는 `Shift`+빈 곳 끌기로 고르기 → 패널에서 정렬·고르게 분배, `Ctrl+C`/`V`/`D` 복사·붙여넣기·복제, 방향키로 조금씩 이동(다른 레이어에 붙이면 같은 자리) |
 | 전체 보기 | `E`(분해도) |
 | 영향 분석 | 요소 선택 → 영향 분석. 영향 받은 요소에 상세 파일이 걸려 있으면 패널 "상세 파일까지"에 그 파일(전체)이 나오고, 누르면 탭으로 엽니다. `Ctrl+F` 찾기도 상세 파일 안까지 찾습니다 |
-| 흐름 기록·재생 | 아래 타임라인 ＋(새 시나리오, 바로 ● 기록) → 요소·연결을 차례로 누르기(분해도에서도, 레이어 넘나들어도) → 같은 출발점에서 동시에 나가는 갈래는 **Shift+클릭**(분해도에서 점이 함께 움직이고, 편집 화면은 다른 레이어 갈래를 레이어 지도에 ⑂ 로) → `Esc` 로 기록 끝 → `Space`(⏭ 옆 `1×` 로 배속). 이어서 기록하려면 ● 기록 |
+| 흐름 기록·재생 | 아래 타임라인 ＋(새 시나리오, 바로 ● 기록) → 요소·연결을 차례로 누르기(분해도에서도, 레이어 넘나들어도) → 같은 출발점에서 동시에 나가는 갈래는 **Shift+클릭**(분해도에서 점이 함께 움직이고, 편집 화면은 다른 레이어 갈래를 레이어 지도에 ∥ 로) → `Esc` 로 기록 끝 → `Space`(⏭ 옆 `1×` 로 배속). 이어서 기록하려면 ● 기록 |
 | AI에게 넘기기 | 내보내기 → AI 컨텍스트(Markdown) 복사 또는 파일로 저장 |
 | 앱 없는 사람에게 보여 주기 | 내보내기 → 뷰어 (HTML) → HTML 저장. 받은 사람은 브라우저로 열어 레이어·분해도·관계·영향 분석·흐름 재생을 봅니다(읽기 전용, 오프라인). 주소 뒤 `#layer=L2&sel=vm-db` 처럼 화면을 가리킬 수 있습니다 |
 | AI 에이전트에게 맡기기 | 내보내기 → 에이전트 → 매뉴얼 복사(또는 저장)·CLI 저장. 에이전트가 파일을 직접 고치고 `node archyscape.mjs validate` 로 검사하면, 앱이 바뀐 파일을 알아채 "다시 불러오기"를 제안합니다. 매뉴얼: [AGENT-GUIDE.md](AGENT-GUIDE.md) |
@@ -74,7 +85,7 @@ npm run notices       # THIRD-PARTY-NOTICES.md 다시 만들기(의존성을 바
 
 ## 라이선스
 
-MIT © 2026 slnu21
+MIT © 2026 slnu21 · [개인정보 처리방침](docs/legal/privacy.md)(수집하는 정보 없음) · [오픈소스 고지](THIRD-PARTY-NOTICES.md) · [릴리스 노트](releasenotes/README.md)
 
 ---
 
@@ -84,7 +95,13 @@ MIT © 2026 slnu21
 
 *Layered on-premises infrastructure architecture diagrams*
 
+[**Download (GitHub Releases)**](https://github.com/slnu21/Archyscape/releases/latest) · Windows 10/11 · offline · MIT
+
+<img src="docs/deployment/screenshots/02-impact-en.png" alt="Impact analysis of UPS-1 in the exploded view — affected VMs and services on upper layers in red" width="860">
+
 </div>
+
+> **Early 0.x version.** It is being refined through real use, so screens and behavior may change. Please report anything awkward as an [issue](https://github.com/slnu21/Archyscape/issues).
 
 ## Why
 
@@ -108,9 +125,14 @@ Infrastructure diagrams are usually a single picture, so it's hard to trace whic
 - Find & import: `Ctrl+F` finds elements by name, IP or attribute and jumps to them. **Import CSV** (File ▾) brings in an asset list at once — laid out in a grid inside racks and on top of the element below (UTF-8 or EUC-KR)
 - Offline, local files (`.archyscape`)
 
+| | |
+|---|---|
+| <img src="docs/deployment/screenshots/01-edit-en.png" alt="Editor — virtualization layer over the layer below, relations across layers"> | <img src="docs/deployment/screenshots/03-flow-en.png" alt="Scenario playback in the exploded view — two parallel branch dots"> |
+
 ## Getting started
 
-- Windows 10/11 (WebView2). Use the installer `Archyscape_0.3.0_x64-setup.exe` (per-user, registers `.archyscape`) or the single executable.
+- Windows 10/11 (WebView2). Get the installer `Archyscape_<version>_x64-setup.exe` (per-user, registers `.archyscape`) or the single executable `Archyscape-portable.exe` from [GitHub Releases](https://github.com/slnu21/Archyscape/releases/latest). A Microsoft Store version is on the way.
+- The installer is not code-signed yet, so Windows SmartScreen shows "Windows protected your PC" on first run. Click **More info → Run anyway**.
 - The sample "본사 IT 인프라" (HQ IT infrastructure) opens on first launch. Start a blank 4-layer document with **파일 ▾ → 새 문서** (File → New).
 - Documents are local `.archyscape` (JSON) files. No network access.
 - **파일 ▾** (File) lists the 8 most recent files. Unsaved changes are written every 15 s to a separate recovery copy in the app data folder (never over your file) and offered for restore on the next launch after a crash.
@@ -128,4 +150,4 @@ npm test
 
 ## License
 
-MIT © 2026 slnu21
+MIT © 2026 slnu21 · [Privacy policy](docs/legal/privacy.md) (no data collected) · [Third-party notices](THIRD-PARTY-NOTICES.md) · [Release notes](releasenotes/README.md)

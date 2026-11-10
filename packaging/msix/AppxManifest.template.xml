@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Archyscape MSIX 매니페스트 템플릿. pack-msix.ps1 이 @토큰@을 바꾼다(md-reader 와 같은 방식).
+  · Store 제출 때 Identity Name / Publisher / PublisherDisplayName 은 Partner Center 예약값으로.
+  · 로컬 시험(자체 서명) 때 Publisher 는 서명 인증서 Subject 와 같아야 한다(스크립트가 맞춘다).
+  · 풀 트러스트 Win32 앱: EntryPoint=Windows.FullTrustApplication + rescap:runFullTrust
+    (접속 정보로 wt.exe·mstsc.exe·VNC 뷰어·브라우저를 띄우고, 사용자가 고른 곳에 파일을 쓴다).
+  · Application 은 하나만 — 하나가 시작 메뉴 항목 하나다(md-reader 0002 의 교훈).
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+
+  <Identity Name="@IDENTITY_NAME@"
+            Publisher="@PUBLISHER@"
+            Version="@VERSION@"
+            ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Archyscape</DisplayName>
+    <PublisherDisplayName>@PUBLISHER_DISPLAY@</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="ko-KR" />
+    <Resource Language="en-US" />
+  </Resources>
+
+  <Applications>
+    <Application Id="Archyscape" Executable="@EXE@" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="Archyscape"
+        Description="레이어로 쌓아 보는 온프레미스 인프라 설계 도구 · 오프라인"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Square71x71Logo="Assets\Square71x71Logo.png" />
+      </uap:VisualElements>
+      <!-- .archyscape 연결: '연결 프로그램' 목록 등록 + 더블클릭 시 exe 에 경로 전달 -->
+      <Extensions>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="archyscape">
+            <uap:DisplayName>Archyscape Document</uap:DisplayName>
+            <uap:Logo>Assets\Square44x44Logo.png</uap:Logo>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.archyscape</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
