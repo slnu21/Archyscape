@@ -98,15 +98,42 @@ const ABOVE: Record<string, string> = {
 export const aboveType = (type: string) => ABOVE[type] ?? "service";
 
 /**
- * 아래 요소 lowerId 위(바로 위 레이어)에 같은 자리로 새 요소를 만들고 관계로 잇는다.
- * 위 레이어가 없으면 무변경.
+ * 아래 요소를 upLayer 에 올릴 때 만들 종류. 바로 위면 aboveType, 레이어를 건너뛰면 그 레이어 종류를 따른다
+ * (예: 물리 서버 → 서비스 레이어 = 컨테이너 — 가상화 없이 OS 위에 바로 띄우는 Docker).
  */
-export function createAbove(doc: ArchyDoc, lowerId: string): { doc: ArchyDoc; id: string | null } {
+export function aboveTypeOn(doc: ArchyDoc, lower: ArchyNode, upLayer: string): string {
+  const li = layerIndex(doc, lower.layer), ui = layerIndex(doc, upLayer);
+  if (ui === li + 1) return aboveType(lower.type);
+  switch (layerById(doc, upLayer)?.kind) {
+    case "site":
+      return "zone";
+    case "infra":
+      return "server";
+    case "virtual":
+      return COMPUTE.has(lower.type) ? "vm" : "vswitch";
+    case "service":
+      return COMPUTE.has(lower.type) ? "container" : "service";
+    default:
+      return aboveType(lower.type);
+  }
+}
+
+/** 이 요소 위에 만들 수 있는 레이어들(가까운 것부터) */
+export const layersAbove = (doc: ArchyDoc, lowerId: string) => {
+  const n = nodeById(doc, lowerId);
+  return n ? doc.layers.slice(layerIndex(doc, n.layer) + 1) : [];
+};
+
+/**
+ * 아래 요소 lowerId 위 레이어(upLayer, 없으면 바로 위)에 같은 자리로 새 요소를 만들고 관계로 잇는다.
+ * 위 레이어가 없거나 upLayer 가 아래 요소보다 위가 아니면 무변경.
+ */
+export function createAbove(doc: ArchyDoc, lowerId: string, upLayer?: string): { doc: ArchyDoc; id: string | null } {
   const lower = nodeById(doc, lowerId);
   if (!lower) return { doc, id: null };
-  const up = doc.layers[layerIndex(doc, lower.layer) + 1];
-  if (!up) return { doc, id: null };
-  const type = aboveType(lower.type);
+  const up = upLayer ? layerById(doc, upLayer) : doc.layers[layerIndex(doc, lower.layer) + 1];
+  if (!up || layerIndex(doc, up.id) <= layerIndex(doc, lower.layer)) return { doc, id: null };
+  const type = aboveTypeOn(doc, lower, up.id);
   const b = box(lower);
   const at = typeInfo(type).group ? { x: b.cx, y: b.cy } : { x: lower.x, y: lower.y };
   const added = C.addNode(doc, type, up.id, at);

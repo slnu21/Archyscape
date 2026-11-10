@@ -170,6 +170,7 @@ export const ko = {
     below: (li: number) => (li > 0 ? `바로 아래(L${li - 1})` : "바로 아래(없음)"),
     off: "끄기",
     layerSet: "레이어 설정(이름·종류·순서)",
+    driftBadge: (n: number) => `어긋남 ${n}`,
   },
 
   canvas: {
@@ -273,6 +274,7 @@ export const ko = {
     noEdges: "없음 — 연결선 도구(C)로 잇기",
     above: (li: number, type: string) => `↑ 위 레이어(L${li})에 ${type} 만들기`,
     aboveTip: "바로 위 레이어의 같은 자리에 만들고 관계로 잇기",
+    aboveMore: "다른 위 레이어에 만들기 — 레이어를 건너뛰어도 됩니다(예: 물리 서버 위 Docker 컨테이너)",
     impact: "영향 분석",
     edge: "선택 연결",
     label: "라벨",

@@ -475,6 +475,17 @@ const suites = [
     // host-01 에는 이미 vm-web 이 있다 → 나란히 격자(호스트가 커짐)
     check("↑ 위 레이어에 만들기 → L2 VM + runs-on, 이미 있던 VM 과 나란히", made === "L2 vm runs-on>host-01 true true", made);
     await key("z", CTRL);
+    // ▾ 로 레이어를 건너뛰어 만들기 — 물리 서버 위 서비스 레이어에 컨테이너(Docker)
+    await evaluate(`${S}.set({ layer: 'L1', sel: { type: 'node', id: 'host-02' } })`);
+    await sleep(60);
+    const more = await center("#pAboveMore");
+    await click(more.x, more.y);
+    check("▾ 위 레이어 고르기 — L2·L3", (await evaluate(`[...document.querySelectorAll("#pAboveMenu [data-layer]")].map(b => b.dataset.layer).join(",")`)) === "L2,L3");
+    const l3 = await center('#pAboveMenu [data-layer="L3"]');
+    await click(l3.x, l3.y);
+    const skip = await evaluate(`(() => { const s = ${S}; const n = s.doc.nodes.find(x => x.id === s.sel.id); const l = s.doc.links.at(-1); return s.layer + ' ' + n.type + ' ' + l.kind + '>' + l.to; })()`);
+    check("L3 를 고르면 그 레이어에 컨테이너 + runs-on(물리 서버)", skip === "L3 container runs-on>host-02", skip);
+    await key("z", CTRL);
 
     // 참조 레이어 고르기·끄기, Alt 들여다보기
     await evaluate(`${S}.set({ layer: 'L3', sel: null })`);
@@ -1994,6 +2005,19 @@ const suites = [
     check("⚙ 로 레이어 설정이 뜬다", await has("#panel.float #pLName"));
     await press("#pClose");
     check("✕ 로 닫는다", !(await has("#panel")));
+    // drift-text — 레이어 바 ⚙ 옆 어긋남은 숫자만이 아니라 글로
+    await evaluate(`${S}.set({ layer: "L2", sel: null, mode: "edit" })`);
+    await sleep(80);
+    const lset = () => evaluate(`document.getElementById("bLayerSet")?.textContent ?? ""`);
+    const before = await lset();
+    const drift0 = Number((/어긋남 (\d+)/.exec(before) ?? [0, 0])[1]);
+    await evaluate(`${S}.apply(d => ({ ...d, nodes: d.nodes.map(n => n.id === "vm-web" ? { ...n, x: n.x + 700 } : n) }))`);
+    await sleep(80);
+    check("레이어 바 어긋남 표시가 글(어긋남 n)", (await lset()) === `⚙ 어긋남 ${drift0 + 1}`, await lset());
+    await evaluate(`${S}.undo()`);
+    await sleep(80);
+    check("되돌리면 이전 표시", (await lset()) === before, before + " / " + (await lset()));
+    await evaluate(`${S}.set({ layer: "L1" })`);
     await press("#zHelp");
     check("? 로 단축키 목록", (await evaluate(`document.querySelectorAll("#help .keys li").length`)) >= 8);
     await press("#cv");

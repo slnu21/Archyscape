@@ -473,6 +473,11 @@ select.inl { border: 1px solid var(--line); background: var(--panel-2); border-r
 .pacts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
 .pacts .btn { flex: 1 1 auto; font-size: 12px; padding: 5px 8px; white-space: nowrap; }
 .pacts .btn.danger { flex: 0 0 auto; }
+.pacts .split { display: flex; flex: 1 1 auto; }
+.pacts .split #pAbove { flex: 1 1 auto; }
+.pacts .split .more { flex: 0 0 auto; padding: 5px 6px; border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.pacts .split:has(.more) #pAbove { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.abovemenu { display: flex; flex-direction: column; gap: 4px; margin: -4px 0 10px; }
 .pchips { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 10px; }
 .pchips .chip { color: var(--accent); }
 .pchips .chip:hover { border-color: var(--accent); }

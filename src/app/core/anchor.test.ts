@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ancestors, anchorAt, anchorDrop, aboveType, createAbove, linked, suggestLinkKind } from "./anchor";
+import { ancestors, anchorAt, anchorDrop, aboveType, aboveTypeOn, createAbove, layersAbove, linked, suggestLinkKind } from "./anchor";
 import * as C from "./commands";
 import { nodeById } from "./query";
 import { sampleDoc } from "./sample";
@@ -103,6 +103,29 @@ describe("createAbove", () => {
   it("맨 위 레이어거나 없는 요소면 무변경", () => {
     expect(createAbove(doc, "svc-web").doc).toBe(doc);
     expect(createAbove(doc, "ghost").doc).toBe(doc);
+  });
+  it("레이어를 건너뛰어 만들기 — 물리 서버 위 서비스 레이어에 컨테이너(Docker), 관계는 runs-on", () => {
+    const r = createAbove(doc, "host-02", "L3");
+    const n = nodeById(r.doc, r.id!)!;
+    expect(n).toMatchObject({ layer: "L3", type: "container", x: 750, y: 435, name: "ESXi host-02 위 컨테이너" });
+    expect(r.doc.links.at(-1)).toMatchObject({ from: n.id, to: "host-02", kind: "runs-on" });
+    expect(validate(r.doc)).toEqual([]);
+  });
+  it("upLayer 가 아래거나 같으면 무변경, 없는 레이어도 무변경", () => {
+    expect(createAbove(doc, "vm-web", "L1").doc).toBe(doc);
+    expect(createAbove(doc, "vm-web", "L2").doc).toBe(doc);
+    expect(createAbove(doc, "vm-web", "없음").doc).toBe(doc);
+  });
+  it("aboveTypeOn — 바로 위는 aboveType, 건너뛰면 그 레이어 종류", () => {
+    const host = nodeById(doc, "host-02")!, sw = nodeById(doc, "sw-core")!;
+    expect(aboveTypeOn(doc, host, "L2")).toBe("vm");
+    expect(aboveTypeOn(doc, host, "L3")).toBe("container");
+    expect(aboveTypeOn(doc, sw, "L3")).toBe("service");
+    expect(aboveTypeOn(doc, nodeById(doc, "rack-a")!, "L2")).toBe("cluster");
+  });
+  it("layersAbove — 가까운 것부터", () => {
+    expect(layersAbove(doc, "host-02").map((l) => l.id)).toEqual(["L2", "L3"]);
+    expect(layersAbove(doc, "svc-web")).toEqual([]);
   });
   it("aboveType 기본값", () => {
     expect(aboveType("server")).toBe("vm");
