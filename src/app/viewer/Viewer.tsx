@@ -12,16 +12,17 @@ import { drifts } from "../core/drift";
 import { impactOf } from "../core/impact";
 import { edgesOfLayer, layerById, layerIndex, nodeById, nodesOfLayer } from "../core/query";
 import { uLabel } from "../core/rack";
-import { stepLayer } from "../core/scenario";
+import { flatPath, isoPath, stepLayer } from "../core/scenario";
 import type { ArchyDoc } from "../core/types";
 import { type ViewerLink, viewerHash } from "../core/viewerHtml";
 import { fit, type View, zoomAt } from "../core/viewport";
 import { ExplodeScene } from "../ui/ExplodeScene";
+import { FlowRun, GAP_MS } from "../ui/FlowRun";
+import { useExplodeView } from "../ui/useExplodeView";
 import { IconSprite } from "../ui/icons";
 import { LayerScene } from "../ui/LayerScene";
 import { EXPLODE_ISO, layerColor } from "../ui/theme";
 
-const PLAY_MS = 1400;
 const MAX_FIT = 1.2;
 
 /** 상세 파일 묶음을 오가는 뷰어 — ↗ 로 들어가고, 위쪽 경로로 돌아온다. 묶음이 없으면 문서 하나 */
@@ -71,6 +72,12 @@ export function Viewer({ doc, initial, fileKey, links = {}, trail = [], onOpen }
   const [scenario, setScenario] = useState(doc.scenarios.find((s) => s.id === initial.scenario)?.id ?? doc.scenarios[0]?.id ?? null);
   const [step, setStep] = useState(initial.step ?? -1);
   const [playing, setPlaying] = useState(false);
+  /** 점을 다시 움직이는 표(0 = 아직 재생 안 함) · 점이 도착했는지(도착해야 깜빡임) */
+  const [run, setRun] = useState(0);
+  const [arrived, setArrived] = useState(true);
+  const playingRef = useRef(playing);
+  playingRef.current = playing;
+  const gapTimer = useRef(0);
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 1 });
   const [allAttrs, setAllAttrs] = useState(false);
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -109,21 +116,41 @@ export function Viewer({ doc, initial, fileKey, links = {}, trail = [], onOpen }
     return () => window.removeEventListener("resize", onResize);
   });
 
-  // 단계로 가면 그 단계의 레이어로
+  // 단계로 가면 그 단계의 레이어로 — 점이 움직이고, 도착하면 다음 단계(재생 중)
   const goStep = (i: number) => {
     if (!sc || i < 0 || i >= sc.steps.length) return;
+    clearTimeout(gapTimer.current);
     setStep(i);
+    setRun((r) => r + 1);
+    setArrived(false);
     const L = stepLayer(doc, sc.steps[i]);
     if (L && mode === "layer") setLayer(L);
   };
-  useEffect(() => {
-    if (!playing || !sc) return;
-    const t = setTimeout(() => {
-      if (step + 1 < sc.steps.length) goStep(step + 1);
+  const stepRef = useRef(step);
+  stepRef.current = step;
+  const onArrive = () => {
+    setArrived(true);
+    if (!playingRef.current || !sc) return;
+    gapTimer.current = window.setTimeout(() => {
+      if (!playingRef.current) return;
+      if (stepRef.current + 1 < sc.steps.length) goStepRef.current(stepRef.current + 1);
       else setPlaying(false);
-    }, step < 0 ? 0 : PLAY_MS);
-    return () => clearTimeout(t);
-  });
+    }, GAP_MS);
+  };
+  const goStepRef = useRef(goStep);
+  goStepRef.current = goStep;
+  const play = () => {
+    if (!sc) return;
+    if (playing) return (clearTimeout(gapTimer.current), setPlaying(false));
+    setPlaying(true);
+    goStep(step + 1 < sc.steps.length ? step + 1 : 0);
+  };
+  const flowPaths = useMemo(() => {
+    if (!cur || run === 0) return [];
+    if (mode === "explode") return [isoPath(doc, cur, explodeGeo(doc, EXPLODE_ISO).iso)];
+    return [stepLayer(doc, cur) === layer ? flatPath(doc, cur) : null];
+  }, [cur, run, mode, layer, doc]);
+  const ex = useExplodeView(explodeBounds(doc.layers.length, explodeGeo(doc, EXPLODE_ISO)));
 
   const onWheel = (ev: React.WheelEvent) => {
     const r = svgRef.current!.getBoundingClientRect();
@@ -158,7 +185,8 @@ export function Viewer({ doc, initial, fileKey, links = {}, trail = [], onOpen }
   };
 
   const n = sel ? nodeById(doc, sel) : undefined;
-  const pulse = cur && step >= 0 ? cur.to : null;
+  const pulse = cur && step >= 0 && arrived ? cur.to : null;
+  const flowDot = flowPaths.length > 0 && <FlowRun paths={flowPaths} r={mode === "layer" ? 6 : 4.5} token={`${run}:${mode}`} onArrive={onArrive} />;
   const flags = { sel: n ? { type: "node" as const, id: n.id } : null, impact, flow: cur, pulse, drift };
 
   return (
@@ -201,7 +229,7 @@ export function Viewer({ doc, initial, fileKey, links = {}, trail = [], onOpen }
             <button id="vPrev" title={tl.prev} disabled={step <= 0} onClick={() => (setPlaying(false), goStep(step - 1))}>
               ⏮
             </button>
-            <button id="vPlay" className="play" disabled={!sc.steps.length} onClick={() => (playing ? setPlaying(false) : (step + 1 >= sc.steps.length && setStep(-1), setPlaying(true)))}>
+            <button id="vPlay" className="play" disabled={!sc.steps.length} onClick={play}>
               {playing ? tl.stop : tl.play}
             </button>
             <button id="vNext" title={tl.next} disabled={step + 1 >= sc.steps.length} onClick={() => (setPlaying(false), goStep(step + 1))}>
@@ -253,20 +281,26 @@ export function Viewer({ doc, initial, fileKey, links = {}, trail = [], onOpen }
                   </g>
                 )}
                 <LayerScene doc={doc} layer={layer} flags={{ ...flags, pending: null }} attrMode={attrMode} />
+                {flowDot}
               </g>
             </svg>
           ) : (
             <svg
               id="vExplode"
-              viewBox={viewBoxAttr(explodeBounds(doc.layers.length, explodeGeo(doc, EXPLODE_ISO)))}
-              onClick={(e) => setSel((e.target as Element).closest("[data-id]")?.getAttribute("data-id") ?? null)}
+              ref={ex.svgRef}
+              className={ex.zoomed ? "zoomed" : ""}
+              viewBox={viewBoxAttr(ex.rect)}
+              {...ex.handlers}
+              onClick={(e) => !ex.dragged() && setSel((e.target as Element).closest("[data-id]")?.getAttribute("data-id") ?? null)}
               onDoubleClick={(e) => {
                 const id = (e.target as Element).closest("[data-id]")?.getAttribute("data-id");
                 const m = id ? nodeById(doc, id) : undefined;
                 if (m) (setLayer(m.layer), setMode("layer"));
+                else ex.setVb(null);
               }}
             >
               <ExplodeScene doc={doc} flags={{ layer, sel: flags.sel, impact, flow: cur, pulse }} />
+              {flowDot}
             </svg>
           )}
           {hover && mode === "layer" && <AttrTip doc={doc} id={hover.id} x={hover.x} y={hover.y} />}

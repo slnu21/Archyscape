@@ -556,7 +556,7 @@ export const en: Dict = {
     steps: (n: number) => `${n} step(s)`,
     layerMeta: (kind: string, n: number, impact: number) => `${kind} · ${n}${impact ? ` · ${impact} affected` : ""}`,
     hintLayer: "Wheel to zoom · drag to pan · click an element for its relations",
-    hintExplode: "Double-click an element to open its layer",
+    hintExplode: "Wheel = zoom · drag empty space = pan · double-click empty space = fit · double-click an element = open its layer",
     sideEmpty: 'Click an element to see its details and relations across layers. Impact shows "if this stops, what else stops".',
     impact: (name: string, n: number) => `Impact · ${name} — ${n}`,
     basedOn: (base: string) => ` (based on ${base})`,
