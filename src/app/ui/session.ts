@@ -6,6 +6,7 @@ import { baseName } from "../core/filename";
 import { parseRecent, parseRecovery, pushRecent, RECENT_FILE, RECOVERY_FILE, removeRecent, serializeRecent, serializeRecovery, type Recovery } from "../core/session";
 import { type CustomDef, LIBRARY_FILE, parseLibrary, putInLibrary, removeFromLibrary, serializeLibrary } from "../core/library";
 import { parsePrefs, type Prefs, PREFS_FILE, serializePrefs } from "../core/prefs";
+import type { Speed } from "../core/speed";
 import type { ArchyDoc } from "../core/types";
 import { detectLang, type Lang, setLang, tr } from "../i18n";
 import type { AttrMode } from "../core/attrs";
@@ -37,9 +38,11 @@ interface SessionState {
   navPos: NavPos;
   /** null = 창 크기를 따른다 */
   navSize: NavSize | null;
+  /** 시나리오 재생 배속 */
+  playSpeed: Speed;
 }
 
-export const useSession = create<SessionState>(() => ({ recent: [], library: [], offer: null, attrMode: "hover", vncViewer: null, hideIp: false, navFolded: false, tlFolded: false, introDone: true, panelPinned: false, paletteRail: false, navPos: "br", navSize: null }));
+export const useSession = create<SessionState>(() => ({ recent: [], library: [], offer: null, attrMode: "hover", vncViewer: null, hideIp: false, navFolded: false, tlFolded: false, introDone: true, panelPinned: false, paletteRail: false, navPos: "br", navSize: null, playSpeed: 1 }));
 
 /** 마지막으로 복구본에 쓴 문서들 — 같은 문서를 다시 쓰지 않게 */
 let written: ArchyDoc[] | null = null;
@@ -121,7 +124,7 @@ export async function dismissRecovery() {
 export async function loadPrefs() {
   const p = parsePrefs(await readState(PREFS_FILE));
   setLang(p.lang ?? detectLang(navigator.language));
-  useSession.setState({ attrMode: p.attrMode ?? "hover", vncViewer: p.vncViewer ?? null, hideIp: !!p.hideIp, navFolded: !!p.navFolded, tlFolded: !!p.tlFolded, introDone: !!p.introDone, panelPinned: !!p.panelPinned, paletteRail: !!p.paletteRail, navPos: p.navPos ?? "br", navSize: p.navSize ?? null });
+  useSession.setState({ attrMode: p.attrMode ?? "hover", vncViewer: p.vncViewer ?? null, hideIp: !!p.hideIp, navFolded: !!p.navFolded, tlFolded: !!p.tlFolded, introDone: !!p.introDone, panelPinned: !!p.panelPinned, paletteRail: !!p.paletteRail, navPos: p.navPos ?? "br", navSize: p.navSize ?? null, playSpeed: p.playSpeed ?? 1 });
 }
 
 /** 설정 한 가지를 바꾸고 기억한다 */
@@ -145,6 +148,11 @@ export async function chooseFold(which: "navFolded" | "tlFolded", folded: boolea
 export async function chooseLayout(patch: { panelPinned?: boolean; paletteRail?: boolean; navPos?: NavPos; navSize?: NavSize }) {
   useSession.setState(patch);
   await savePref(patch);
+}
+
+export async function choosePlaySpeed(playSpeed: Speed) {
+  useSession.setState({ playSpeed });
+  await savePref({ playSpeed });
 }
 
 export async function chooseAttrMode(attrMode: AttrMode) {

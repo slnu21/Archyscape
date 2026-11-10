@@ -5,12 +5,13 @@ import type { Pt } from "../core/types";
 import { useEditor } from "../store/editor";
 import { FlowRun, GAP_MS } from "./FlowRun";
 import { playStep } from "./playback";
+import { useSession } from "./session";
 import { EXPLODE_ISO } from "./theme";
 
 /** 재생 중인 단계의 흐름 점(앱). runToken 이 바뀔 때마다 한 단계를 움직이고, 재생 중이면 다음 단계를 예약한다. */
 export function FlowDot({ mode, onFrame }: { mode: "edit" | "explode"; onFrame?: (p: Pt) => void }) {
   const runToken = useEditor((s) => s.runToken);
-  const speed = 1;
+  const speed = useSession((s) => s.playSpeed);
   const paths = useMemo(() => {
     const st = useEditor.getState();
     const step = st.doc.scenarios.find((s) => s.id === st.scenario)?.steps[st.step];

@@ -203,6 +203,7 @@ svg:has(.eplane [data-id]:hover, .eplane .elabel:hover) .elinks { opacity: .35; 
 .tlh { display: flex; align-items: center; gap: 6px; }
 .tlh select, .tlh input { border: 1px solid var(--line); background: var(--panel-2); border-radius: 7px; padding: 4px 6px; font-weight: 600; min-width: 0; }
 .tlh button { border: 1px solid var(--line); background: var(--panel-2); border-radius: 7px; padding: 4px 9px; font-weight: 600; white-space: nowrap; }
+.tlh button.speed { min-width: 44px; font-variant-numeric: tabular-nums; color: var(--muted); }
 .tlh button.play { background: var(--pulse); border-color: var(--pulse); color: #fff; }
 #tlCap { flex: 1; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 4px; }
 #chips { display: flex; gap: 4px; margin-top: 7px; overflow-x: auto; padding-bottom: 2px; }

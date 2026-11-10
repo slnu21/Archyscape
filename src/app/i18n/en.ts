@@ -366,6 +366,7 @@ export const en: Dict = {
     prev: "Previous step",
     next: "Next step",
     playTip: "Play/stop (Space)",
+    speedTip: "Playback speed — click to cycle 0.5×·1×·1.5×·2×",
     play: "▶ Play",
     stop: "⏸ Stop",
     stepPh: (from: string, to: string) => `Describe ${from} → ${to}`,
