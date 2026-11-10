@@ -798,6 +798,39 @@ const suites = [
     }
   },
 
+  // layer-view-keep — 레이어를 바꿔도 보던 위치 그대로, 분해도에서 두 번 눌러 온 요소가 화면 밖이면 가운데로
+  async ({ send, evaluate }) => {
+    const { click, key, center } = io(send, evaluate);
+    await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: null, impact: null, playing: false, step: -1 })`);
+    await evaluate(`${S}.set({ view: { x: -260, y: 40, k: 1.4 } })`);
+    await sleep(80);
+    const tf = () => evaluate(`document.querySelector("#cv > g").getAttribute("transform")`);
+    const v0 = await tf();
+    const nav = await center('#navsvg [data-layer="L2"]');
+    await click(nav.x, nav.y);
+    check("지도에서 레이어를 바꿔도 화면 그대로", (await evaluate(`${S}.layer`)) === "L2" && (await tf()) === v0, await tf());
+    await key("PageUp");
+    check("PageUp 으로 바꿔도 화면 그대로", (await evaluate(`${S}.layer`)) === "L3" && (await tf()) === v0);
+    await evaluate(`${S}.set({ sel: { type: "node", id: "svc-db" } })`);
+    await sleep(80);
+    await evaluate(`[...document.querySelectorAll("#panel .lk")].find(b => b.textContent.includes("db-01")).click()`);
+    await sleep(80);
+    check("패널 관계로 아래 레이어 요소로 가도 화면 그대로(보이면)", (await evaluate(`${S}.layer`)) === "L2" && (await tf()) === v0, (await evaluate(`${S}.layer`)) + " " + (await tf()));
+    // 분해도에서 화면 밖 요소를 두 번 누르면 그 요소를 가운데로
+    await evaluate(`${S}.set({ sel: null, view: { x: -3000, y: -3000, k: 1.4 } })`);
+    await key("e");
+    const tile = await center('#ex [data-id="ups-1"] .etile');
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", x: tile.x, y: tile.y, button: "left", buttons: 1, clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: tile.x, y: tile.y, button: "left", buttons: 0, clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", x: tile.x, y: tile.y, button: "left", buttons: 1, clickCount: 2 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: tile.x, y: tile.y, button: "left", buttons: 0, clickCount: 2 });
+    check("분해도 두 번 누르기 → 그 레이어 편집", await until(async () => (await evaluate(`${S}.mode + "/" + ${S}.layer`)) === "edit/L1", 2000), await evaluate(`${S}.mode + "/" + ${S}.layer`));
+    await sleep(120);
+    const vis = await evaluate(`(() => { const r = document.querySelector('#cv [data-id="ups-1"]').getBoundingClientRect(), c = document.getElementById("cv").getBoundingClientRect(); return r.right > c.left && r.left < c.right && r.bottom > c.top && r.top < c.bottom; })()`);
+    check("화면 밖이던 요소가 가운데로 와서 보인다(배율 그대로)", vis && (await evaluate(`${S}.view.k`)) === 1.4);
+    await evaluate(`${S}.set({ sel: null })`);
+  },
+
   // recent-autosave
   async ({ send, evaluate, docPath }) => {
     const { click, key, center, typeInto } = io(send, evaluate);

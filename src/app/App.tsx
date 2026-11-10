@@ -5,13 +5,14 @@ import { keyAction } from "./core/keymap";
 import { layerIndex, nodeById } from "./core/query";
 import { windowTitle } from "./core/filename";
 import { revealX, zoomAt } from "./core/viewport";
-import { centerOn, stepNode } from "./core/find";
+import { stepNode } from "./core/find";
 import { box } from "./core/geometry";
 import { tr } from "./i18n";
 import { confirmDiscard, inTauri } from "./platform/docio";
 import { isDirty, useEditor } from "./store/editor";
 import { Badge } from "./ui/Badge";
 import { Canvas, fitToStage } from "./ui/Canvas";
+import { revealNode } from "./ui/reveal";
 import { ExportModal } from "./ui/ExportModal";
 import { Explode } from "./ui/Explode";
 import { exportFile, newDocument, openFile, openInitial, saveFile } from "./ui/fileActions";
@@ -165,11 +166,8 @@ export default function App() {
           const id = stepNode(st.doc, st.layer, st.sel?.type === "node" ? st.sel.id : null, action === "nextNode" ? 1 : -1);
           if (!id) break;
           st.select({ type: "node", id });
-          const cv = document.getElementById("cv")?.getBoundingClientRect();
-          const b = box(nodeById(st.doc, id)!);
-          const v = useEditor.getState().view;
           // 화면 밖이면 가운데로
-          if (cv && (b.x1 * v.k + v.x < 0 || b.x0 * v.k + v.x > cv.width || b.y1 * v.k + v.y < 0 || b.y0 * v.k + v.y > cv.height)) st.set({ view: centerOn(st.doc, id, v, { w: cv.width, h: cv.height }) });
+          revealNode(id);
           break;
         }
         case "focusPanel":
