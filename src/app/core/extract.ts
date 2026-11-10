@@ -107,7 +107,12 @@ export function extractDetail(doc: ArchyDoc, id: string): ExtractResult | null {
     for (const st of s.steps) {
       const from = gone.has(st.from) ? id : st.from, to = gone.has(st.to) ? id : st.to;
       if (from === to) continue;
-      steps.push({ ...st, from, to });
+      // 동시 갈래도 같은 규칙 — 옮긴 요소는 고른 요소로, 제자리를 도는 갈래·주 갈래와 겹치는 갈래는 뺀다
+      const also = (st.also ?? [])
+        .map((b) => ({ from: gone.has(b.from) ? id : b.from, to: gone.has(b.to) ? id : b.to }))
+        .filter((b, i, all) => b.from !== b.to && !(b.from === from && b.to === to) && all.findIndex((x) => x.from === b.from && x.to === b.to) === i);
+      const { also: _a, ...main } = st;
+      steps.push(also.length ? { ...main, from, to, also } : { ...main, from, to });
     }
     return { ...s, steps };
   });
@@ -132,7 +137,18 @@ export function extractDetail(doc: ArchyDoc, id: string): ExtractResult | null {
     nodes: childNodes,
     edges: doc.edges.filter((e) => set.has(e.from) && set.has(e.to)),
     links: doc.links.filter((l) => set.has(l.from) && set.has(l.to)),
-    scenarios: doc.scenarios.map((s) => ({ ...s, steps: s.steps.filter((st) => set.has(st.from) && set.has(st.to)) })).filter((s) => s.steps.length),
+    scenarios: doc.scenarios
+      .map((s) => ({
+        ...s,
+        steps: s.steps
+          .filter((st) => set.has(st.from) && set.has(st.to))
+          .map((st) => {
+            const also = st.also?.filter((b) => set.has(b.from) && set.has(b.to));
+            const { also: _a, ...main } = st;
+            return also?.length ? { ...main, also } : main;
+          }),
+      }))
+      .filter((s) => s.steps.length),
   };
   const types = (doc.types ?? []).filter((t) => used.has(t.id));
   if (types.length) child.types = types;

@@ -59,7 +59,11 @@ export function toMarkdown(doc: ArchyDoc, opts: { impactOf?: string } = {}): str
   }
   for (const s of doc.scenarios) {
     out.push(`## 시나리오: ${s.name}`);
-    s.steps.forEach((st, i) => out.push(`${i + 1}. ${name(st.from)} → ${name(st.to)} : ${st.label}`));
+    s.steps.forEach((st, i) => {
+      out.push(`${i + 1}. ${name(st.from)} → ${name(st.to)} : ${st.label}`);
+      // 동시 갈래(병렬) — 같은 단계에서 함께 일어난다
+      for (const b of st.also ?? []) out.push(`   - 동시에: ${name(b.from)} → ${name(b.to)}`);
+    });
     out.push("");
   }
   if (opts.impactOf && nodeById(doc, opts.impactOf)) {

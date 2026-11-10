@@ -85,10 +85,18 @@ export interface Link {
   kind: LinkKind;
 }
 
+/** 같은 단계에서 동시에 나가는 다른 갈래(병렬 흐름) */
+export interface Branch {
+  from: string;
+  to: string;
+}
+
 export interface Step {
   from: string;
   to: string;
   label: string;
+  /** 선택 — 이 단계와 동시에 일어나는 다른 갈래. 없거나 빈 배열이면 단방향(ADR 0002 추가 절) */
+  also?: Branch[];
 }
 
 export interface Scenario {

@@ -3,7 +3,7 @@ import { explodeGeo } from "../core/explode";
 import { nodeInfo } from "../core/custom";
 import { box, groupsBySize, isGroup, pointsAttr, project, projectBox, route } from "../core/geometry";
 import { edgesOfLayer, nodeById, nodesOfLayer } from "../core/query";
-import { centerIso, stepTouches } from "../core/scenario";
+import { centerIso, pulseHits, stepTouches } from "../core/scenario";
 import type { ArchyDoc, Step } from "../core/types";
 import type { Selection } from "../store/editor";
 import { NodeIcon } from "./LayerScene";
@@ -49,7 +49,7 @@ export function ExplodeScene({ doc, flags = {} }: { doc: ArchyDoc; flags?: Explo
               .filter((m) => !isGroup(m))
               .map((m) => {
                 const [cx, cy] = project(m.x, m.y, i, iso);
-                const cls = [sel?.type === "node" && sel.id === m.id ? "sel" : "", impact?.has(m.id) ? "imp" : "", pulse === m.id ? "pulse" : ""].join(" ");
+                const cls = [sel?.type === "node" && sel.id === m.id ? "sel" : "", impact?.has(m.id) ? "imp" : "", pulseHits(flow, pulse, m.id) ? "pulse" : ""].join(" ");
                 if (dense) return <polygon key={m.id} data-id={m.id} className={`etile ${cls}`} points={pointsAttr(projectBox(box(m), i, iso))} />;
                 return (
                   <g key={m.id} data-id={m.id}>

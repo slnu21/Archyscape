@@ -5,7 +5,7 @@ import { tr } from "../i18n";
 import { uLabel } from "../core/rack";
 import { box, groupsBySize, isGroup, pathD, route, type Box } from "../core/geometry";
 import { edgesOfLayer, nodeById, nodesOfLayer } from "../core/query";
-import { stepTouches } from "../core/scenario";
+import { pulseHits, stepTouches } from "../core/scenario";
 import { clipPx } from "../core/text";
 import { refName } from "../core/ref";
 import type { ArchyDoc, ArchyNode, CustomType, Edge, Step } from "../core/types";
@@ -87,7 +87,7 @@ export function LayerScene({ doc, layer, ghost, flags = NONE, attrMode = "hover"
       (f.sel?.type === "node" && f.sel.id === n.id) || f.multi?.includes(n.id) ? "sel" : "",
       f.pending === n.id ? "pend" : "",
       f.impact?.has(n.id) ? "imp" : "",
-      f.pulse === n.id ? "pulse" : "",
+      pulseHits(f.flow, f.pulse, n.id) ? "pulse" : "",
       f.drift?.has(n.id) ? "drift" : "",
       f.broken?.has(n.id) ? "refbad" : "",
     ].join(" ");
