@@ -13,6 +13,7 @@ import { impactOf } from "../core/impact";
 import { edgesOfLayer, layerById, layerIndex, nodeById, nodesOfLayer } from "../core/query";
 import { uLabel } from "../core/rack";
 import { flatPath, isoPath, stepLayer } from "../core/scenario";
+import { isSpeed, nextSpeed, speedLabel, type Speed } from "../core/speed";
 import type { ArchyDoc } from "../core/types";
 import { type ViewerLink, viewerHash } from "../core/viewerHtml";
 import { fit, type View, zoomAt } from "../core/viewport";
@@ -78,6 +79,23 @@ export function Viewer({ doc, initial, fileKey, links = {}, trail = [], onOpen }
   const playingRef = useRef(playing);
   playingRef.current = playing;
   const gapTimer = useRef(0);
+  // 배속은 이 브라우저에만 기억(없어도 동작)
+  const [speed, setSpeedState] = useState<Speed>(() => {
+    try {
+      const v = Number(localStorage.getItem("archyscape.viewer.speed"));
+      return isSpeed(v) ? v : 1;
+    } catch {
+      return 1;
+    }
+  });
+  const setSpeed = (v: Speed) => {
+    setSpeedState(v);
+    try {
+      localStorage.setItem("archyscape.viewer.speed", String(v));
+    } catch {
+      /* 저장 못 해도 이번엔 쓴다 */
+    }
+  };
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 1 });
   const [allAttrs, setAllAttrs] = useState(false);
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -135,7 +153,7 @@ export function Viewer({ doc, initial, fileKey, links = {}, trail = [], onOpen }
       if (!playingRef.current) return;
       if (stepRef.current + 1 < sc.steps.length) goStepRef.current(stepRef.current + 1);
       else setPlaying(false);
-    }, GAP_MS);
+    }, GAP_MS / speed);
   };
   const goStepRef = useRef(goStep);
   goStepRef.current = goStep;
@@ -186,7 +204,7 @@ export function Viewer({ doc, initial, fileKey, links = {}, trail = [], onOpen }
 
   const n = sel ? nodeById(doc, sel) : undefined;
   const pulse = cur && step >= 0 && arrived ? cur.to : null;
-  const flowDot = flowPaths.length > 0 && <FlowRun paths={flowPaths} r={mode === "layer" ? 6 : 4.5} token={`${run}:${mode}`} onArrive={onArrive} />;
+  const flowDot = flowPaths.length > 0 && <FlowRun paths={flowPaths} r={mode === "layer" ? 6 : 4.5} token={`${run}:${mode}`} speed={speed} onArrive={onArrive} />;
   const flags = { sel: n ? { type: "node" as const, id: n.id } : null, impact, flow: cur, pulse, drift };
 
   return (
@@ -234,6 +252,9 @@ export function Viewer({ doc, initial, fileKey, links = {}, trail = [], onOpen }
             </button>
             <button id="vNext" title={tl.next} disabled={step + 1 >= sc.steps.length} onClick={() => (setPlaying(false), goStep(step + 1))}>
               ⏭
+            </button>
+            <button id="vSpeed" title={tl.speedTip} aria-label={`${tl.speedTip} ${speedLabel(speed)}`} onClick={() => setSpeed(nextSpeed(speed))}>
+              {speedLabel(speed)}
             </button>
             <span className="vcap" id="vCap">
               {cur ? `${step + 1}/${sc.steps.length} · ${cur.label || `${nodeById(doc, cur.from)?.name} → ${nodeById(doc, cur.to)?.name}`}` : t.steps(sc.steps.length)}

@@ -348,6 +348,7 @@ export const ko = {
     prev: "이전 단계",
     next: "다음 단계",
     playTip: "재생/정지 (Space)",
+    speedTip: "재생 속도 — 누를 때마다 0.5×·1×·1.5×·2×",
     play: "▶ 재생",
     stop: "⏸ 정지",
     stepPh: (from: string, to: string) => `${from} → ${to} 설명`,

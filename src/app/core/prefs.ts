@@ -2,6 +2,7 @@
 
 import { isLang, type Lang } from "../i18n";
 import type { AttrMode } from "./attrs";
+import { isSpeed, type Speed } from "./speed";
 import { isNavPos, type NavPos, type NavSize } from "./layout";
 
 export const PREFS_FILE = "prefs.json";
@@ -28,6 +29,8 @@ export interface Prefs {
   /** 레이어 지도 자리·크기 — 없으면 아래 오른쪽, 크기는 창 크기를 따른다 */
   navPos?: NavPos;
   navSize?: NavSize;
+  /** 시나리오 재생 배속 — 없으면 1 */
+  playSpeed?: Speed;
 }
 
 export function parsePrefs(text: string | null): Prefs {
@@ -46,6 +49,7 @@ export function parsePrefs(text: string | null): Prefs {
     if (typeof raw?.paletteRail === "boolean") out.paletteRail = raw.paletteRail;
     if (isNavPos(raw?.navPos)) out.navPos = raw.navPos;
     if (raw?.navSize === "s" || raw?.navSize === "l") out.navSize = raw.navSize;
+    if (isSpeed(raw?.playSpeed)) out.playSpeed = raw.playSpeed;
     return out;
   } catch {
     return {};

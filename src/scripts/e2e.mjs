@@ -222,7 +222,7 @@ const suites = [
   },
 
   // layer-nav + flow-playback
-  async ({ send, evaluate }) => {
+  async ({ send, evaluate, tmp }) => {
     const { click, key, center, mouse, dragTo, typeInto } = io(send, evaluate);
     // 레이어 간 관계 — 아래 레이어 어디든(L3 → L1 건너뛰기)
     await evaluate(`${S}.set({ layer: 'L3', sel: { type: 'node', id: 'svc-web' } })`);
@@ -295,21 +295,39 @@ const suites = [
     const chip2 = await center('#chips [data-step="1"]');
     await click(chip2.x, chip2.y);
     await sleep(250);
-    check("같은 레이어 단계에서 흐름 점이 보인다", (await evaluate(`getComputedStyle(document.querySelector('#cv .flowdot')).display`)) !== "none");
+    check("같은 레이어 단계에서 흐름 점이 보인다", (await evaluate(`[...document.querySelectorAll('#cv .flowdot > g')].some(g => g.style.display !== "none")`)) === true);
     check("지나는 연결이 강조된다", (await evaluate(`document.querySelectorAll('#scene .edge.flowing').length`)) === 1);
 
     // 전체 재생(Space) — 끝까지 가면 멈춘다
     await evaluate(`${S}.set({ step: -1 })`);
     await key(" ");
     check("Space 로 재생 시작", (await evaluate(`${S}.playing`)) === true);
+    let t0 = Date.now();
     check("끝까지 재생하면 마지막 단계에서 멈춘다", await until(async () => (await evaluate(`${S}.playing + '/' + ${S}.step`)) === "false/9", 20000), await evaluate(`${S}.playing + '/' + ${S}.step`));
+    const t1x = Date.now() - t0;
+
+    // 배속 — 1× → 1.5× → 2×: 같은 시나리오가 눈에 띄게 빨리 끝난다, 다시 켜도 기억
+    const sp = await center("#bSpeed");
+    await click(sp.x, sp.y);
+    await click(sp.x, sp.y);
+    check("배속 단추 1× → 1.5× → 2×", (await evaluate(`document.getElementById("bSpeed").textContent`)) === "2×");
+    await evaluate(`${S}.set({ step: -1 })`);
+    await key(" ");
+    t0 = Date.now();
+    await until(async () => (await evaluate(`${S}.playing + '/' + ${S}.step`)) === "false/9", 20000);
+    const t2x = Date.now() - t0;
+    check("2× 는 1× 보다 빨리 끝난다", t2x < t1x * 0.7, `1× ${t1x}ms · 2× ${t2x}ms`);
+    check("배속은 설정 파일에 남는다", await until(async () => JSON.parse(fs.readFileSync(path.join(tmp, "state", "prefs.json"), "utf8")).playSpeed === 2, 2000));
+    await click(sp.x, sp.y);
+    await click(sp.x, sp.y);
+    check("2× → 0.5× → 1× 로 돈다", (await evaluate(`document.getElementById("bSpeed").textContent`)) === "1×");
 
     // 분해도에서도 재생
     await key("e");
     const c0 = await center('#chips [data-step="0"]');
     await click(c0.x, c0.y);
     await sleep(250);
-    check("분해도에서 흐름 점이 움직인다", (await evaluate(`getComputedStyle(document.querySelector('#ex .flowdot')).display`)) !== "none");
+    check("분해도에서 흐름 점이 움직인다", (await evaluate(`[...document.querySelectorAll('#ex .flowdot > g')].some(g => g.style.display !== "none")`)) === true);
     await key("e");
 
     // 시나리오 만들기 = 바로 ● 기록: 요소를 차례로 고르면 단계(레이어 간 포함), 연결을 고르면 그 연결

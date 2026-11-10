@@ -8,6 +8,7 @@
 
 ## 2026-11-10
 
+- [(02) play-speed — 재생 배속 0.5·1·1.5·2×(core/speed, 타임라인 #bSpeed, prefs.json playSpeed 기억, 뷰어 #vSpeed localStorage). 이동·건너뛰기·쉼 모두 배속. vitest 327 · e2e OK(365)](2026-11-10-02-play-speed.md)
 - [(01) viewer-explode — 내보낸 뷰어: 분해도 휠 확대·끌기·두 번 맞춤(앱과 공용 ui/useExplodeView), 재생 점(레이어·분해도, 도착해야 깜빡임). 흐름 점을 스토어와 뗀 ui/FlowRun(여러 점·배속·프레임 콜백). vitest 323 · e2e OK(361)](2026-11-10-01-viewer-explode.md)
 
 ## 2026-11-09

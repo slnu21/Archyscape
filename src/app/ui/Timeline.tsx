@@ -7,7 +7,8 @@ import { useEditor } from "../store/editor";
 import { playStep, resetPlayback, stepBy, togglePlay } from "./playback";
 import { Hint } from "./Hint";
 import { startRecord, stopRecord, useRecord } from "./record";
-import { chooseFold, useSession } from "./session";
+import { chooseFold, choosePlaySpeed, useSession } from "./session";
+import { nextSpeed, speedLabel } from "../core/speed";
 
 /** 시나리오 타임라인 — 고르기·재생·● 기록·단계 편집 */
 export function Timeline() {
@@ -25,6 +26,7 @@ export function Timeline() {
   const [dropAt, setDropAt] = useState<number | null>(null);
   const chipsRef = useRef<HTMLDivElement>(null);
   const folded = useSession((s) => s.tlFolded);
+  const speed = useSession((s) => s.playSpeed);
   const sc = doc.scenarios.find((s) => s.id === scenarioId) ?? null;
   const cur = sc?.steps[step];
   const t = tr().timeline;
@@ -145,6 +147,11 @@ export function Timeline() {
         <button id="bNext" title={t.next} aria-label={t.next} disabled={!sc?.steps.length} onClick={() => stepBy(1)}>
           ⏭
         </button>
+        {sc && (
+          <button id="bSpeed" className="speed" title={t.speedTip} aria-label={`${t.speedTip} ${speedLabel(speed)}`} onClick={() => void choosePlaySpeed(nextSpeed(speed))}>
+            {speedLabel(speed)}
+          </button>
+        )}
         {cur && !playing && !folded ? (
           <input
             id="stepLabel"
