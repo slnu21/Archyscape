@@ -8,7 +8,7 @@
 
 ## 2026-11-10
 
-- [(07) release-0-3-0 — v0.3.0 로컬 설치 파일(버전 동기·relnotes ko+en·release\ 갱신). 태그·GitHub 릴리스·push 는 확인 대기. vitest 349 · cargo 14 · e2e OK(389)](2026-11-10-07-release-0-3-0.md)
+- [(07) release-0-3-0 — v0.3.0 로컬 설치 파일(버전 동기·relnotes ko+en·release\ 갱신). main push·태그·GitHub 릴리스. vitest 349 · cargo 14 · e2e OK(389)](2026-11-10-07-release-0-3-0.md)
 - [(06) drift-above — 레이어 바 ⚙ 어긋남 숫자 → "어긋남 n" 글, ↑ 위에 만들기 ▾ 로 위 레이어 고르기(건너뛰면 레이어 종류 따라 — 물리 서버 → 서비스 레이어 컨테이너, core/anchor.aboveTypeOn·layersAbove). vitest 349 · e2e OK(389)](2026-11-10-06-drift-above.md)
 - [(05) flow-branch — 시나리오 동시 갈래 Step.also(ADR 0002 추가 절): ● 기록 중 Shift+클릭 = 같은 출발점 갈래, 분해도 점 여러 개 동시, 편집 화면은 주 갈래 레이어 + 지도 ⑂n, 칩 ⑂n·갈래 목록 ✕, MD·CLI·매뉴얼. vitest 345 · e2e OK(385)](2026-11-10-05-flow-branch.md)
 - [(04) layer-view-keep — 레이어 전환 시 화면 이동 재현 조사(지도·키·패널 관계 이동 모두 transform 같음 → 재현 순서 재문의), 분해도 두 번 누르기로 온 요소가 화면 밖이면 가운데(core/viewport.offscreen, ui/reveal). 회귀 e2e. vitest 331 · e2e OK(375)](2026-11-10-04-layer-view-keep.md)
