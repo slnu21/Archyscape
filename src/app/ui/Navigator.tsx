@@ -22,7 +22,7 @@ export function Navigator() {
   const set = useEditor((s) => s.set);
   const apply = useEditor((s) => s.apply);
   const impact = useMemo(() => (impactId ? impactOf(doc, impactId) : null), [doc, impactId]);
-  // 재생 중인 단계의 동시 갈래가 다른 레이어로 가면 그 레이어에 ⑂ 표시(편집 화면은 한 레이어만 보이므로)
+  // 재생 중인 단계의 동시 갈래가 다른 레이어로 가면 그 레이어에 ∥ 표시(편집 화면은 한 레이어만 보이므로)
   const flow = useEditor((s) => (s.step >= 0 ? s.doc.scenarios.find((x) => x.id === s.scenario)?.steps[s.step] : undefined));
   const forks = useMemo(() => offLayerBranches(doc, flow, layer), [doc, flow, layer]);
   const folded = useSession((s) => s.navFolded);
@@ -122,7 +122,7 @@ export function Navigator() {
                   <title>{tr().timeline.forkTip}</title>
                   <circle className="fb" cx={rx + (ic > 0 ? 20 : 2)} cy={ry - 9} r={7} />
                   <text className="fbt" x={rx + (ic > 0 ? 20 : 2)} y={ry - 5.8}>
-                    ⑂{forks.get(L.id)}
+                    ∥{forks.get(L.id)}
                   </text>
                 </g>
               )}

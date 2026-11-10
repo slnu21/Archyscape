@@ -842,7 +842,7 @@ const suites = [
     await evaluate(`${S}.set({ sel: null })`);
   },
 
-  // flow-branch — ● 기록 중 Shift+클릭 = 같은 출발점 동시 갈래, 재생하면 점이 함께, 다른 레이어 갈래는 지도에 ⑂
+  // flow-branch — ● 기록 중 Shift+클릭 = 같은 출발점 동시 갈래, 재생하면 점이 함께, 다른 레이어 갈래는 지도에 ∥
   async ({ send, evaluate }) => {
     const { click, key, center } = io(send, evaluate);
     await evaluate(`${S}.set({ mode: "edit", layer: "L1", sel: null, impact: null, playing: false, step: -1 })`);
@@ -871,12 +871,12 @@ const suites = [
     check("분해도에서 Shift+클릭 — 다른 레이어 갈래", JSON.parse(await st0()).also?.length === 2, await st0());
     await key("e");
     await key("Escape");
-    check("칩에 갈래 수 ⑂3", String(await evaluate(`document.querySelector('#chips [data-step="0"] .fork')?.textContent`)) === "⑂3");
-    // 편집 화면 재생 — 이 레이어 갈래 둘은 점 둘, L2 갈래는 지도에 ⑂1
+    check("칩에 갈래 수 ∥3", String(await evaluate(`document.querySelector('#chips [data-step="0"] .fork')?.textContent`)) === "∥3");
+    // 편집 화면 재생 — 이 레이어 갈래 둘은 점 둘, L2 갈래는 지도에 ∥1
     await press('#chips [data-step="0"]');
     await sleep(200);
     check("편집 화면 — 같은 레이어 갈래마다 점(2)", (await evaluate(`[...document.querySelectorAll('#cv .flowdot > g')].filter(g => g.style.display !== "none").length`)) === 2);
-    check("다른 레이어 갈래는 레이어 지도에 ⑂", String(await evaluate(`document.querySelector('#navsvg [data-layer="L2"] .fork')?.textContent`)).includes("⑂1"));
+    check("다른 레이어 갈래는 레이어 지도에 ∥", String(await evaluate(`document.querySelector('#navsvg [data-layer="L2"] .fork')?.textContent`)).includes("∥1"));
     check("주 갈래가 도착하면 갈래 도착지도 깜빡임", await until(async () => (await evaluate(`["sw-core","ws-01"].every(id => document.querySelector('#scene [data-id="' + id + '"]')?.classList.contains("pulse"))`)) === true, 3000));
     check("고른 단계의 갈래 목록", (await evaluate(`document.querySelectorAll('#tlBranches .br').length`)) === 2);
     // 분해도 재생 — 갈래 셋 모두 점

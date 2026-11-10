@@ -204,7 +204,7 @@ export function Viewer({ doc, initial, fileKey, links = {}, trail = [], onOpen }
 
   const n = sel ? nodeById(doc, sel) : undefined;
   const pulse = cur && step >= 0 && arrived ? cur.to : null;
-  /** 레이어 화면에서 다른 레이어로 가는 동시 갈래 — 레이어 목록에 ⑂ 표시 */
+  /** 레이어 화면에서 다른 레이어로 가는 동시 갈래 — 레이어 목록에 ∥ 표시 */
   const forks = mode === "layer" && cur && step >= 0 ? offLayerBranches(doc, cur, layer) : null;
   const flowDot = flowPaths.length > 0 && <FlowRun paths={flowPaths} r={mode === "layer" ? 6 : 4.5} token={`${run}:${mode}`} speed={speed} onArrive={onArrive} onFrame={mode === "explode" && follow ? ex.follow : undefined} />;
   const flags = { sel: n ? { type: "node" as const, id: n.id } : null, impact, flow: cur, pulse, drift };
@@ -264,7 +264,7 @@ export function Viewer({ doc, initial, fileKey, links = {}, trail = [], onOpen }
               </label>
             )}
             <span className="vcap" id="vCap">
-              {cur ? `${step + 1}/${sc.steps.length} · ${cur.label || `${nodeById(doc, cur.from)?.name} → ${nodeById(doc, cur.to)?.name}`}${cur.also?.length ? ` · ⑂${cur.also.length + 1}` : ""}` : t.steps(sc.steps.length)}
+              {cur ? `${step + 1}/${sc.steps.length} · ${cur.label || `${nodeById(doc, cur.from)?.name} → ${nodeById(doc, cur.to)?.name}`}${cur.also?.length ? ` · ∥${cur.also.length + 1}` : ""}` : t.steps(sc.steps.length)}
             </span>
           </div>
         )}
@@ -293,7 +293,7 @@ export function Viewer({ doc, initial, fileKey, links = {}, trail = [], onOpen }
                 </b>
                 <span className="meta">
                   {t.layerMeta(layerKindLabel(L.kind), nodesOfLayer(doc, L.id).length, cnt)}
-                  {forks?.get(L.id) ? <b className="vfork" title={tl.forkTip}> ⑂ {forks.get(L.id)}</b> : null}
+                  {forks?.get(L.id) ? <b className="vfork" title={tl.forkTip}> ∥ {forks.get(L.id)}</b> : null}
                 </span>
               </button>
             );
