@@ -188,6 +188,7 @@ export const en: Dict = {
     below: (li: number) => (li > 0 ? `Directly below (L${li - 1})` : "Directly below (none)"),
     off: "Off",
     layerSet: "Layer settings (name, kind, order)",
+    driftBadge: (n: number) => `${n} off anchor`,
   },
 
   canvas: {
@@ -291,6 +292,7 @@ export const en: Dict = {
     noEdges: "None — connect with the connector tool (C)",
     above: (li: number, type: string) => `↑ Create a ${type} on the layer above (L${li})`,
     aboveTip: "Create it at the same spot on the layer above and relate it",
+    aboveMore: "Create on another layer above — you can skip layers (e.g. a Docker container right on a physical server)",
     impact: "Impact",
     edge: "Selected connection",
     label: "Label",

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { aboveType, createAbove, suggestLinkKind } from "../core/anchor";
+import { aboveType, aboveTypeOn, createAbove, layersAbove, suggestLinkKind } from "../core/anchor";
 import { defaultLinkTarget, linkTargets } from "../core/linkTargets";
 import * as C from "../core/commands";
 import { customTypes, nodeInfo, setNodeCustom } from "../core/custom";
@@ -310,16 +310,19 @@ function NodeSection({ id }: { id: string }) {
   const hasEps = endpointsOf(n).length > 0;
   /** 상세 파일 칸 — 연결이 없으면 칩을 눌러야 펼친다 */
   const [refOpen, setRefOpen] = useState(false);
-  const makeAbove = () => {
+  /** 위에 만들기 — up 이 없으면 바로 위 레이어, 있으면 그 레이어(건너뛰기: 물리 서버 위 Docker 등) */
+  const makeAbove = (up = above?.id) => {
     let made: string | null = null;
     apply((d) => {
-      const r = createAbove(d, n.id);
+      const r = createAbove(d, n.id, up);
       made = r.id;
       // 이미 위에 놓인 게 있으면 격자로 나란히(앵커가 커진다)
       return r.id ? fitStack(r.doc, n.id) : r.doc;
     });
-    if (made && above) set({ layer: above.id, sel: { type: "node", id: made } });
+    if (made && up) set({ layer: up, sel: { type: "node", id: made } });
   };
+  const ups = layersAbove(doc, n.id);
+  const [aboveOpen, setAboveOpen] = useState(false);
 
   return (
     <section>
@@ -340,9 +343,16 @@ function NodeSection({ id }: { id: string }) {
           {t.impact}
         </button>
         {above && (
-          <button className="btn" id="pAbove" title={`${t.above(nli + 1, typeLabel(aboveType(n.type)))} — ${t.aboveTip}`} onClick={makeAbove}>
-            {t.aboveShort(nli + 1, typeLabel(aboveType(n.type)))}
-          </button>
+          <span className="split">
+            <button className="btn" id="pAbove" title={`${t.above(nli + 1, typeLabel(aboveType(n.type)))} — ${t.aboveTip}`} onClick={() => makeAbove()}>
+              {t.aboveShort(nli + 1, typeLabel(aboveType(n.type)))}
+            </button>
+            {ups.length > 1 && (
+              <button className="btn more" id="pAboveMore" title={t.aboveMore} aria-label={t.aboveMore} aria-expanded={aboveOpen} onClick={() => setAboveOpen(!aboveOpen)}>
+                ▾
+              </button>
+            )}
+          </span>
         )}
         {canArrangeInside(doc, n.id) && (
           <button
@@ -361,6 +371,15 @@ function NodeSection({ id }: { id: string }) {
           {c.delete}
         </button>
       </div>
+      {aboveOpen && ups.length > 1 && (
+        <div className="abovemenu" id="pAboveMenu" role="menu">
+          {ups.map((L) => (
+            <button key={L.id} className="lk" role="menuitem" data-layer={L.id} onClick={() => (setAboveOpen(false), makeAbove(L.id))}>
+              ↑ L{layerIndex(doc, L.id)} · {L.name} <span className="rel">{typeLabel(aboveTypeOn(doc, n, L.id))}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <dl className="kv">
         <dt>{c.kind}</dt>
         <dd>

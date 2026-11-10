@@ -55,7 +55,8 @@ export function Badge() {
           aria-pressed={layerPanel}
           onClick={() => set({ layerPanel: !layerPanel })}
         >
-          ⚙{drifted > 0 && <span> {drifted}</span>}
+          {/* 숫자만으로는 무엇인지 몰라서 글로 — 누르면 레이어 설정에 어긋난 요소 목록 */}
+          ⚙{drifted > 0 && <span> {t.driftBadge(drifted)}</span>}
         </button>
       )}
       {mode === "edit" && (
