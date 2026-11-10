@@ -8,6 +8,7 @@ import { ExplodeScene } from "./ExplodeScene";
 import { FlowDot } from "./FlowDot";
 import { EXPLODE_ISO } from "./theme";
 import { useExplodeView } from "./useExplodeView";
+import { useSession } from "./session";
 
 export { ExplodeScene } from "./ExplodeScene";
 
@@ -25,6 +26,7 @@ export function Explode() {
   const flow = doc.scenarios.find((s) => s.id === scenario)?.steps[step] ?? null;
   const base = explodeBounds(doc.layers.length, explodeGeo(doc, EXPLODE_ISO));
   const view = useExplodeView(base);
+  const followDot = useSession((s) => s.followDot);
 
   const onClick = (ev: React.MouseEvent) => {
     if (view.dragged()) return;
@@ -59,7 +61,7 @@ export function Explode() {
       {...view.handlers}
     >
       <ExplodeScene doc={doc} flags={{ layer, sel, impact, flow, pulse }} />
-      <FlowDot mode="explode" />
+      <FlowDot mode="explode" onFrame={followDot ? view.follow : undefined} />
     </svg>
   );
 }

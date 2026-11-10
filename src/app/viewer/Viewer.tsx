@@ -98,6 +98,7 @@ export function Viewer({ doc, initial, fileKey, links = {}, trail = [], onOpen }
   };
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 1 });
   const [allAttrs, setAllAttrs] = useState(false);
+  const [follow, setFollow] = useState(true);
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
   const attrMode = allAttrs ? "always" : "hover";
   const svgRef = useRef<SVGSVGElement>(null);
@@ -204,7 +205,7 @@ export function Viewer({ doc, initial, fileKey, links = {}, trail = [], onOpen }
 
   const n = sel ? nodeById(doc, sel) : undefined;
   const pulse = cur && step >= 0 && arrived ? cur.to : null;
-  const flowDot = flowPaths.length > 0 && <FlowRun paths={flowPaths} r={mode === "layer" ? 6 : 4.5} token={`${run}:${mode}`} speed={speed} onArrive={onArrive} />;
+  const flowDot = flowPaths.length > 0 && <FlowRun paths={flowPaths} r={mode === "layer" ? 6 : 4.5} token={`${run}:${mode}`} speed={speed} onArrive={onArrive} onFrame={mode === "explode" && follow ? ex.follow : undefined} />;
   const flags = { sel: n ? { type: "node" as const, id: n.id } : null, impact, flow: cur, pulse, drift };
 
   return (
@@ -256,6 +257,11 @@ export function Viewer({ doc, initial, fileKey, links = {}, trail = [], onOpen }
             <button id="vSpeed" title={tl.speedTip} aria-label={`${tl.speedTip} ${speedLabel(speed)}`} onClick={() => setSpeed(nextSpeed(speed))}>
               {speedLabel(speed)}
             </button>
+            {mode === "explode" && (
+              <label className="vattrs" title={tr().badge.followTip}>
+                <input id="vFollow" type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> {tr().badge.follow}
+              </label>
+            )}
             <span className="vcap" id="vCap">
               {cur ? `${step + 1}/${sc.steps.length} · ${cur.label || `${nodeById(doc, cur.from)?.name} → ${nodeById(doc, cur.to)?.name}`}` : t.steps(sc.steps.length)}
             </span>

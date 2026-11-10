@@ -158,6 +158,8 @@ export const ko = {
   },
 
   badge: {
+    follow: "점 따라가기",
+    followTip: "분해도를 확대해 둔 채 재생하면 흐름 점을 화면 가운데에 두고 따라간다",
     explodeTip: "평면 이름을 누르면 그 레이어 편집으로 · 요소를 두 번 누르면 그 자리로 · 휠 확대 · 빈 곳 끌어 이동 · 빈 곳 두 번 = 맞춤",
     connectTo: "연결할 대상 요소를 클릭",
     connectFrom: "연결 시작 요소를 클릭",

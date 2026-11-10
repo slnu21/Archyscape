@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layerBounds, panRect, pixelSize, viewBoxAttr, zoomRect } from "./bounds";
+import { followRect, layerBounds, panRect, pixelSize, viewBoxAttr, zoomRect } from "./bounds";
 import { blankDoc, sampleDoc } from "./sample";
 
 describe("layerBounds", () => {
@@ -37,4 +37,12 @@ describe("zoomRect · panRect", () => {
     expect(zoomRect(base, 0, 0, 0.01, base).w).toBe(1500);
   });
   it("끌기", () => expect(panRect(base, 10, -5)).toEqual({ x: -10, y: 5, w: 1000, h: 500 }));
+  it("따라가기 — k=1 이면 점이 가운데, 크기는 그대로", () => {
+    expect(followRect(base, [900, 400])).toEqual({ x: 400, y: 150, w: 1000, h: 500 });
+  });
+  it("따라가기 — k 만큼만 다가간다(부드럽게)", () => {
+    const r = followRect(base, [700, 250], 0.5);
+    expect(r).toEqual({ x: 100, y: 0, w: 1000, h: 500 });
+    expect(followRect(base, [500, 250], 0.3)).toEqual(base);
+  });
 });

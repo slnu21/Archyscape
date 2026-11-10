@@ -40,9 +40,11 @@ interface SessionState {
   navSize: NavSize | null;
   /** 시나리오 재생 배속 */
   playSpeed: Speed;
+  /** 분해도 점 따라가기 */
+  followDot: boolean;
 }
 
-export const useSession = create<SessionState>(() => ({ recent: [], library: [], offer: null, attrMode: "hover", vncViewer: null, hideIp: false, navFolded: false, tlFolded: false, introDone: true, panelPinned: false, paletteRail: false, navPos: "br", navSize: null, playSpeed: 1 }));
+export const useSession = create<SessionState>(() => ({ recent: [], library: [], offer: null, attrMode: "hover", vncViewer: null, hideIp: false, navFolded: false, tlFolded: false, introDone: true, panelPinned: false, paletteRail: false, navPos: "br", navSize: null, playSpeed: 1, followDot: true }));
 
 /** 마지막으로 복구본에 쓴 문서들 — 같은 문서를 다시 쓰지 않게 */
 let written: ArchyDoc[] | null = null;
@@ -124,7 +126,7 @@ export async function dismissRecovery() {
 export async function loadPrefs() {
   const p = parsePrefs(await readState(PREFS_FILE));
   setLang(p.lang ?? detectLang(navigator.language));
-  useSession.setState({ attrMode: p.attrMode ?? "hover", vncViewer: p.vncViewer ?? null, hideIp: !!p.hideIp, navFolded: !!p.navFolded, tlFolded: !!p.tlFolded, introDone: !!p.introDone, panelPinned: !!p.panelPinned, paletteRail: !!p.paletteRail, navPos: p.navPos ?? "br", navSize: p.navSize ?? null, playSpeed: p.playSpeed ?? 1 });
+  useSession.setState({ attrMode: p.attrMode ?? "hover", vncViewer: p.vncViewer ?? null, hideIp: !!p.hideIp, navFolded: !!p.navFolded, tlFolded: !!p.tlFolded, introDone: !!p.introDone, panelPinned: !!p.panelPinned, paletteRail: !!p.paletteRail, navPos: p.navPos ?? "br", navSize: p.navSize ?? null, playSpeed: p.playSpeed ?? 1, followDot: p.followDot ?? true });
 }
 
 /** 설정 한 가지를 바꾸고 기억한다 */
@@ -153,6 +155,11 @@ export async function chooseLayout(patch: { panelPinned?: boolean; paletteRail?:
 export async function choosePlaySpeed(playSpeed: Speed) {
   useSession.setState({ playSpeed });
   await savePref({ playSpeed });
+}
+
+export async function chooseFollowDot(followDot: boolean) {
+  useSession.setState({ followDot });
+  await savePref({ followDot });
 }
 
 export async function chooseAttrMode(attrMode: AttrMode) {

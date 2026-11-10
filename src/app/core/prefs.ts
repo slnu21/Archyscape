@@ -31,6 +31,8 @@ export interface Prefs {
   navSize?: NavSize;
   /** 시나리오 재생 배속 — 없으면 1 */
   playSpeed?: Speed;
+  /** 분해도를 확대해 둔 채 재생하면 점을 따라 화면 이동 — 없으면 켬 */
+  followDot?: boolean;
 }
 
 export function parsePrefs(text: string | null): Prefs {
@@ -50,6 +52,7 @@ export function parsePrefs(text: string | null): Prefs {
     if (isNavPos(raw?.navPos)) out.navPos = raw.navPos;
     if (raw?.navSize === "s" || raw?.navSize === "l") out.navSize = raw.navSize;
     if (isSpeed(raw?.playSpeed)) out.playSpeed = raw.playSpeed;
+    if (typeof raw?.followDot === "boolean") out.followDot = raw.followDot;
     return out;
   } catch {
     return {};
