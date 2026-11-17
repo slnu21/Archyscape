@@ -127,6 +127,7 @@ export const en: Dict = {
     error: (msg: string) => `Error: ${msg}`,
     reloaded: (name: string) => `Reloaded ${name} · this can't be undone with Ctrl+Z`,
     reloadFailed: (msg: string) => `Can't reload — ${msg}`,
+    notOpenHere: (name: string) => `This file wasn't opened in this tab — open it again from File ▾ › Open: ${name}`,
   },
 
   zoom: { in: "Zoom in", out: "Zoom out", fit: "Fit to screen (F)" },
@@ -468,7 +469,8 @@ export const en: Dict = {
     viewerFilter: "Programs",
     opened: (label: string, prog: string) => `Opening ${label} (${prog}) — sign in there`,
     failed: (msg: string) => `Can't open the connection — ${msg}`,
-    appOnly: "Can't open from a browser — use the app",
+    appOnly: "SSH, RDP and VNC open in the desktop app (on the web: right-click › Copy address)",
+    browser: "new tab",
     none: "No connections — add one with ＋ Connection in the panel",
     menuAdd: "＋ Add connection",
     copy: "Copy address",

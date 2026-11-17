@@ -30,3 +30,4 @@ Thumbs.db
 src/src-tauri/.cargo/
 src/viewer-dist/
 src/cli-dist/
+src/web-dist/

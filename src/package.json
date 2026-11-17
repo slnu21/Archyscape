@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "npm run build:viewer && npm run build:cli && vite",
     "build": "tsc && npm run build:viewer && npm run build:cli && vite build",
+    "build:web": "tsc && npm run build:viewer && npm run build:cli && vite build --mode web",
+    "preview:web": "vite preview --mode web",
+    "e2e:web": "node scripts/web-e2e.mjs",
     "build:viewer": "vite build -c vite.viewer.config.ts",
     "build:cli": "vite build -c vite.cli.config.ts",
     "cli": "node cli-dist/archyscape.mjs",

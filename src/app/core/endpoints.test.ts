@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { runCli } from "../cli/commands";
 import { addAttr } from "./attrs";
-import { addEndpoint, endpointLabel, endpointProblem, endpointTarget, removeEndpoint, updateEndpoint, validEndpoints, validHost, validUser } from "./endpoints";
+import { addEndpoint, endpointLabel, endpointProblem, endpointTarget, removeEndpoint, updateEndpoint, validEndpoints, validHost, validUser, webUrl } from "./endpoints";
 import { toMarkdown } from "./exporter";
 import { parsePrefs, serializePrefs } from "./prefs";
 import { nodeById } from "./query";
@@ -109,5 +109,15 @@ describe("접속 추가 — 속성의 IP 로 호스트를 미리 채운다", () 
     expect(addEndpoint(withIp, "ups-1").nodes.find((n) => n.id === "ups-1")!.endpoints).toEqual([{ kind: "ssh", host: "10.0.0.9" }]);
     const bad = { ...base, nodes: base.nodes.map((n) => (n.id === "ups-1" ? { ...n, attrs: [{ key: "ip", value: "모름" }] } : n)) };
     expect(addEndpoint(bad, "ups-1").nodes.find((n) => n.id === "ups-1")!.endpoints).toEqual([{ kind: "ssh", host: "" }]);
+  });
+});
+
+describe("웹 관리 화면 주소(웹판 새 탭) — Rust launch.rs 와 같은 규칙", () => {
+  it("기본 https, 80·8080 은 http, 기본 포트 생략, IPv6 대괄호", () => {
+    expect(webUrl({ kind: "web", host: "idrac-01" })).toBe("https://idrac-01/");
+    expect(webUrl({ kind: "web", host: "10.0.0.1", port: 80 })).toBe("http://10.0.0.1/");
+    expect(webUrl({ kind: "web", host: "10.0.0.1", port: 8080 })).toBe("http://10.0.0.1:8080/");
+    expect(webUrl({ kind: "web", host: "10.0.0.1", port: 8443 })).toBe("https://10.0.0.1:8443/");
+    expect(webUrl({ kind: "web", host: "fe80::1" })).toBe("https://[fe80::1]/");
   });
 });

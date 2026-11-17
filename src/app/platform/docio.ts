@@ -1,5 +1,6 @@
 // 파일 입출력 브리지. Tauri 에서는 대화상자 + Rust 커맨드(파일 I/O 는 Rust 로 — CLAUDE.md),
-// 브라우저(dev 서버)에서는 파일 선택 input 과 다운로드로 대신한다.
+// 브라우저(웹판)에서는 File System Access API(크롬·엣지, webfs.ts)로 열고 그 자리에 저장하고,
+// 그것이 없는 브라우저는 파일 선택 input 과 다운로드로 대신한다.
 
 import { invoke } from "@tauri-apps/api/core";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
@@ -7,10 +8,13 @@ import { DOC_EXT, ensureExt, safeFileStem } from "../core/filename";
 import { tr } from "../i18n";
 import { parseDoc, serializeDoc } from "../core/serialize";
 import type { ArchyDoc } from "../core/types";
+import * as webfs from "./webfs";
 
 export const inTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 const docFilter = () => [{ name: tr().doc.fileFilter, extensions: [DOC_EXT] }];
+/** 웹판 피커의 파일 종류 — .archyscape 는 JSON */
+const webDocTypes = () => [{ description: tr().doc.fileFilter, accept: { "application/json": [`.${DOC_EXT}`] } }];
 
 /** 연결할 다른 저장 파일 고르기 — 경로만(읽지 않음). 브라우저에서는 경로를 알 수 없어 null */
 export async function pickDocPath(): Promise<string | null> {
@@ -66,13 +70,17 @@ export async function openDocument(): Promise<{ doc: ArchyDoc; path: string | nu
     if (!path || Array.isArray(path)) return null;
     return { doc: await readDocument(path), path };
   }
+  if (webfs.hasFilePicker()) {
+    const r = await webfs.pickOpen(webDocTypes());
+    return r && { doc: parseOrThrow(r.text, r.name), path: r.path };
+  }
   const file = await pickBrowserFile(`.${DOC_EXT},application/json`);
   if (!file) return null;
   return { doc: parseOrThrow(await file.text(), file.name), path: null };
 }
 
 export async function readDocument(path: string): Promise<ArchyDoc> {
-  const text = await invoke<string>("read_text_file", { path });
+  const text = inTauri() ? await invoke<string>("read_text_file", { path }) : await webfs.readText(path);
   return parseOrThrow(text, path);
 }
 
@@ -81,6 +89,13 @@ export async function saveDocument(doc: ArchyDoc, path: string | null, saveAs = 
   const text = serializeDoc(doc);
   if (!inTauri()) {
     const name = `${safeFileStem(doc.title)}.${DOC_EXT}`;
+    if (webfs.hasFilePicker()) {
+      // 이 탭에서 연(저장한) 파일이면 그 자리에, 아니면 저장 대화상자
+      const target = !saveAs && webfs.handleOf(path) ? path! : await webfs.pickSave(name, webDocTypes());
+      if (!target) return null;
+      await webfs.writeData(target, text);
+      return target;
+    }
     download(name, text, "application/json");
     return name;
   }
@@ -103,6 +118,7 @@ export async function pickSaveDocPath(defaultPath: string): Promise<string | nul
 
 /** 문서를 그 경로에 쓴다(묻지 않음) */
 export async function writeDocument(doc: ArchyDoc, path: string): Promise<void> {
+  if (!inTauri()) return webfs.writeData(path, serializeDoc(doc));
   await invoke("write_text_file", { path, contents: serializeDoc(doc) });
 }
 
@@ -158,9 +174,9 @@ export async function confirmDiscard(): Promise<boolean> {
   return window.confirm(msg);
 }
 
-/** 파일을 마지막으로 고친 시각(ms) — 브라우저에선 알 수 없어 null */
+/** 파일을 마지막으로 고친 시각(ms) — 브라우저는 이 탭에서 연 파일 핸들만(그 밖은 null) */
 export async function fileMtime(path: string): Promise<number | null> {
-  if (!inTauri()) return null;
+  if (!inTauri()) return webfs.mtime(path);
   try {
     return (await invoke<number | null>("file_mtime", { path })) ?? null;
   } catch {

@@ -37,6 +37,15 @@ export function endpointTarget(e: Endpoint): string {
   return `${e.kind === "ssh" && e.user ? `${e.user}@` : ""}${h}${port}`;
 }
 
+/** 웹 관리 화면 주소 — Rust launch.rs 의 "web" 과 같은 규칙(80·8080 = http, 그 밖 https, 기본 포트는 생략) */
+export function webUrl(e: Endpoint): string {
+  const port = e.port ?? DEFAULT_PORT.web;
+  const scheme = port === 80 || port === 8080 ? "http" : "https";
+  const h = e.host.includes(":") && !e.host.startsWith("[") ? `[${e.host}]` : e.host;
+  const p = (scheme === "https" && port === 443) || (scheme === "http" && port === 80) ? "" : `:${port}`;
+  return `${scheme}://${h}${p}/`;
+}
+
 export const endpointLabel = (e: Endpoint) => `${KIND_LABEL[e.kind] ?? e.kind} ${endpointTarget(e)}`;
 
 function setEndpoints(doc: ArchyDoc, id: string, f: (l: Endpoint[]) => Endpoint[]): ArchyDoc {

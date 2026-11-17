@@ -221,11 +221,25 @@ export default function App() {
       initSession().then(openInitial);
     }
     const timer = window.setInterval(() => void autosaveNow(), AUTOSAVE_MS);
-    if (!inTauri()) return () => window.clearInterval(timer);
-    // 에이전트가 파일을 고쳤는지 — 창에 돌아올 때와 주기적으로
+    // 에이전트가 파일을 고쳤는지 — 창에 돌아올 때와 주기적으로(웹판은 이 탭에서 연 파일 핸들만 볼 수 있다)
     const watch = window.setInterval(() => void checkExternal(), WATCH_MS);
     const onFocus = () => void checkExternal();
     window.addEventListener("focus", onFocus);
+    if (!inTauri()) {
+      // 웹판: 저장 안 한 탭이 있으면 탭 닫기·새로 고침 전에 브라우저가 묻는다(복구본은 그대로 남는다)
+      const beforeUnload = (ev: BeforeUnloadEvent) => {
+        if (!anyDirty()) return;
+        ev.preventDefault();
+        ev.returnValue = "";
+      };
+      window.addEventListener("beforeunload", beforeUnload);
+      return () => {
+        window.clearInterval(timer);
+        window.clearInterval(watch);
+        window.removeEventListener("focus", onFocus);
+        window.removeEventListener("beforeunload", beforeUnload);
+      };
+    }
     const win = getCurrentWindow();
     const off = win.onCloseRequested(async (ev) => {
       ev.preventDefault();

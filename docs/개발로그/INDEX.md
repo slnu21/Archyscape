@@ -6,6 +6,10 @@
 
 <!-- 한 줄 형식: - [(NN) 제목(출처) — 무엇을 왜 · 핵심 파일·수치·함정 압축](파일명.md)
 
+## 2026-11-17
+
+- [(01) web-edition-w1 — 웹판 W1(archy.ondolworks.com): platform/webfs(File System Access 핸들 → 그 자리 저장·고친 시각), docio 브라우저 경로, 웹판 외부 변경 감시·beforeunload, 웹 접속 새 탭(core/endpoints.webUrl), build:web(site.ts: 메타·_headers CSP·404·robots·sitemap), e2e:web 20/20(CSP 위반 0). vitest 358 · e2e OK](2026-11-17-01-web-edition-w1.md)
+
 ## 2026-11-10
 
 - [(08) public-prep — 공개 준비: docs 공개 유지(md-reader 방침), 이력 점검, MSIX 패키징(md-reader 기반, -Register 로컬 시험 OK), 개인정보 처리방침·Store 리스팅·스크린샷 ko/en, README 다듬기, ⑂→∥(맑은 고딕에 없음). vitest 349 · e2e OK(389)](2026-11-10-08-public-prep.md)
