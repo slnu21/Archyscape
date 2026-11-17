@@ -18,14 +18,17 @@ export const SITE_VERIFICATION_FILES: Record<string, string> = {
   "naver44daeca2114fd895d55396a17fc580fa.html": "naver-site-verification: naver44daeca2114fd895d55396a17fc580fa.html",
 };
 
-/** 앱이 쓰는 것만 연다 — 스크립트는 자기 출처만, 이미지 내보내기(SVG→PNG)는 blob:, 스타일 속성(SVG 아이콘) 때문에 style 'unsafe-inline' */
+/** Cloudflare Web Analytics(쿠키 없는 방문 통계) — Pages 가 비콘을 끼워 넣는다. 2026-11-17 사용자 결정으로 허용(허브 처리방침 "방문 통계") */
+export const CF_ANALYTICS = { script: "https://static.cloudflareinsights.com", connect: "https://cloudflareinsights.com" } as const;
+
+/** 앱이 쓰는 것만 연다 — 스크립트는 자기 출처 + 분석 비콘만, 이미지 내보내기(SVG→PNG)는 blob:, 스타일 속성(SVG 아이콘) 때문에 style 'unsafe-inline' */
 export const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  `script-src 'self' ${CF_ANALYTICS.script}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  `connect-src 'self' ${CF_ANALYTICS.connect}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'none'",

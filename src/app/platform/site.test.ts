@@ -57,7 +57,8 @@ describe("웹판 정적 사이트 — 헤더·사이트맵", () => {
   });
 
   it("CSP — 스크립트는 자기 출처만(인라인·eval 없음), PNG 내보내기용 blob:", () => {
-    expect(CSP).toContain("script-src 'self'");
+    expect(CSP).toContain("script-src 'self' https://static.cloudflareinsights.com;");
+    expect(CSP).toContain("connect-src 'self' https://cloudflareinsights.com;");
     expect(CSP).not.toMatch(/script-src[^;]*unsafe/);
     expect(CSP).toMatch(/img-src[^;]*blob:/);
   });

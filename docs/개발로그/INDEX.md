@@ -8,6 +8,8 @@
 
 ## 2026-11-17
 
+- [(05) web-analytics — CSP 에 Cloudflare Web Analytics 비콘 허용 + 소개 문구](2026-11-17-05-web-analytics.md)
+
 - [(04) naver-verify — 네이버 소유 확인 HTML 파일을 웹 빌드 루트에(site.SITE_VERIFICATION_FILES)](2026-11-17-04-naver-verify.md)
 
 - [(03) web-live — archy.ondolworks.com 라이브 확인(페이지·헤더·헤드리스 앱), Pages Web Analytics 자동 삽입이 CSP 에 막힘 → 끄기, 허브 catalog live](2026-11-17-03-web-live.md)

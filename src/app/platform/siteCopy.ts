@@ -48,7 +48,7 @@ export const APP_COPY: Record<SiteLang, AppCopy> = {
       {
         h: "파일은 내 PC 에만",
         p: [
-          "계정도 서버도 없습니다. 문서는 `.archyscape`(JSON) 파일 하나로, 크롬·엣지에서는 연 파일에 그대로 다시 저장하고 다른 브라우저에서는 내려받기로 저장합니다. 그린 내용은 이 페이지 밖으로 보내지 않습니다 — 구성도에 들어가는 IP·장비 정보를 생각하면 이게 먼저였습니다.",
+          "계정도 서버도 없습니다. 문서는 `.archyscape`(JSON) 파일 하나로, 크롬·엣지에서는 연 파일에 그대로 다시 저장하고 다른 브라우저에서는 내려받기로 저장합니다. 그린 내용은 이 페이지 밖으로 보내지 않습니다 — 구성도에 들어가는 IP·장비 정보를 생각하면 이게 먼저였습니다. 방문 수만 쿠키 없는 Cloudflare Web Analytics 로 셉니다.",
           "저장하지 않은 변경은 이 브라우저에 복구본으로 남아 실수로 탭을 닫아도 다시 꺼낼 수 있습니다.",
         ],
       },
@@ -94,7 +94,7 @@ export const APP_COPY: Record<SiteLang, AppCopy> = {
       {
         h: "Your files stay on your computer",
         p: [
-          "No account, no server. A document is one `.archyscape` (JSON) file: in Chrome and Edge it saves back to the file you opened, elsewhere it downloads. Nothing you draw is sent anywhere — diagrams are full of IPs and asset details, so that came first.",
+          "No account, no server. A document is one `.archyscape` (JSON) file: in Chrome and Edge it saves back to the file you opened, elsewhere it downloads. Nothing you draw is sent anywhere — diagrams are full of IPs and asset details, so that came first. Visits are counted only with cookie-free Cloudflare Web Analytics.",
           "Unsaved changes are kept as a recovery copy in this browser, so closing the tab by accident isn't the end.",
         ],
       },
