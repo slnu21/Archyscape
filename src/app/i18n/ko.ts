@@ -89,6 +89,7 @@ export const ko = {
     edit: "편집",
     explode: "분해도",
     export: "내보내기",
+    about: "소개 ↓",
   },
 
   file: {

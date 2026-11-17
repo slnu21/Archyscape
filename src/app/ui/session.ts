@@ -13,9 +13,10 @@ import type { AttrMode } from "../core/attrs";
 import type { NavPos, NavSize } from "../core/layout";
 import { readState, removeState, writeState } from "../platform/appstate";
 import { confirmDiscard, inTauri } from "../platform/docio";
+import { langPath, pageLang } from "../platform/page";
 import { isDirty, useEditor } from "../store/editor";
 import { showToast } from "./Toast";
-import { dirtyTabDocs, restoreTabs } from "./tabs";
+import { anyDirty, dirtyTabDocs, restoreTabs } from "./tabs";
 
 export const AUTOSAVE_MS = 15000;
 
@@ -180,6 +181,13 @@ export async function chooseHideIp(hideIp: boolean) {
 /** 언어 바꾸기 — 기억해 두고 화면을 다시 그린다 */
 export async function chooseLanguage(lang: Lang) {
   const p = parsePrefs(await readState(PREFS_FILE));
-  setLang(lang);
   await writeState(PREFS_FILE, serializePrefs({ ...p, lang }));
+  // 웹판: 그 언어 페이지로(소개 본문까지 그 언어). 저장 안 한 변경이 있으면 이동하지 않고 화면만 바꾼다
+  const pl = pageLang();
+  if (pl && pl !== lang) {
+    if (!anyDirty()) return location.assign(langPath(lang));
+    history.replaceState(null, "", langPath(lang) + location.hash);
+    document.documentElement.dataset.pageLang = lang;
+  }
+  setLang(lang);
 }

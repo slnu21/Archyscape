@@ -107,6 +107,7 @@ export const en: Dict = {
     edit: "Edit",
     explode: "Exploded",
     export: "Export",
+    about: "About ↓",
   },
 
   file: {

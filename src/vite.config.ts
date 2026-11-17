@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { readFileSync } from "node:fs";
 import * as site from "./app/platform/site";
+import { EXAMPLE_IDS } from "./app/core/examples";
 
 // @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST;
@@ -15,15 +16,22 @@ function webSite(): Plugin {
       handler(_opts, bundle) {
         const idx = bundle["index.html"];
         if (!idx || idx.type !== "asset") throw new Error("web-site: index.html 이 번들에 없다");
-        idx.source = site.renderIndex(String(idx.source));
+        const tpl = String(idx.source);
+        idx.source = site.renderRootPage();
         const out: Record<string, string | Uint8Array> = {
           "404.html": site.render404(),
           _headers: site.headersFile(),
           "robots.txt": site.robotsTxt(),
           "sitemap.xml": site.sitemapXml(),
+          "site.css": site.siteCss(),
+          "lang-redirect.js": site.langRedirectJs(),
           "favicon.svg": readFileSync(new URL("../packaging/icon.svg", import.meta.url)),
           "favicon-32.png": readFileSync(new URL("./src-tauri/icons/32x32.png", import.meta.url)),
         };
+        for (const lang of site.LANGS) {
+          out[site.fileOf(site.appPath(lang))] = site.renderAppPage(tpl, lang);
+          for (const id of EXAMPLE_IDS) out[site.fileOf(site.examplePath(lang, id))] = site.renderExamplePage(lang, id);
+        }
         for (const [fileName, source] of Object.entries(out)) this.emitFile({ type: "asset", fileName, source });
       },
     },
