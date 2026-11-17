@@ -124,6 +124,9 @@ MCP 서버는 사용자 제안에 따라 **에이전트 매뉴얼 + CLI + 앱 �
 ## 진행 중
 
 (없음 — 8차 1–8 완료, main push·v0.3.0 GitHub 릴리스(2026-11-10).)
+- **웹판(archy.ondolworks.com)** — 2026-11-17 사용자 결정: Store 출시와 같이 진행, 웹판은 편집·분석·내보내기 무료 / 접속 실행·연결 파일·파일 연결은 데스크톱 전용. W1 완료(데브로그 2026-11-17-01, 설정 `docs/deployment/web.md`).
+  - 다음(사용자): Cloudflare Pages 프로젝트 연결(루트 `src` · `npm ci && npm run build:web` · `web-dist` · `NODE_VERSION=24` · 도메인 `archy.ondolworks.com`) → 라이브 확인
+  - 다음(W2): 언어별 첫 화면 /ko/·/en/ + 스크롤 아래 설명 본문, 예제 랜딩(3티어 웹·DR 이중화·42U 랙 실장도·망 분리 — 페이지마다 다른 글 + "이 예제로 열기", 광고 칸은 설명 사이), 폰 폭 = 보기 전용 안내, 허브 catalog(static-kit)·사이트맵·서치 콘솔/네이버, 웹판 최근 파일(IndexedDB 핸들) 검토
 - 공개 준비 완료(2026-11-10, 데브로그 08) — **확인 대기: 저장소 public 전환**, 그다음 Partner Center 이름 예약 → `packaging/pack-msix.ps1 -IdentityName … -Publisher …` → 제출(`docs/deployment/microsoft-store.md`)
 - 확인 대기: 8차 4번 — 레이어 전환 시 화면이 옮겨지는 재현 순서(지도·PgUp·패널 관계 이동은 유지 확인됨)
 - 후보: 갈래마다 다른 다음 단계(지금은 시나리오 나누기 권장), 편집 화면 재생 점 따라가기 4번은 재현 안 됨 → 사용자에게 재현 순서 문의.

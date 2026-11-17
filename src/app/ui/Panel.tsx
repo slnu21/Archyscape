@@ -262,7 +262,7 @@ function EndpointsSection({ id }: { id: string }) {
         );
       })}
       {!list.length && <div className="meta">{t.empty}</div>}
-      {list.some((e) => e.kind === "vnc") && (
+      {inTauri() && list.some((e) => e.kind === "vnc") && (
         <div className="meta epviewer">
           {t.viewer}: <b title={viewer ?? ""}>{viewer ? baseName(viewer) : t.viewerDefault}</b>{" "}
           <button className="linkbtn" id="pVncPick" onClick={() => void pickViewer()}>

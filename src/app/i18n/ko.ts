@@ -109,6 +109,7 @@ export const ko = {
     error: (msg: string) => `오류: ${msg}`,
     reloaded: (name: string) => `다시 불러왔어요: ${name} · Ctrl+Z 로는 되돌릴 수 없어요`,
     reloadFailed: (msg: string) => `다시 불러올 수 없어요 — ${msg}`,
+    notOpenHere: (name: string) => `이 탭에서 연 파일이 아니에요 — 파일 ▾ › 열기로 다시 여세요: ${name}`,
   },
 
   zoom: { in: "확대", out: "축소", fit: "화면 맞춤 (F)" },
@@ -450,7 +451,8 @@ export const ko = {
     viewerFilter: "프로그램",
     opened: (label: string, prog: string) => `${label} 여는 중 (${prog}) — 인증은 그 프로그램에서`,
     failed: (msg: string) => `접속을 열 수 없어요 — ${msg}`,
-    appOnly: "브라우저에서는 열 수 없어요 — 앱에서 여세요",
+    appOnly: "SSH·RDP·VNC 는 데스크톱 앱에서 열려요(웹판은 우클릭 › 주소 복사)",
+    browser: "새 탭",
     none: "접속 정보가 없어요 — 패널의 ＋ 접속에서 넣으세요",
     menuAdd: "＋ 접속 추가",
     copy: "주소 복사",
