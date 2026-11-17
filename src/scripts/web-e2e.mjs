@@ -56,7 +56,8 @@ function serve() {
   const headersFor = parseHeaders(fs.readFileSync(path.join(DIST, "_headers"), "utf8"));
   const server = http.createServer((req, res) => {
     const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
-    let file = path.join(DIST, p === "/" ? "index.html" : p);
+    // Pages 처럼 /ko/ → ko/index.html
+    let file = path.join(DIST, p.endsWith("/") ? `${p}index.html` : p);
     let status = 200;
     if (!file.startsWith(DIST) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       file = path.join(DIST, "404.html");
@@ -94,7 +95,11 @@ async function cdp(port) {
     if (msg.id) {
       pending.get(msg.id)?.(msg);
       pending.delete(msg.id);
-    } else events.push(msg);
+    } else {
+      events.push(msg);
+      // 저장 안 한 채 다른 페이지로 갈 때 뜨는 "떠나시겠어요?" — 시험은 떠난다
+      if (msg.method === "Page.javascriptDialogOpening") ws.send(JSON.stringify({ id: ++id, method: "Page.handleJavaScriptDialog", params: { accept: true } }));
+    }
   };
   const send = (method, params = {}) =>
     new Promise((r) => {
@@ -159,7 +164,7 @@ async function main() {
   const proc = spawn(EDGE, ["--headless=new", `--remote-debugging-port=${CDP_PORT}`, `--user-data-dir=${profile}`, "--no-first-run", "--window-size=1440,900", "about:blank"], { stdio: "ignore" });
   const { ws, send, evaluate, events } = await cdp(CDP_PORT);
   const S = "window.__archyscape.getState()";
-  const press = (sel) => evaluate(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) throw new Error("없음: ${sel}"); el.click(); return true; })()`);
+  const press = (sel) => evaluate(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) throw new Error(${JSON.stringify(`없음: ${sel}`)}); el.click(); return true; })()`);
   const key = async (k, mods) => {
     const vk = k.toUpperCase().charCodeAt(0);
     await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: k, code: `Key${k.toUpperCase()}`, windowsVirtualKeyCode: vk, modifiers: mods });
@@ -171,14 +176,43 @@ async function main() {
     await send("Log.enable");
     await send("Page.enable");
     await send("Page.addScriptToEvaluateOnNewDocument", { source: PRELUDE });
-    await send("Page.navigate", { url: `http://127.0.0.1:${PORT}/` });
+    const go = async (p) => {
+      await send("Page.navigate", { url: `http://127.0.0.1:${PORT}${p}` });
+      await sleep(400);
+    };
+    const appReady = () => until(() => evaluate(`!!window.__archyscape && ${S}.doc.nodes.length > 5 && !!document.querySelector('#cv')`), 15000);
 
-    // 1. 뜨는가 — 예제 문서, Tauri 없음, 헤더
-    check("앱이 뜬다(예제 문서)", await until(() => evaluate(`!!window.__archyscape && ${S}.doc.nodes.length > 5 && !!document.querySelector('#cv')`), 15000));
+    // 0. 루트 → 브라우저 언어 페이지
+    const navLang = await (async () => {
+      await go("/");
+      await until(() => evaluate(`/^\\/(ko|en)\\/$/.test(location.pathname)`));
+      return evaluate(`[location.pathname, /^ko\\b/i.test(navigator.language) ? "/ko/" : "/en/"]`);
+    })();
+    check("루트 → 브라우저 언어 페이지", navLang[0] === navLang[1], JSON.stringify(navLang));
+
+    // 1. /ko/ — 앱, 메타, 소개 본문, Tauri 없음
+    await go("/ko/");
+    check("앱이 뜬다(/ko/, 예제 문서)", await appReady());
     check("Tauri 없이(브라우저 경로)", (await evaluate(`"__TAURI_INTERNALS__" in window`)) === false);
-    check("제목·설명 메타", await evaluate(`document.querySelector('meta[name=description]')?.content.length > 40 && document.querySelector('link[rel=canonical]')?.href === "https://archy.ondolworks.com/"`));
-    const hdr = await (await fetch(`http://127.0.0.1:${PORT}/`)).headers;
-    check("_headers CSP 를 실제로 받는다", (hdr.get("content-security-policy") ?? "").includes("script-src 'self'"));
+    check("제목·설명·canonical·hreflang", await evaluate(`document.querySelector('meta[name=description]')?.content.length > 40 && document.querySelector('link[rel=canonical]')?.href === "https://archy.ondolworks.com/ko/" && document.querySelectorAll('link[hreflang]').length === 3`));
+    check("화면 언어 = 페이지 언어(ko)", await evaluate(`document.querySelector('#bExport').textContent === "내보내기" && document.documentElement.lang === "ko"`));
+    check("소개 본문은 첫 화면 아래 + 소개 ↓ 링크", await evaluate(`(() => { const a = document.querySelector('#about'); return !!document.querySelector('#bAbout[href="#about"]') && a.getBoundingClientRect().top >= innerHeight - 1 && a.querySelectorAll('.ex-cards a').length === 4; })()`));
+    check("넓은 화면에서는 폰 안내 없음", await evaluate(`getComputedStyle(document.querySelector('.narrow-note')).display === "none"`));
+    const hdr = await (await fetch(`http://127.0.0.1:${PORT}/ko/`)).headers;
+    check("_headers CSP 를 실제로 받는다", (hdr.get("content-security-policy") ?? "").includes("script-src 'self'") && hdr.get("cache-control") === "no-cache");
+    if (await evaluate(`!!document.querySelector('#introOk')`)) await press("#introOk");
+
+    // 2. 언어 바꾸기 — 저장할 것이 없으면 그 언어 페이지로
+    await press("#bFile");
+    await press('#mLang [data-lang="en"]');
+    check("파일 ▾ › English → /en/ 페이지", await until(() => evaluate(`location.pathname === "/en/" && document.querySelector('#bExport')?.textContent === "Export"`), 10000));
+    await press("#bFile");
+    await press('#mLang [data-lang="ko"]');
+    await until(() => evaluate(`location.pathname === "/ko/"`), 10000);
+
+    // 3. ?example= — 그 예제로 시작하고 주소에서 지운다
+    await go("/ko/?example=dr-pair");
+    check("?example=dr-pair → DR 예제, 주소 정리", await until(() => evaluate(`${S}.doc.title === "DR 이중화 구성도" && location.search === "" && !${S}.filePath`)));
     if (await evaluate(`!!document.querySelector('#introOk')`)) await press("#introOk");
 
     // 2. 저장 — 처음은 저장 대화상자, 고친 뒤 Ctrl+S 는 그 자리에(대화상자 없이)
@@ -243,6 +277,26 @@ async function main() {
       const r = await send("Page.captureScreenshot", { format: "png" });
       fs.writeFileSync(shotAt, Buffer.from(r.result.data, "base64"));
     }
+
+    // 7b. 예제 페이지 — 스크립트 없는 글·그림 → "이 예제로 열기"
+    await go("/ko/examples/rack-42u/");
+    check("예제 페이지(랙) — 그림·레이어 목록·흐름·광고 칸", await until(() => evaluate(`document.querySelector('h1')?.textContent === "42U 랙 실장도" && !!document.querySelector('svg.preview text') && document.querySelectorAll('.layers li').length === 2 && document.querySelectorAll('.ad-slot').length === 1 && document.scripts.length === 0`)));
+    if (shotAt) {
+      const r = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
+      fs.writeFileSync(shotAt.replace(/\.png$/, "-example.png"), Buffer.from(r.result.data, "base64"));
+    }
+    await press(".btn-open");
+    check("이 예제로 열기 → 편집기에 랙 예제", await until(() => evaluate(`location.pathname === "/ko/" && !!window.__archyscape && ${S}.doc.title === "42U 랙 실장도"`), 15000));
+    await go("/en/examples/net-separation/");
+    check("영어 예제 페이지", await until(() => evaluate(`document.documentElement.lang === "en" && document.querySelector('h1')?.textContent === "Network separation diagram"`)));
+
+    // 7c. 폰 폭 — 예제 페이지 가로 넘침 없음, 앱 페이지는 안내
+    await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await go("/ko/examples/three-tier/");
+    check("폰 폭 예제 페이지 가로 넘침 없음", await until(() => evaluate(`document.readyState === "complete" && document.documentElement.scrollWidth <= 390`)), String(await evaluate(`document.documentElement.scrollWidth`)));
+    await go("/ko/");
+    check("폰 폭 앱 페이지 — 편집은 PC 안내", await until(() => evaluate(`document.querySelector('.narrow-note')?.offsetHeight > 0`)));
+    await send("Emulation.clearDeviceMetricsOverride");
 
     // 8. 오류·CSP 위반 없음
     const csp = await evaluate(`window.__csp`);

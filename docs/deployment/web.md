@@ -15,11 +15,23 @@
 
 빌드는 저장소 루트의 `AGENT-GUIDE.md` 를 `?raw` 로 읽는다 — Pages 는 저장소 전체를 받으므로 문제없다.
 
-## 빌드 산출물(`web-dist/`)
+## 빌드 산출물(`web-dist/`) — 문자열은 `app/platform/site.ts`(+ 글 `siteCopy.ts`, 그림 `sitePreview.ts`)
 
-- `index.html` — 제목·설명·canonical·og·noscript 를 넣은 앱 한 장(`app/platform/site.ts` `renderIndex`)
-- `_headers` — 모든 경로 CSP(스크립트 자기 출처만, 이미지 내보내기용 `blob:`)·nosniff·Referrer/Permissions-Policy. `Cache-Control` 은 `/`·`/index.html` no-cache, `/assets/*` 1년 immutable — **경로마다 한 번만**(겹치면 Pages 가 값을 이어 붙인다)
-- `404.html`·`robots.txt`·`sitemap.xml`·`favicon.svg`(packaging/icon.svg)·`favicon-32.png`
+| 경로 | 내용 |
+|---|---|
+| `/` | 언어 고르기 — `lang-redirect.js` 가 앱에서 고른 언어(localStorage `archyscape:prefs.json`) → 브라우저 언어로 `/ko/`·`/en/` 이동. 스크립트 없으면 링크 |
+| `/ko/`·`/en/` | 앱(첫 화면) + 스크롤 아래 소개 본문(`#about`, 광고 칸 1) + 예제 카드. `<html data-page-lang>` 이 화면 언어를 정한다(`platform/page.ts`). 폰 폭(≤760px)은 "편집은 PC" 안내 |
+| `/<lang>/examples/<id>/` | 예제 4종(three-tier·dr-pair·rack-42u·net-separation, `core/examples.ts`) — 스크립트 없는 글·레이어별 인라인 SVG·레이어 목록·흐름·쓰임새·광고 칸 1·"이 예제로 열기"(`/<lang>/?example=<id>`, 앱이 읽고 주소에서 지움) |
+| `_headers` | 모든 경로 CSP(스크립트 자기 출처만, 이미지 내보내기용 `blob:`)·nosniff·Referrer/Permissions-Policy. `Cache-Control` 은 `/`·`/index.html`·`/ko/*`·`/en/*`·`/site.css`·`/lang-redirect.js` no-cache, `/assets/*` 1년 immutable — **경로마다 한 번만**(겹치면 Pages 가 값을 이어 붙인다) |
+| 기타 | `sitemap.xml`(10 URL, hreflang 짝)·`robots.txt`·`404.html`·`site.css`·`favicon.svg`(packaging/icon.svg)·`favicon-32.png` |
+
+광고 칸(`.ad-slot`)은 지금 자체 광고(README.md 웹 카드). 애드센스 승인 뒤 이 칸만 바꾼다. 편집 화면에는 광고를 넣지 않는다.
+
+## 라이브 연결 뒤 할 일
+
+1. 라이브 확인: `/`·`/ko/`·`/en/examples/dr-pair/` 200, `_headers` 의 CSP·캐시
+2. static-kit `catalog.ts` 의 `archyscape-web` 를 `soon` → `live`, ondolworks·pulsar-timer 재 vendoring
+3. Search Console·네이버 서치어드바이저에 사이트 추가 + `sitemap.xml` 제출
 
 ## 웹판에서 되는 것 / 안 되는 것
 
@@ -35,5 +47,5 @@
 
 ## 검증
 
-- `npm run build:web` 경고 0 → `npm run e2e:web` (정적 서버가 `_headers` 를 Pages 처럼 적용, 헤드리스 Edge, 가짜 파일 피커) — CSP 위반·콘솔 오류 0 까지 본다
+- `npm run build:web` 경고 0 → `npm run e2e:web` (정적 서버가 `_headers`·`/ko/`→`ko/index.html` 을 Pages 처럼 적용, 헤드리스 Edge, 가짜 파일 피커, 폰 폭 390) — CSP 위반·콘솔 오류 0 까지 본다
 - 데스크톱 회귀: `npm run build` + `npx tauri build --no-bundle` + `npm run e2e`

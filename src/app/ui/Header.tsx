@@ -2,6 +2,7 @@ import * as C from "../core/commands";
 import { tr } from "../i18n";
 import { isDirty, useEditor } from "../store/editor";
 import { Logo } from "./icons";
+import { isWebPage } from "../platform/page";
 
 export function Header({ onExport, fileMenu }: { onExport: () => void; fileMenu?: React.ReactNode }) {
   const title = useEditor((s) => s.doc.title);
@@ -51,6 +52,11 @@ export function Header({ onExport, fileMenu }: { onExport: () => void; fileMenu?
           {t.explode}
         </button>
       </div>
+      {isWebPage() && (
+        <a className="btn" id="bAbout" href="#about">
+          {t.about}
+        </a>
+      )}
       <button className="btn primary" id="bExport" onClick={onExport}>
         {t.export}
       </button>

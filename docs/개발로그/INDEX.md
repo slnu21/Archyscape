@@ -8,6 +8,8 @@
 
 ## 2026-11-17
 
+- [(02) web-edition-w2 — 웹판 W2: /ko/·/en/ 앱+소개 본문(광고 칸)·루트 언어 이동·예제 4종(core/examples: 3티어·DR·42U 랙·망 분리) 랜딩(정적 글·레이어별 SVG·이 예제로 열기 ?example=)·sitemap hreflang·폰 안내·허브 catalog soon. vitest 390 · e2e:web 33/33 · e2e OK](2026-11-17-02-web-edition-w2.md)
+
 - [(01) web-edition-w1 — 웹판 W1(archy.ondolworks.com): platform/webfs(File System Access 핸들 → 그 자리 저장·고친 시각), docio 브라우저 경로, 웹판 외부 변경 감시·beforeunload, 웹 접속 새 탭(core/endpoints.webUrl), build:web(site.ts: 메타·_headers CSP·404·robots·sitemap), e2e:web 20/20(CSP 위반 0). vitest 358 · e2e OK](2026-11-17-01-web-edition-w1.md)
 
 ## 2026-11-10
