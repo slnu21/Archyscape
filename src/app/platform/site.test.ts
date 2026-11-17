@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EXAMPLE_IDS } from "../core/examples";
-import { allPaths, appPath, CSP, examplePath, fileOf, headersFile, langRedirectJs, LANGS, render404, renderAppPage, renderExamplePage, renderRootPage, robotsTxt, siteCss, SITE_URL, sitemapXml } from "./site";
+import { allPaths, appPath, CSP, SITE_VERIFICATION_FILES, examplePath, fileOf, headersFile, langRedirectJs, LANGS, render404, renderAppPage, renderExamplePage, renderRootPage, robotsTxt, siteCss, SITE_URL, sitemapXml } from "./site";
 import { EXAMPLE_COPY } from "./siteCopy";
 
 const TPL = `<!doctype html>
@@ -123,5 +123,13 @@ describe("웹판 정적 사이트 — 페이지", () => {
     expect(render404()).toContain('content="noindex"');
     expect(render404()).not.toContain("<script");
     expect(siteCss()).toContain("html.web body{overflow:auto}");
+  });
+});
+
+describe("검색 엔진 소유 확인", () => {
+  it("네이버 HTML 파일 — 파일 이름과 내용이 짝", () => {
+    const [[name, body]] = Object.entries(SITE_VERIFICATION_FILES);
+    expect(name).toMatch(/^naver[0-9a-f]{32}\.html$/);
+    expect(body).toBe(`naver-site-verification: ${name}`);
   });
 });
