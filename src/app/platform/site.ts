@@ -13,6 +13,11 @@ export const HUB_URL = "https://ondolworks.com";
 export const THEME_COLOR = "#F7F6F2";
 export const LANGS: SiteLang[] = ["ko", "en"];
 
+/** 검색 엔진 소유 확인 파일(루트에 그대로) — 네이버 서치어드바이저 HTML 파일 방식 */
+export const SITE_VERIFICATION_FILES: Record<string, string> = {
+  "naver44daeca2114fd895d55396a17fc580fa.html": "naver-site-verification: naver44daeca2114fd895d55396a17fc580fa.html",
+};
+
 /** 앱이 쓰는 것만 연다 — 스크립트는 자기 출처만, 이미지 내보내기(SVG→PNG)는 blob:, 스타일 속성(SVG 아이콘) 때문에 style 'unsafe-inline' */
 export const CSP = [
   "default-src 'self'",

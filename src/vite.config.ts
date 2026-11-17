@@ -25,6 +25,7 @@ function webSite(): Plugin {
           "sitemap.xml": site.sitemapXml(),
           "site.css": site.siteCss(),
           "lang-redirect.js": site.langRedirectJs(),
+          ...site.SITE_VERIFICATION_FILES,
           "favicon.svg": readFileSync(new URL("../packaging/icon.svg", import.meta.url)),
           "favicon-32.png": readFileSync(new URL("./src-tauri/icons/32x32.png", import.meta.url)),
         };

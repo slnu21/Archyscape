@@ -8,6 +8,8 @@
 
 ## 2026-11-17
 
+- [(04) naver-verify — 네이버 소유 확인 HTML 파일을 웹 빌드 루트에(site.SITE_VERIFICATION_FILES)](2026-11-17-04-naver-verify.md)
+
 - [(03) web-live — archy.ondolworks.com 라이브 확인(페이지·헤더·헤드리스 앱), Pages Web Analytics 자동 삽입이 CSP 에 막힘 → 끄기, 허브 catalog live](2026-11-17-03-web-live.md)
 
 - [(02) web-edition-w2 — 웹판 W2: /ko/·/en/ 앱+소개 본문(광고 칸)·루트 언어 이동·예제 4종(core/examples: 3티어·DR·42U 랙·망 분리) 랜딩(정적 글·레이어별 SVG·이 예제로 열기 ?example=)·sitemap hreflang·폰 안내·허브 catalog soon. vitest 390 · e2e:web 33/33 · e2e OK](2026-11-17-02-web-edition-w2.md)
