@@ -6,6 +6,10 @@
 
 <!-- 한 줄 형식: - [(NN) 제목(출처) — 무엇을 왜 · 핵심 파일·수치·함정 압축](파일명.md)
 
+## 2026-11-29
+
+- [(01) seo-pages — 웹판 검색 노출 개편: 검색어 모양 제목·h1·설명(site.pageMeta), JSON-LD(WebApplication·TechArticle+Breadcrumb), og/twitter 카드(packaging/og 실제 화면 1200×630), 예시 이름 바꿈(URL 유지) + 새 예시 4종(방화벽 HA·VMware 클러스터·백업·전산실 배치도) "이 구성의 포인트", 예제 동적 import(첫 청크 500kB 경고 해소). vitest 446 · e2e:web 39/39](2026-11-29-01-seo-pages.md)
+
 ## 2026-11-17
 
 - [(05) web-analytics — CSP 에 Cloudflare Web Analytics 비콘 허용 + 소개 문구](2026-11-17-05-web-analytics.md)

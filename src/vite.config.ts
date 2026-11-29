@@ -28,6 +28,8 @@ function webSite(): Plugin {
           ...site.SITE_VERIFICATION_FILES,
           "favicon.svg": readFileSync(new URL("../packaging/icon.svg", import.meta.url)),
           "favicon-32.png": readFileSync(new URL("./src-tauri/icons/32x32.png", import.meta.url)),
+          // 검색·공유 카드 그림(1200×630) — packaging/og/og.html 을 헤드리스 Edge 로 찍은 것
+          "og.png": readFileSync(new URL("../packaging/og/og.png", import.meta.url)),
         };
         for (const lang of site.LANGS) {
           out[site.fileOf(site.appPath(lang))] = site.renderAppPage(tpl, lang);

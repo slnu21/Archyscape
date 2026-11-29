@@ -196,7 +196,7 @@ async function main() {
     check("Tauri 없이(브라우저 경로)", (await evaluate(`"__TAURI_INTERNALS__" in window`)) === false);
     check("제목·설명·canonical·hreflang", await evaluate(`document.querySelector('meta[name=description]')?.content.length > 40 && document.querySelector('link[rel=canonical]')?.href === "https://archy.ondolworks.com/ko/" && document.querySelectorAll('link[hreflang]').length === 3`));
     check("화면 언어 = 페이지 언어(ko)", await evaluate(`document.querySelector('#bExport').textContent === "내보내기" && document.documentElement.lang === "ko"`));
-    check("소개 본문은 첫 화면 아래 + 소개 ↓ 링크", await evaluate(`(() => { const a = document.querySelector('#about'); return !!document.querySelector('#bAbout[href="#about"]') && a.getBoundingClientRect().top >= innerHeight - 1 && a.querySelectorAll('.ex-cards a').length === 4; })()`));
+    check("소개 본문은 첫 화면 아래 + 소개 ↓ 링크", await evaluate(`(() => { const a = document.querySelector('#about'); return !!document.querySelector('#bAbout[href="#about"]') && a.getBoundingClientRect().top >= innerHeight - 1 && a.querySelectorAll('.ex-cards a').length === 8; })()`));
     check("넓은 화면에서는 폰 안내 없음", await evaluate(`getComputedStyle(document.querySelector('.narrow-note')).display === "none"`));
     const hdr = await (await fetch(`http://127.0.0.1:${PORT}/ko/`)).headers;
     check("_headers CSP 를 실제로 받는다", (hdr.get("content-security-policy") ?? "").includes("script-src 'self'") && hdr.get("cache-control") === "no-cache");
@@ -280,7 +280,9 @@ async function main() {
 
     // 7b. 예제 페이지 — 스크립트 없는 글·그림 → "이 예제로 열기"
     await go("/ko/examples/rack-42u/");
-    check("예제 페이지(랙) — 그림·레이어 목록·흐름·광고 칸", await until(() => evaluate(`document.querySelector('h1')?.textContent === "42U 랙 실장도" && !!document.querySelector('svg.preview text') && document.querySelectorAll('.layers li').length === 2 && document.querySelectorAll('.ad-slot').length === 1 && document.scripts.length === 0`)));
+    check("예제 페이지(랙) — 그림·레이어 목록·흐름·광고 칸", await until(() => evaluate(`document.querySelector('h1')?.textContent === "42U 랙 실장도 양식" && !!document.querySelector('svg.preview text') && document.querySelectorAll('.layers li').length === 2 && document.querySelectorAll('.ad-slot').length === 1 && [...document.scripts].every((x) => x.type === "application/ld+json")`)));
+    check("예제 페이지 검색 메타 — 제목·JSON-LD·og:image·포인트", await evaluate(`document.title === "42U 랙 실장도 양식 — 서버랙 실장도 예시 | Archyscape" && JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)["@graph"][0]["@type"] === "TechArticle" && document.querySelector('meta[property="og:image"]')?.content === "https://archy.ondolworks.com/og.png" && document.querySelectorAll('.points li').length >= 4`));
+    check("og.png 200 · image/png", await evaluate(`fetch("/og.png").then((r) => r.ok && r.headers.get("content-type") === "image/png")`));
     if (shotAt) {
       const r = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
       fs.writeFileSync(shotAt.replace(/\.png$/, "-example.png"), Buffer.from(r.result.data, "base64"));
@@ -288,7 +290,14 @@ async function main() {
     await press(".btn-open");
     check("이 예제로 열기 → 편집기에 랙 예제", await until(() => evaluate(`location.pathname === "/ko/" && !!window.__archyscape && ${S}.doc.title === "42U 랙 실장도"`), 15000));
     await go("/en/examples/net-separation/");
-    check("영어 예제 페이지", await until(() => evaluate(`document.documentElement.lang === "en" && document.querySelector('h1')?.textContent === "Network separation diagram"`)));
+    check("영어 예제 페이지", await until(() => evaluate(`document.documentElement.lang === "en" && document.querySelector('h1')?.textContent === "Network segregation diagram example"`)));
+    // 새 예시 — 페이지 → "이 예시로 시작" → 편집기에 그 문서(내 개체 종류까지)
+    await go("/ko/examples/server-room/");
+    check("새 예시(전산실 배치도) — 그림·포인트·다른 예시 7개", await until(() => evaluate(`document.querySelector('h1')?.textContent === "전산실(서버실) 배치도" && !!document.querySelector('svg.preview text') && document.querySelectorAll('.ex-cards li').length === 7`)));
+    await press(".btn-open");
+    check("이 예시로 시작 → 편집기에 전산실 배치도(내 개체 3종)", await until(() => evaluate(`location.pathname === "/ko/" && !!window.__archyscape && ${S}.doc.title === "전산실(서버실) 배치도" && (${S}.doc.types ?? []).length === 3`), 15000));
+    await go("/en/examples/firewall-ha/");
+    check("영어 새 예시(방화벽 HA)", await until(() => evaluate(`document.querySelector('h1')?.textContent === "Firewall high availability (HA) diagram" && document.title.endsWith(" | Archyscape")`)));
 
     // 7c. 폰 폭 — 예제 페이지 가로 넘침 없음, 앱 페이지는 안내
     await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });

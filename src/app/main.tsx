@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import { sampleDoc } from "./core/sample";
 import { getLang, setLang, subscribeLang } from "./i18n";
-import { exampleDoc, isExampleId } from "./core/examples";
 import { pageLang, takeExampleParam } from "./platform/page";
 import { isDirty, useEditor } from "./store/editor";
 import { autosaveNow, initSession, loadPrefs, useSession } from "./ui/session";
@@ -35,11 +34,13 @@ function Root() {
 
 // 언어를 먼저 정하고 그린다 — 첫 화면부터 그 언어로. 시작 예제도 그 언어로 다시 만든다(아직 아무것도 안 고쳤으므로).
 // 웹판(/ko/·/en/)은 페이지 언어가 이긴다. ?example=<id> 면 그 예제로 시작(예제 페이지의 "이 예제로 열기").
-void loadPrefs().then(() => {
+// 예제 문서는 ?example= 일 때만 따로 받는다(첫 번들을 가볍게 — 예제가 늘어도 앱 시작 크기는 그대로).
+void loadPrefs().then(async () => {
   const pl = pageLang();
   if (pl) setLang(pl);
   const ex = pl ? takeExampleParam() : null;
-  if (isExampleId(ex)) useEditor.getState().load(exampleDoc(ex, getLang())!, null);
+  const exDoc = ex ? await import("./core/examples").then((m) => (m.isExampleId(ex) ? m.exampleDoc(ex, getLang()) : null)) : null;
+  if (exDoc) useEditor.getState().load(exDoc, null);
   else if (getLang() !== "ko" && !isDirty(useEditor.getState())) useEditor.getState().load(sampleDoc(), null);
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
