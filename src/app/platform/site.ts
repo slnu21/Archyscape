@@ -1,6 +1,7 @@
 // 웹판(archy.ondolworks.com) 정적 사이트 파일 — 웹 빌드(`npm run build:web`)만 쓴다. 순수 문자열이라 vitest 로 잰다.
 // 페이지: / (언어 고르기) · /ko/ · /en/ (앱 + 스크롤 아래 소개) · /<lang>/examples/<id>/ (예제마다 다른 글 + 그림 + 열기)
 // 그리고 404 · _headers(CSP·캐시) · robots · sitemap(hreflang) · site.css · lang-redirect.js
+// 검색: 제목·h1·설명은 사람들이 검색창에 치는 말로(브랜드는 접미사), 페이지마다 JSON-LD·og/twitter 카드(og.png 1200×630).
 
 import { EXAMPLE_IDS, exampleDoc } from "../core/examples";
 import type { ArchyDoc } from "../core/types";
@@ -12,6 +13,11 @@ export const SITE_URL = "https://archy.ondolworks.com";
 export const HUB_URL = "https://ondolworks.com";
 export const THEME_COLOR = "#F7F6F2";
 export const LANGS: SiteLang[] = ["ko", "en"];
+export const BRAND = "Archyscape";
+/** 검색 결과·공유 카드 그림 — packaging/og/og.png(앱 실제 화면 + 제목). 웹 빌드가 루트 /og.png 로 낸다 */
+export const OG_IMAGE = { path: "/og.png", width: 1200, height: 630 } as const;
+/** 검색 결과 제목 = 검색어 모양 제목 + 브랜드 접미사 */
+export const withBrand = (t: string) => `${t} | ${BRAND}`;
 
 /** 검색 엔진 소유 확인 파일(루트에 그대로) — 네이버 서치어드바이저 HTML 파일 방식 */
 export const SITE_VERIFICATION_FILES: Record<string, string> = {
@@ -42,6 +48,33 @@ export const examplePath = (lang: SiteLang, id: string) => `/${lang}/examples/${
 export const fileOf = (path: string) => `${path.replace(/^\//, "")}index.html`;
 export const allPaths = () => LANGS.flatMap((l) => [appPath(l), ...EXAMPLE_IDS.map((id) => examplePath(l, id))]);
 
+/** 페이지 = 앱("app") 또는 예시 id */
+export type PageId = "app" | string;
+export interface PageMeta {
+  lang: SiteLang;
+  page: PageId;
+  /** <title> — 브랜드 접미사까지 */
+  title: string;
+  desc: string;
+  path: string;
+  /** 같은 페이지의 다른 언어 경로 */
+  alt: (l: SiteLang) => string;
+  /** hreflang x-default — 앱은 언어 고르기(/), 예시는 영어판 */
+  xDefault: string;
+}
+
+/** 페이지 하나의 검색용 메타 — 렌더와 테스트(제목·설명·canonical 유일성)가 같은 값을 본다 */
+export function pageMeta(lang: SiteLang, page: PageId): PageMeta {
+  if (page === "app") {
+    const c = APP_COPY[lang];
+    return { lang, page, title: withBrand(c.title), desc: c.desc, path: appPath(lang), alt: appPath, xDefault: "/" };
+  }
+  const c = EXAMPLE_COPY[page][lang];
+  const alt = (l: SiteLang) => examplePath(l, page);
+  return { lang, page, title: withBrand(c.title), desc: c.desc, path: alt(lang), alt, xDefault: alt("en") };
+}
+export const allPages = (): PageMeta[] => LANGS.flatMap((l) => [pageMeta(l, "app"), ...EXAMPLE_IDS.map((id) => pageMeta(l, id))]);
+
 /** Cloudflare Pages `_headers`. 같은 경로에 Cache-Control 이 두 규칙에서 겹치면 값이 이어 붙으므로(no-cache, no-cache)
  *  `/*` 에는 캐시를 넣지 않고 경로별로 한 번씩만(`/ko/*` 는 `/ko/` 도 덮는다). */
 export function headersFile(): string {
@@ -66,40 +99,117 @@ export function robotsTxt(): string {
 
 /** 언어 짝(hreflang)까지 — 같은 페이지의 ko/en 을 서로 알린다 */
 export function sitemapXml(): string {
-  const pairs: [string, (l: SiteLang) => string][] = [["app", appPath], ...EXAMPLE_IDS.map((id) => [id, (l: SiteLang) => examplePath(l, id)] as [string, (l: SiteLang) => string])];
-  const urls = pairs.flatMap(([, pathOf]) =>
-    LANGS.map((l) =>
-      [
-        "  <url>",
-        `    <loc>${SITE_URL}${pathOf(l)}</loc>`,
-        ...LANGS.map((a) => `    <xhtml:link rel="alternate" hreflang="${a}" href="${SITE_URL}${pathOf(a)}"/>`),
-        "  </url>",
-      ].join("\n"),
-    ),
+  const urls = allPages().map((m) =>
+    [
+      "  <url>",
+      `    <loc>${SITE_URL}${m.path}</loc>`,
+      ...LANGS.map((a) => `    <xhtml:link rel="alternate" hreflang="${a}" href="${SITE_URL}${m.alt(a)}"/>`),
+      `    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE_URL}${m.xDefault}"/>`,
+      "  </url>",
+    ].join("\n"),
   );
   return ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">', ...urls, "</urlset>", ""].join("\n");
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-/** 글 안의 `코드` 만 <code> 로 */
-const inline = (s: string) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+/** 글 안의 `코드` 는 <code>, **굵게** 는 <strong> */
+const inline = (s: string) =>
+  esc(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
 
-function headMeta(o: { lang: SiteLang; title: string; desc: string; path: string; alt: (l: SiteLang) => string }): string {
+const AUTHOR = { "@type": "Person", name: "slnu21 (SlnU)" } as const;
+const PUBLISHER = { "@type": "Organization", name: "Ondol Works", url: HUB_URL } as const;
+const appUrl = (lang: SiteLang) => `${SITE_URL}${appPath(lang)}`;
+
+/** JSON 데이터 블록 — 실행되지 않으므로 CSP(script-src 'self')에 걸리지 않는다. `<` 는 \u003c 로(블록 탈출 방지) */
+export const ldScript = (data: object) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+
+/** 앱 페이지 — WebApplication */
+export function appJsonLd(lang: SiteLang): object {
+  const m = pageMeta(lang, "app");
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: BRAND,
+    alternateName: APP_COPY[lang].h1,
+    url: appUrl(lang),
+    description: m.desc,
+    inLanguage: lang,
+    applicationCategory: "DesignApplication",
+    operatingSystem: "Any (web browser)",
+    browserRequirements: "Requires JavaScript. Chrome or Edge recommended for saving files in place.",
+    isAccessibleForFree: true,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    image: `${SITE_URL}${OG_IMAGE.path}`,
+    author: AUTHOR,
+    publisher: PUBLISHER,
+  };
+}
+
+/** 예시 페이지 — 설명 글(TechArticle) + 이동 경로(BreadcrumbList) */
+export function exampleJsonLd(lang: SiteLang, id: string): object {
+  const m = pageMeta(lang, id);
+  const c = EXAMPLE_COPY[id][lang];
+  const url = `${SITE_URL}${m.path}`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "@id": `${url}#article`,
+        headline: c.h1,
+        name: m.title,
+        description: m.desc,
+        url,
+        mainEntityOfPage: url,
+        inLanguage: lang,
+        image: `${SITE_URL}${OG_IMAGE.path}`,
+        isAccessibleForFree: true,
+        author: AUTHOR,
+        publisher: PUBLISHER,
+        isPartOf: { "@type": "WebSite", name: BRAND, url: `${SITE_URL}/` },
+        about: { "@type": "WebApplication", name: BRAND, url: appUrl(lang) },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: BRAND, item: appUrl(lang) },
+          { "@type": "ListItem", position: 2, name: EXAMPLE_UI[lang].crumb, item: `${appUrl(lang)}#examples` },
+          { "@type": "ListItem", position: 3, name: c.h1, item: url },
+        ],
+      },
+    ],
+  };
+}
+
+function headMeta(m: PageMeta, o: { ogType: "website" | "article"; ld: object }): string {
+  const img = `${SITE_URL}${OG_IMAGE.path}`;
   return [
-    `<title>${esc(o.title)}</title>`,
-    `<meta name="description" content="${esc(o.desc)}" />`,
-    `<link rel="canonical" href="${SITE_URL}${o.path}" />`,
-    ...LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${SITE_URL}${o.alt(l)}" />`),
-    `<link rel="alternate" hreflang="x-default" href="${SITE_URL}/" />`,
+    `<title>${esc(m.title)}</title>`,
+    `<meta name="description" content="${esc(m.desc)}" />`,
+    `<link rel="canonical" href="${SITE_URL}${m.path}" />`,
+    ...LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${SITE_URL}${m.alt(l)}" />`),
+    `<link rel="alternate" hreflang="x-default" href="${SITE_URL}${m.xDefault}" />`,
     `<meta name="theme-color" content="${THEME_COLOR}" />`,
-    `<meta property="og:type" content="website" />`,
-    `<meta property="og:site_name" content="Ondol Works" />`,
-    `<meta property="og:locale" content="${o.lang === "ko" ? "ko_KR" : "en_US"}" />`,
-    `<meta property="og:title" content="${esc(o.title)}" />`,
-    `<meta property="og:description" content="${esc(o.desc)}" />`,
-    `<meta property="og:url" content="${SITE_URL}${o.path}" />`,
+    `<meta property="og:type" content="${o.ogType}" />`,
+    `<meta property="og:site_name" content="${BRAND}" />`,
+    `<meta property="og:locale" content="${m.lang === "ko" ? "ko_KR" : "en_US"}" />`,
+    `<meta property="og:locale:alternate" content="${m.lang === "ko" ? "en_US" : "ko_KR"}" />`,
+    `<meta property="og:title" content="${esc(m.title)}" />`,
+    `<meta property="og:description" content="${esc(m.desc)}" />`,
+    `<meta property="og:url" content="${SITE_URL}${m.path}" />`,
+    `<meta property="og:image" content="${img}" />`,
+    `<meta property="og:image:width" content="${OG_IMAGE.width}" />`,
+    `<meta property="og:image:height" content="${OG_IMAGE.height}" />`,
+    `<meta property="og:image:alt" content="${esc(APP_COPY[m.lang].ogAlt)}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:title" content="${esc(m.title)}" />`,
+    `<meta name="twitter:description" content="${esc(m.desc)}" />`,
+    `<meta name="twitter:image" content="${img}" />`,
     `<link rel="icon" href="/favicon.svg" type="image/svg+xml" />`,
     `<link rel="stylesheet" href="/site.css" />`,
+    ldScript(o.ld),
   ].join("\n    ");
 }
 
@@ -134,13 +244,13 @@ export function renderAppPage(tpl: string, lang: SiteLang): string {
       return `<section><h2>${esc(s.h)}</h2>${body}</section>${i === 1 ? houseCard(lang) : ""}`;
     })
     .join("");
-  const about = `<div class="site-wrap"><main id="about" class="site-body"><h1>${esc(c.h1)}</h1><p class="lead">${inline(c.lead)}</p>${sections}<section><h2>${esc(c.examplesH)}</h2>${exampleCards(lang)}<p><a href="${appPath(lang)}">${esc(ui.appLink)}</a></p></section></main>${footer(lang, appPath(other))}</div>`;
+  const about = `<div class="site-wrap"><main id="about" class="site-body"><h1>${esc(c.h1)}</h1><p class="lead">${inline(c.lead)}</p>${sections}<section id="examples"><h2>${esc(c.examplesH)}</h2>${exampleCards(lang)}<p><a href="${appPath(lang)}">${esc(ui.appLink)}</a></p></section></main>${footer(lang, appPath(other))}</div>`;
   const narrow = `<div class="narrow-note" role="note">${esc(c.narrow)} <a href="#about">${esc(c.narrowLink)}</a></div>`;
   const out = tpl
     .replace(/<html lang="[^"]*">/, `<html lang="${lang}" class="web" data-page-lang="${lang}">`)
-    .replace(/<title>[^<]*<\/title>/, headMeta({ lang, title: c.title, desc: c.desc, path: appPath(lang), alt: appPath }))
+    .replace(/<title>[^<]*<\/title>/, () => headMeta(pageMeta(lang, "app"), { ogType: "website", ld: appJsonLd(lang) }))
     .replace('<div id="root"></div>', `${narrow}\n    <div id="root"></div>\n    ${about}`);
-  if (!out.includes('data-page-lang') || !out.includes('id="about"') || !out.includes("canonical")) throw new Error("site: index.html 틀이 바뀌었다(<html lang>·<title>·#root 를 찾지 못함)");
+  if (!out.includes("data-page-lang") || !out.includes('id="about"') || !out.includes("canonical")) throw new Error("site: index.html 틀이 바뀌었다(<html lang>·<title>·#root 를 찾지 못함)");
   return out;
 }
 
@@ -150,7 +260,7 @@ export function renderExamplePage(lang: SiteLang, id: string): string {
   const c = EXAMPLE_COPY[id][lang];
   const ui = EXAMPLE_UI[lang];
   const other = LANGS.find((l) => l !== lang)!;
-  const path = examplePath(lang, id);
+  const m = pageMeta(lang, id);
   const open = `<p class="cta"><a class="btn-open" href="${appPath(lang)}?example=${id}">${esc(ui.open)} →</a></p>`;
   const layers = [...doc.layers]
     .reverse()
@@ -163,22 +273,22 @@ export function renderExamplePage(lang: SiteLang, id: string): string {
   const flows = doc.scenarios
     .map((s) => `<h3>${esc(s.name)}</h3><ol>${s.steps.map((st) => `<li><b>${esc(byId.get(st.from) ?? st.from)} → ${esc(byId.get(st.to) ?? st.to)}</b> — ${esc(st.label)}</li>`).join("")}</ol>`)
     .join("");
-  const title = `${c.h1} — Archyscape`;
   return `<!doctype html>
 <html lang="${lang}">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    ${headMeta({ lang, title, desc: c.lead, path, alt: (l) => examplePath(l, id) })}
+    ${headMeta(m, { ogType: "article", ld: exampleJsonLd(lang, id) })}
   </head>
   <body class="site">
-    <header class="site-top"><a href="${appPath(lang)}" class="brand">${esc(ui.back)}</a></header>
+    <header class="site-top"><nav aria-label="breadcrumb"><a href="${appPath(lang)}" class="brand">${esc(ui.back)}</a> <span class="crumb">/ <a href="${appPath(lang)}#examples">${esc(ui.crumb)}</a></span></nav></header>
     <main class="site-body">
       <h1>${esc(c.h1)}</h1>
       <p class="lead">${esc(c.lead)}</p>
       ${open}
       <figure>${previewSvg(doc, `${c.h1} — ${ui.preview}`)}<figcaption>${esc(ui.preview)}</figcaption></figure>
       ${c.paras.map((p) => `<p>${inline(p)}</p>`).join("\n      ")}
+      <section class="points"><h2>${esc(ui.points)}</h2><ul>${c.points.map((p) => `<li>${inline(p)}</li>`).join("")}</ul></section>
       ${houseCard(lang)}
       <section><h2>${esc(ui.layers)}</h2><ul class="layers">${layers}</ul></section>
       <section><h2>${esc(ui.flow)}</h2>${flows}</section>
@@ -192,6 +302,9 @@ export function renderExamplePage(lang: SiteLang, id: string): string {
 `;
 }
 
+/** 루트(언어 고르기) 제목 — 두 언어 검색어를 함께 */
+export const ROOT_TITLE = `${BRAND} — 서버·네트워크 구성도 그리기 · Server & network diagram tool`;
+
 /** 루트 — 언어 고르기(스크립트가 저장된 언어·브라우저 언어로 바로 보낸다, 스크립트가 없으면 링크) */
 export function renderRootPage(): string {
   return `<!doctype html>
@@ -199,8 +312,15 @@ export function renderRootPage(): string {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Archyscape</title>
+    <title>${esc(ROOT_TITLE)}</title>
     <meta name="description" content="${esc(APP_COPY.en.desc)}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="${BRAND}" />
+    <meta property="og:title" content="${esc(ROOT_TITLE)}" />
+    <meta property="og:description" content="${esc(APP_COPY.en.desc)}" />
+    <meta property="og:url" content="${SITE_URL}/" />
+    <meta property="og:image" content="${SITE_URL}${OG_IMAGE.path}" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="${SITE_URL}/" />
     ${LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${SITE_URL}${appPath(l)}" />`).join("\n    ")}
     <link rel="alternate" hreflang="x-default" href="${SITE_URL}/" />
@@ -211,6 +331,7 @@ export function renderRootPage(): string {
   <body class="site">
     <main class="site-body pick">
       <h1>Archyscape</h1>
+      <p>서버·네트워크 구성도 그리기 · Draw server &amp; network diagrams</p>
       <p><a class="btn-open" href="${appPath("ko")}" lang="ko">한국어</a> <a class="btn-open" href="${appPath("en")}" lang="en">English</a></p>
     </main>
   </body>
@@ -289,6 +410,8 @@ body.site{margin:0;overflow:auto;height:auto}
 .house em{font-style:normal;font-size:13px;color:var(--s-brand)}
 .site-top{max-width:760px;margin:0 auto;padding:16px 20px 0;font:600 15px/1.4 system-ui,sans-serif}
 .site-top a{color:var(--s-brand);text-decoration:none}
+.site-top .crumb{color:var(--s-muted);font-weight:500}
+.points li{margin:8px 0}
 .site-foot{max-width:760px;margin:0 auto;padding:24px 20px 48px;border-top:1px solid var(--s-line);font-size:14px;color:var(--s-muted)}
 .site-foot a{color:var(--s-muted)}
 .pick{text-align:center;padding-top:20vh}

@@ -126,7 +126,7 @@ MCP 서버는 사용자 제안에 따라 **에이전트 매뉴얼 + CLI + 앱 �
 (없음 — 8차 1–8 완료, main push·v0.3.0 GitHub 릴리스(2026-11-10).)
 - **웹판(archy.ondolworks.com)** — 2026-11-17 사용자 결정: Store 출시와 같이 진행, 웹판은 편집·분석·내보내기 무료 / 접속 실행·연결 파일·파일 연결은 데스크톱 전용. W1·W2 완료(데브로그 2026-11-17-01·02, 설정 `docs/deployment/web.md`).
   - **운영 중**(2026-11-17 라이브 확인, 데브로그 03) · 허브 catalog live. Search Console·네이버 등록 완료(사용자, 11-17). Cloudflare Web Analytics 는 켜 두고 CSP 허용(데브로그 05)
-  - W2 완료(데브로그 2026-11-17-02). 후보: 예제 og 이미지, 웹판 최근 파일(IndexedDB 핸들), 예제 추가(검색량 보고)
+  - W2 완료(데브로그 2026-11-17-02). 검색 노출 개편 완료(2026-11-29 `seo-pages`: 검색어 모양 제목·JSON-LD·og.png·예시 8종). **확인 대기: main push(라이브 반영) → Search Console 에서 sitemap 다시 제출·새 예시 URL 색인 요청**, 2–4주 뒤 노출·검색어 확인해 예시 추가/제목 조정. 후보: 웹판 최근 파일(IndexedDB 핸들)
 - 공개 준비 완료(2026-11-10, 데브로그 08) — **확인 대기: 저장소 public 전환**, 그다음 Partner Center 이름 예약 → `packaging/pack-msix.ps1 -IdentityName … -Publisher …` → 제출(`docs/deployment/microsoft-store.md`)
 - 확인 대기: 8차 4번 — 레이어 전환 시 화면이 옮겨지는 재현 순서(지도·PgUp·패널 관계 이동은 유지 확인됨)
 - 후보: 갈래마다 다른 다음 단계(지금은 시나리오 나누기 권장), 편집 화면 재생 점 따라가기 4번은 재현 안 됨 → 사용자에게 재현 순서 문의.

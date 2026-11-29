@@ -7,8 +7,8 @@ import type { ArchyNode } from "./types";
 const HANGUL = /[가-힣]/;
 
 describe("예제 문서", () => {
-  it("네 가지, 모르는 id 는 null", () => {
-    expect(EXAMPLE_IDS).toEqual(["three-tier", "dr-pair", "rack-42u", "net-separation"]);
+  it("여덟 가지, 모르는 id 는 null", () => {
+    expect(EXAMPLE_IDS).toEqual(["three-tier", "dr-pair", "rack-42u", "net-separation", "firewall-ha", "vmware-cluster", "backup", "server-room"]);
     expect(isExampleId("dr-pair")).toBe(true);
     expect(isExampleId("nope")).toBe(false);
     expect(isExampleId(null)).toBe(false);
@@ -47,6 +47,13 @@ describe("예제 문서", () => {
         const ids = new Set(ko.nodes.map((n) => n.id));
         for (const s of ko.scenarios) for (const st of s.steps) expect(ids.has(st.from) && ids.has(st.to), `${st.from}→${st.to}`).toBe(true);
         for (const r of ko.nodes.filter((n) => n.type === "rack")) expect(rackProblems(ko, r.id)).toEqual([]);
+      });
+
+      it("내 개체(custom)는 문서에 정의된 종류만, 레이어 간 관계는 다른 레이어끼리", () => {
+        const types = new Set((ko.types ?? []).map((t) => t.id));
+        for (const n of ko.nodes) if (n.custom) expect(types.has(n.custom), n.id).toBe(true);
+        const layerOf = new Map(ko.nodes.map((n) => [n.id, n.layer]));
+        for (const l of ko.links) expect(layerOf.get(l.from), l.id).not.toBe(layerOf.get(l.to));
       });
     });
   }
