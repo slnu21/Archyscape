@@ -504,6 +504,12 @@ export const ko = {
     target: "대상",
     explode: "분해도",
     explodeAll: "분해도(전체 레이어)",
+    layered: "계층도",
+    layeredAll: "계층도(평면 · 레이어 쌓기)",
+    layers: "레이어",
+    relations: "그 밖의 관계 선",
+    relationsTip: "받침(실행·설치 위치)이 아닌 레이어 간 관계를 점선과 관계 이름으로",
+    titleLegend: "제목·범례",
     white: "흰 배경",
     note: "늘 밝은 테마로 내보냅니다 · PNG 는 2배 해상도",
     hint: 'SVG 는 확대해도 깨지지 않고, 파워포인트에서 "도형으로 변환"하면 고칠 수 있어요.',
@@ -513,6 +519,12 @@ export const ko = {
     savePng: "PNG 저장…",
     copyPng: "PNG 복사",
     pngFailed: "PNG 를 만들 수 없어요",
+  },
+
+  layered: {
+    legendStack: "아래 상자 = 위 상자가 놓인 자리(실행·설치 위치)",
+    legendThrough: "옅은 칸 = 레이어를 건너뛰어 얹힌 자리",
+    legendOther: "점선 = 그 밖의 레이어 간 관계",
   },
 
   viewerPanel: {

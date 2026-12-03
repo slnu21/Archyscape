@@ -522,6 +522,12 @@ export const en: Dict = {
     target: "Show",
     explode: "exploded",
     explodeAll: "Exploded view (all layers)",
+    layered: "layered",
+    layeredAll: "Layered diagram (flat stack)",
+    layers: "Layers",
+    relations: "Other relation lines",
+    relationsTip: "Show relations between layers other than where a box sits (runs on / located in) as dashed lines with their names",
+    titleLegend: "Title & legend",
     white: "White background",
     note: "Always exported in the light theme · PNG at 2× resolution",
     hint: 'SVG stays sharp when scaled; in PowerPoint, "Convert to Shape" makes it editable.',
@@ -531,6 +537,12 @@ export const en: Dict = {
     savePng: "Save PNG…",
     copyPng: "Copy PNG",
     pngFailed: "Can't make the PNG",
+  },
+
+  layered: {
+    legendStack: "Box below = where the box above sits (runs on / located in)",
+    legendThrough: "Pale cell = sits across a skipped layer",
+    legendOther: "Dashed line = other relation between layers",
   },
 
   viewerPanel: {

@@ -38,6 +38,13 @@ const SYMBOLS = `
 <marker id="arrHot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--pulse)"/></marker>
 `;
 
+const symbolCache = new Map<string, string | undefined>();
+/** 아이콘 하나의 <symbol> 마크업 — 문자열로 만드는 그림(계층도)이 쓴 것만 담는다 */
+export function iconSymbol(name: string): string | undefined {
+  if (!symbolCache.has(name)) symbolCache.set(name, SYMBOLS.match(new RegExp(`<symbol id="i-${name.replace(/[^\w-]/g, "")}"[\\s\\S]*?</symbol>`))?.[0]);
+  return symbolCache.get(name);
+}
+
 export function IconSprite() {
   return <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: `<defs>${SYMBOLS}</defs>` }} />;
 }
