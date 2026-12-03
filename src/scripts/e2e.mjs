@@ -610,6 +610,23 @@ const suites = [
     const halo = await evaluate(`(() => { const d = new DOMParser().parseFromString(${I}.svg(), "image/svg+xml"); const ts = [...d.querySelectorAll("text")].filter(t => /paint-order:\\s*stroke/.test(t.getAttribute("style"))); return { n: ts.length, bad: ts.filter(t => !/fill:none|stroke:none/.test(t.getAttribute("style"))).length }; })()`);
     check("테두리 글자는 테두리·채움 두 겹으로(파워포인트 호환)", halo.n > 0 && halo.n % 2 === 0 && halo.bad === 0, JSON.stringify(halo));
 
+    // 계층도(평면 · 적층형) — core 가 만든 SVG 문자열, 미리보기도 같은 것
+    await typeInto("#imgTarget", "__layered");
+    await sleep(60);
+    const lay = await evaluate(`(() => { const s = ${I}.svg(); const d = new DOMParser().parseFromString(s, "image/svg+xml"); return { s, err: !!d.querySelector("parsererror"), rects: d.querySelectorAll("rect").length, uses: [...d.querySelectorAll("use")].every(u => !!d.getElementById(u.getAttribute("href").slice(1))), preview: document.querySelectorAll("#imgLayered svg rect").length, layers: document.querySelectorAll("#imgLayers input").length }; })()`);
+    check("계층도 — 홀로 서는 SVG(파싱 OK·class/var 없음·쓴 아이콘 심볼 포함·레이어 띠 4개 이름)", !lay.err && !lay.s.includes("class=") && !lay.s.includes("var(--") && lay.uses && ["L0", "L1", "L2", "L3"].every((l) => lay.s.includes(`>${l}<`)) && lay.s.includes("ESXi host-02"), lay.s.slice(0, 120));
+    check("계층도 미리보기·레이어 고르기(4개)", lay.preview > 20 && lay.layers === 4, JSON.stringify({ p: lay.preview, l: lay.layers }));
+    check("계층도 — 그 밖의 관계 선은 기본 끔, 흰 배경 끔이 따라온다(앞에서 끔)", !lay.s.includes("저장 위치") && !lay.s.includes('fill="#ffffff"'));
+    await press("#imgRel");
+    check("관계 선 켜면 점선 + 관계 이름", (await evaluate(`${I}.svg()`)).includes("저장 위치"));
+    await press("#imgRel");
+    await press('#imgLayers input[data-layer="L2"]');
+    const noL2 = await evaluate(`${I}.svg()`);
+    check("가상화 레이어를 빼면 VM 이 없고 서비스는 남는다", !noL2.includes("VM web-01") && noL2.includes("웹 포털") && !noL2.includes(">L2<"));
+    await press('#imgLayers input[data-layer="L2"]');
+    const lpng = await evaluate(`${I}.png()`);
+    check("계층도 PNG 2배", lpng.type === "image/png" && lpng.w === Math.round(lpng.rect.w * 2) && lpng.h === Math.round(lpng.rect.h * 2) && lpng.rect.x === 0, JSON.stringify(lpng));
+
     // PNG 복사 → 클립보드에 이미지
     await press("#imgCopy");
     check("PNG 복사", await until(async () => String(await evaluate(`document.getElementById("imgStatus").textContent`)).startsWith("복사됨"), 3000), await evaluate(`document.getElementById("imgStatus").textContent`));

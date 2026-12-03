@@ -25,6 +25,7 @@
 - 영향 분석: "UPS-1이 멈추면 어떤 서비스가 멈추나?"
 - 흐름 시나리오: 누르는 순서대로 ● 기록, **Shift+클릭**으로 동시 갈래(병렬), 배속, 분해도에서 점 따라가기 — 패킷·데이터가 레이어를 오가며 이동
 - AI용 내보내기(Markdown 요약 · JSON 원본), 이미지 내보내기(SVG/PNG · 클립보드 복사 → 파워포인트)
+- 평면 계층도 내보내기: 레이어를 가로 띠로 쌓고 아래 상자가 위에 얹힌 것을 받치는 그림(레이어드 아키텍처) — 기술 문서·보고서에 붙이기 좋게. 넣을 레이어·그 밖의 관계 선·제목/범례 선택
 - 내 개체: 기본 목록에 없는 장비(CCTV·PLC 등)를 이름·아이콘(또는 글자)을 붙여 만들어 쓰기. 동작은 고른 기본 종류를 따름
 - 인터랙티브 HTML 뷰어 내보내기: 파일 하나로 브라우저에서 레이어·분해도·관계·영향 분석·흐름 재생(읽기 전용·오프라인·`#` 링크)
 - 에이전트 친화: AI 에이전트용 매뉴얼([AGENT-GUIDE.md](AGENT-GUIDE.md))과 의존성 없는 CLI(`validate`·`summary`·`impact`·`list`·`new-id`), 에이전트가 파일을 고치면 앱이 다시 불러오기 제안
@@ -71,7 +72,7 @@
 | AI에게 넘기기 | 내보내기 → AI 컨텍스트(Markdown) 복사 또는 파일로 저장 |
 | 앱 없는 사람에게 보여 주기 | 내보내기 → 뷰어 (HTML) → HTML 저장. 받은 사람은 브라우저로 열어 레이어·분해도·관계·영향 분석·흐름 재생을 봅니다(읽기 전용, 오프라인). 주소 뒤 `#layer=L2&sel=vm-db` 처럼 화면을 가리킬 수 있습니다 |
 | AI 에이전트에게 맡기기 | 내보내기 → 에이전트 → 매뉴얼 복사(또는 저장)·CLI 저장. 에이전트가 파일을 직접 고치고 `node archyscape.mjs validate` 로 검사하면, 앱이 바뀐 파일을 알아채 "다시 불러오기"를 제안합니다. 매뉴얼: [AGENT-GUIDE.md](AGENT-GUIDE.md) |
-| 파워포인트·문서에 넣기 | 내보내기 → 이미지 → 레이어 또는 분해도를 고르고 **PNG 복사** 후 붙여넣기, 또는 SVG/PNG 저장(SVG 는 확대해도 선명, 파워포인트에서 "도형으로 변환" 가능) |
+| 파워포인트·문서에 넣기 | 내보내기 → 이미지 → 레이어·분해도·**계층도(평면 · 레이어 쌓기)** 중 하나를 고르고 **PNG 복사** 후 붙여넣기, 또는 SVG/PNG 저장(SVG 는 확대해도 선명, 파워포인트에서 "도형으로 변환" 가능) |
 
 ## 개발
 
@@ -115,6 +116,7 @@ Infrastructure diagrams are usually a single picture, so it's hard to trace whic
 - Impact analysis: "what stops if UPS-1 fails?"
 - Flow scenario playback across layers: record by clicking in order (Shift+click adds a parallel branch), adjustable speed, the exploded view can follow the moving dot
 - AI-ready export (Markdown summary, JSON source) and image export (SVG/PNG, copy to clipboard for PowerPoint)
+- Flat layered diagram export: layers stacked as horizontal bands, each box as wide as what sits on it (a classic layered architecture figure) — ready for technical documents and reports. Choose layers, other relation lines, title/legend
 - Custom objects: name your own element types (e.g. CCTV, PLC) with an icon or 1–2 letter glyph; they behave like a chosen built-in type
 - Interactive HTML viewer export: one self-contained file anyone can open in a browser (layers, exploded view, relations, impact analysis, flow playback; read-only, offline, deep links via `#`)
 - Agent-friendly: a manual for AI agents ([AGENT-GUIDE.md](AGENT-GUIDE.md)) and a dependency-free CLI (`validate`, `summary`, `impact`, `list`, `new-id`); the app offers to reload when an agent edits the open file

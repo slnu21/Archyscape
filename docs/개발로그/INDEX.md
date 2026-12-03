@@ -6,6 +6,10 @@
 
 <!-- 한 줄 형식: - [(NN) 제목(출처) — 무엇을 왜 · 핵심 파일·수치·함정 압축](파일명.md)
 
+## 2026-12-03
+
+- [(01) layered-view — 평면 계층도(적층형) 내보내기(이슈 #1): core/layered.ts 배치→그림 모델→SVG 문자열, 받침=placementLink·너비=얹힌 것 합·받침 없는 그룹은 테두리(식구 붙이기)·위가 빈 묶음은 격자 줄바꿈·건너뛴 레이어는 옅은 빈 칸·그 밖의 관계 선 기본 끔. 내보내기 › 이미지 대상 "계층도"(레이어 체크·관계 선·제목/범례). vitest 486(계층도 40) · e2e PASS 395 · e2e:web 통과](2026-12-03-01-layered-view.md)
+
 ## 2026-11-29
 
 - [(01) seo-pages — 웹판 검색 노출 개편: 검색어 모양 제목·h1·설명(site.pageMeta), JSON-LD(WebApplication·TechArticle+Breadcrumb), og/twitter 카드(packaging/og 실제 화면 1200×630), 예시 이름 바꿈(URL 유지) + 새 예시 4종(방화벽 HA·VMware 클러스터·백업·전산실 배치도) "이 구성의 포인트", 예제 동적 import(첫 청크 500kB 경고 해소). vitest 446 · e2e:web 39/39](2026-11-29-01-seo-pages.md)
