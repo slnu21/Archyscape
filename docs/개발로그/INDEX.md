@@ -8,6 +8,7 @@
 
 ## 2026-12-03
 
+- [(02) release-0-4-0 — v0.4.0: 버전 동기(package·tauri·Cargo), 릴리스 노트 ko/en, 설치 파일·포터블·CLI, 태그·GitHub 릴리스. e2e RESULT=OK](2026-12-03-02-release-0-4-0.md)
 - [(01) layered-view — 평면 계층도(적층형) 내보내기(이슈 #1): core/layered.ts 배치→그림 모델→SVG 문자열, 받침=placementLink·너비=얹힌 것 합·받침 없는 그룹은 테두리(식구 붙이기)·위가 빈 묶음은 격자 줄바꿈·건너뛴 레이어는 옅은 빈 칸·그 밖의 관계 선 기본 끔. 내보내기 › 이미지 대상 "계층도"(레이어 체크·관계 선·제목/범례). vitest 486(계층도 40) · e2e PASS 395 · e2e:web 통과](2026-12-03-01-layered-view.md)
 
 ## 2026-11-29
