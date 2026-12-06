@@ -4,7 +4,7 @@
 
 *레이어로 쌓아 보는 온프레미스 인프라 아키텍처 디자인 툴*
 
-[**내려받기(GitHub 릴리스)**](https://github.com/slnu21/Archyscape/releases/latest) · Windows 10/11 · 오프라인 · MIT
+[**브라우저에서 바로 써 보기**](https://archy.ondolworks.com/ko/) · [**내려받기(GitHub 릴리스)**](https://github.com/slnu21/Archyscape/releases/latest) · Windows 10/11 · 오프라인 · MIT
 
 <img src="docs/deployment/screenshots/02-impact-ko.png" alt="분해도에서 UPS-1 영향 분석 — 위 레이어의 VM·서비스까지 붉게 표시" width="860">
 
@@ -96,7 +96,7 @@ MIT © 2026 slnu21 · [개인정보 처리방침](docs/legal/privacy.md)(수집�
 
 *Layered on-premises infrastructure architecture diagrams*
 
-[**Download (GitHub Releases)**](https://github.com/slnu21/Archyscape/releases/latest) · Windows 10/11 · offline · MIT
+[**Try it in your browser**](https://archy.ondolworks.com/en/) · [**Download (GitHub Releases)**](https://github.com/slnu21/Archyscape/releases/latest) · Windows 10/11 · offline · MIT
 
 <img src="docs/deployment/screenshots/02-impact-en.png" alt="Impact analysis of UPS-1 in the exploded view — affected VMs and services on upper layers in red" width="860">
 

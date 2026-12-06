@@ -6,6 +6,10 @@
 
 <!-- 한 줄 형식: - [(NN) 제목(출처) — 무엇을 왜 · 핵심 파일·수치·함정 압축](파일명.md)
 
+## 2026-12-06
+
+- [(01) README 웹판 링크 · public 전환 — 저장소 공개(사용자 결정)·추적 파일 점검(비밀값 없음)·homepage/토픽, README 상단에 브라우저에서 써 보기(ko /ko/ · en /en/)](2026-12-06-01-readme-web-link.md)
+
 ## 2026-12-03
 
 - [(02) release-0-4-0 — v0.4.0: 버전 동기(package·tauri·Cargo), 릴리스 노트 ko/en, 설치 파일·포터블·CLI, 태그·GitHub 릴리스. e2e RESULT=OK](2026-12-03-02-release-0-4-0.md)
