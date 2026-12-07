@@ -1,6 +1,6 @@
 # Microsoft Store 리스팅 (KO / EN)
 
-제품: **Archyscape** · 카테고리: 개발자 도구(Developer tools) · 연령: 전체 이용가 · 스크린샷: `screenshots/0{1..4}-{ko,en}.png`(1440×900).
+제품: **Archyscape** · 가격: **무료**(2026-12-07 결정, 체험판·앱 내 구매 없음) · 카테고리: 개발자 도구(Developer tools) · 연령: 전체 이용가 · 스크린샷: `screenshots/0{1..4}-{ko,en}.png`(1440×900).
 
 ---
 
@@ -16,7 +16,7 @@
 
 **흐름을 기록하고 재생합니다.** ● 기록을 켜고 요소를 차례로 누르면 패킷·데이터의 경로가 단계가 됩니다. Shift+클릭으로 동시에 나가는 갈래를 더하고, 재생하면 점이 레이어를 오가며 움직입니다. 배속을 바꾸고, 확대해 둔 분해도에서는 화면이 점을 따라갑니다.
 
-**나누고 넘깁니다.** 큰 구성은 전산실·랙 단위 상세 파일로 나눠 탭으로 오갑니다. 앱이 없는 사람에게는 파일 하나짜리 HTML 뷰어로, 파워포인트에는 PNG 복사로, AI 에게는 Markdown 요약으로 넘깁니다. AI 에이전트용 매뉴얼과 CLI 가 있어 에이전트가 문서를 직접 고칠 수도 있습니다.
+**나누고 넘깁니다.** 큰 구성은 전산실·랙 단위 상세 파일로 나눠 탭으로 오갑니다. 앱이 없는 사람에게는 파일 하나짜리 HTML 뷰어로, 파워포인트에는 PNG 복사로, 기술 문서·보고서에는 레이어를 가로 띠로 쌓은 평면 계층도로, AI 에게는 Markdown 요약으로 넘깁니다. AI 에이전트용 매뉴얼과 CLI 가 있어 에이전트가 문서를 직접 고칠 수도 있습니다.
 
 **100% 오프라인.** 계정·추적·통신이 없습니다. 문서는 사용자가 고른 곳의 로컬 파일(.archyscape, JSON)입니다.
 
@@ -31,7 +31,7 @@
 - 랙 U 배치 · 자동 정리
 - 자유 속성(IP·OS·담당) · SSH/RDP/VNC/웹 바로 열기(비밀번호 저장 안 함)
 - 찾기(Ctrl+F) · CSV 자산 대장 가져오기
-- 내보내기: HTML 뷰어 · PNG/SVG · Markdown/JSON · IP 숨기기
+- 내보내기: HTML 뷰어 · PNG/SVG · 평면 계층도(레이어 쌓기) · Markdown/JSON · IP 숨기기
 - AI 에이전트 매뉴얼 · CLI · 외부 변경 다시 불러오기
 - 한국어·영어
 
@@ -49,7 +49,7 @@ Infrastructure diagrams are usually a single picture, so it's hard to trace whic
 
 **Record and play flows.** Turn on ● Record and click elements in order — the path of a packet or request becomes steps. Shift+click adds a parallel branch. Playback moves a dot across layers, with adjustable speed, and a zoomed exploded view follows the dot.
 
-**Split and share.** Break a large estate into per-room or per-rack detail files and move between them in tabs. Share a single-file HTML viewer with people who don't have the app, paste a PNG into PowerPoint, or hand a Markdown summary to an AI. An agent manual and CLI let AI agents edit documents directly.
+**Split and share.** Break a large estate into per-room or per-rack detail files and move between them in tabs. Share a single-file HTML viewer with people who don't have the app, paste a PNG into PowerPoint, drop a flat layered diagram (layers stacked as horizontal bands) into a technical document or report, or hand a Markdown summary to an AI. An agent manual and CLI let AI agents edit documents directly.
 
 **Fully offline.** No accounts, tracking or network. Documents are local files (.archyscape, JSON) wherever you save them.
 
@@ -64,6 +64,6 @@ Infrastructure diagrams are usually a single picture, so it's hard to trace whic
 - Rack U layout · tidy up
 - Free-form attributes (IP, OS, owner) · open SSH/RDP/VNC/web (no passwords stored)
 - Find (Ctrl+F) · import an asset list from CSV
-- Export: HTML viewer · PNG/SVG · Markdown/JSON · hide IPs
+- Export: HTML viewer · PNG/SVG · flat layered diagram · Markdown/JSON · hide IPs
 - AI agent manual · CLI · reload on external change
 - Korean and English
