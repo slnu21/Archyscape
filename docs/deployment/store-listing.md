@@ -35,6 +35,9 @@
 - AI 에이전트 매뉴얼 · CLI · 외부 변경 다시 불러오기
 - 한국어·영어
 
+**검색어(Search terms, 7개·각 30자 이내):**
+인프라 구성도 · 네트워크 구성도 · 서버 구성도 · 전산실 랙 배치 · 아키텍처 다이어그램 · 장애 영향 분석 · 온프레미스
+
 ---
 
 ## English (en-US)
@@ -67,3 +70,8 @@ Infrastructure diagrams are usually a single picture, so it's hard to trace whic
 - Export: HTML viewer · PNG/SVG · flat layered diagram · Markdown/JSON · hide IPs
 - AI agent manual · CLI · reload on external change
 - Korean and English
+
+**Search terms (7, ≤30 chars each):**
+infrastructure diagram · network diagram · server rack diagram · data center · architecture diagram · impact analysis · on-premises
+
+> 검색어 원칙: 다른 제품 이름(Visio·draw.io 등) 넣지 않음(Store 정책), "오프라인"은 설명에만. 2–4주 뒤 웹판 Search Console 실제 검색어와 함께 조정.
