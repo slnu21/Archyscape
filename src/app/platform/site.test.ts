@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EXAMPLE_IDS } from "../core/examples";
 import { allPages, allPaths, appJsonLd, appPath, CSP, SITE_VERIFICATION_FILES, examplePath, exampleJsonLd, fileOf, headersFile, langRedirectJs, LANGS, OG_IMAGE, pageMeta, render404, renderAppPage, renderExamplePage, renderRootPage, robotsTxt, siteCss, SITE_URL, sitemapXml } from "./site";
 import { APP_COPY, EXAMPLE_COPY } from "./siteCopy";
+import { CONTACT_EMAIL } from "./contact";
 
 const TPL = `<!doctype html>
 <html lang="ko">
@@ -124,6 +125,22 @@ describe("웹판 정적 사이트 — 페이지", () => {
         expect(html.match(/class="ad-slot"/g)).toHaveLength(1);
         if (lang === "en") expect(textOf(html)).not.toMatch(/[가-힣]{2}.*[가-힣]{2}.*[가-힣]{2}/s);
       });
+
+  it("바닥글 문의 링크 — 앱·예제 페이지 모두, ko 문의 / en Contact, [Archyscape] 말머리", () => {
+    for (const lang of LANGS) {
+      const label = lang === "ko" ? "문의" : "Contact";
+      for (const html of [renderAppPage(TPL, lang), ...EXAMPLE_IDS.map((id) => renderExamplePage(lang, id))]) {
+        const foot = html.slice(html.indexOf('<footer class="site-foot">'));
+        const m = foot.match(/<a class="contact" href="([^"]+)" title="([^"]+)">([^<]+)<\/a>/);
+        expect(m, lang).not.toBeNull();
+        const [, href, title, text] = m!;
+        expect(href.startsWith(`mailto:${CONTACT_EMAIL}?subject=`)).toBe(true);
+        expect(new URLSearchParams(href.split("?")[1]).get("subject")).toBe(`[Archyscape] ${label}`);
+        expect(title).toBe(CONTACT_EMAIL);
+        expect(text).toBe(label);
+      }
+    }
+  });
 
   it("이 구성의 포인트 — 예시마다 다르고 충분히 길다(ko 300자+, en 600자+)", () => {
     for (const lang of LANGS) {

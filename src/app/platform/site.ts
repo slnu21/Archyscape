@@ -5,6 +5,7 @@
 
 import { EXAMPLE_IDS, exampleDoc } from "../core/examples";
 import type { ArchyDoc } from "../core/types";
+import { CONTACT_EMAIL, contactMailto } from "./contact";
 import { APP_COPY, EXAMPLE_COPY, EXAMPLE_UI, type SiteLang } from "./siteCopy";
 import { LAYER_COLOR, previewSvg } from "./sitePreview";
 
@@ -230,7 +231,8 @@ function exampleCards(lang: SiteLang, except?: string): string {
 function footer(lang: SiteLang, alt: string): string {
   const c = APP_COPY[lang];
   const other = LANGS.find((l) => l !== lang)!;
-  return `<footer class="site-foot"><p><a href="${HUB_URL}/${lang}/">${esc(c.footer)}</a></p><p><a href="${alt}" hreflang="${other}" lang="${other}">${esc(APP_COPY[other].langName)}</a> · <a href="https://timer.ondolworks.com/${lang}/">Pulsar Timer</a> · <a href="https://md.ondolworks.com/${lang}/">README.md</a></p></footer>`;
+  const contact = `<a class="contact" href="${esc(contactMailto(c.contact))}" title="${CONTACT_EMAIL}">${esc(c.contact)}</a>`;
+  return `<footer class="site-foot"><p><a href="${HUB_URL}/${lang}/">${esc(c.footer)}</a> · ${contact}</p><p><a href="${alt}" hreflang="${other}" lang="${other}">${esc(APP_COPY[other].langName)}</a> · <a href="https://timer.ondolworks.com/${lang}/">Pulsar Timer</a> · <a href="https://md.ondolworks.com/${lang}/">README.md</a></p></footer>`;
 }
 
 /** 앱 페이지(/ko/·/en/) — Vite 가 만든 index.html 을 틀로. 앱은 첫 화면, 소개는 스크롤 아래 본문(검색에 보이는 글). */

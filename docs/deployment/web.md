@@ -24,6 +24,7 @@
 | `/<lang>/examples/<id>/` | 예시 8종(three-tier·dr-pair·rack-42u·net-separation·firewall-ha·vmware-cluster·backup·server-room, `core/examples.ts`) — 실행 스크립트 없는 글·레이어별 인라인 SVG·**이 구성의 포인트**·레이어 목록·흐름·쓰임새·광고 칸 1·"이 예시로 시작"(`/<lang>/?example=<id>`, 앱이 예제 청크를 그때만 받아 열고 주소에서 지움) |
 | 검색 메타 | 제목·h1·설명은 **검색어 모양**(`siteCopy.ts` `title`·`desc`, 브랜드는 ` \| Archyscape` 접미사). 앱 페이지 JSON-LD `WebApplication`, 예시 `TechArticle`+`BreadcrumbList`(데이터 블록이라 CSP 무관). og/twitter 카드 그림 `/og.png` = `packaging/og/og.png`(1200×630, `og.html` 을 헤드리스 Edge 로 찍음 — 방법은 파일 머리). hreflang x-default: 앱 `/`, 예시 영어판. 페이지 URL 은 바꾸지 않는다(리다이렉트 장치 없음) |
 | `_headers` | 모든 경로 CSP(스크립트 자기 출처만, 이미지 내보내기용 `blob:`)·nosniff·Referrer/Permissions-Policy. `Cache-Control` 은 `/`·`/index.html`·`/ko/*`·`/en/*`·`/site.css`·`/lang-redirect.js` no-cache, `/assets/*` 1년 immutable — **경로마다 한 번만**(겹치면 Pages 가 값을 이어 붙인다) |
+| 바닥글 | 허브 링크 · 문의/Contact(`mailto:archy@ondolworks.com`, 제목 `[Archyscape] …` — `platform/contact.ts`, Cloudflare 이메일 라우팅) · 다른 언어 · 형제 앱 |
 | 기타 | `sitemap.xml`(18 URL, hreflang 짝 + x-default)·`robots.txt`·`404.html`·`site.css`·`favicon.svg`(packaging/icon.svg)·`favicon-32.png` |
 
 광고 칸(`.ad-slot`)은 지금 자체 광고(README.md 웹 카드). 애드센스 승인 뒤 이 칸만 바꾼다. 편집 화면에는 광고를 넣지 않는다.

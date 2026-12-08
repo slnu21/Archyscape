@@ -16,6 +16,8 @@ export interface AppCopy {
   houseTitle: string;
   houseDesc: string;
   footer: string;
+  /** 바닥글 문의 링크 글자 — 메일 제목 "[Archyscape] <이 글자>" 로도 쓴다 */
+  contact: string;
   langName: string;
   /** og:image 대체 글 */
   ogAlt: string;
@@ -66,6 +68,7 @@ export const APP_COPY: Record<SiteLang, AppCopy> = {
     houseTitle: "README.md — 브라우저 마크다운 뷰어",
     houseDesc: "구성도와 함께 쓰는 운영 문서·인수인계서를 설치 없이 열고 고칩니다.",
     footer: "Ondol Works — 곁에서 조용히 데우는 로컬 도구",
+    contact: "문의",
     langName: "한국어",
     ogAlt: "Archyscape 편집 화면 — 서버·네트워크 구성도를 레이어로 겹쳐 그리기",
   },
@@ -113,6 +116,7 @@ export const APP_COPY: Record<SiteLang, AppCopy> = {
     houseTitle: "README.md — Markdown viewer in your browser",
     houseDesc: "Open and edit the runbooks and handover notes that go with your diagrams — nothing to install.",
     footer: "Ondol Works — small local tools that keep you warm",
+    contact: "Contact",
     langName: "English",
     ogAlt: "The Archyscape editor — server and network diagrams drawn as stacked layers",
   },

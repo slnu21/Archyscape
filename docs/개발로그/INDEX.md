@@ -6,6 +6,10 @@
 
 <!-- 한 줄 형식: - [(NN) 제목(출처) — 무엇을 왜 · 핵심 파일·수치·함정 압축](파일명.md)
 
+## 2026-12-08
+
+- [(01) contact — 앱 전용 문의 메일 archy@ondolworks.com: `platform/contact.ts`(mailto·[Archyscape] 말머리)+테스트, 웹판 바닥글 문의/Contact 링크, 개인정보 처리방침 연락처 교체. vitest 491 · e2e:web 40 PASS](2026-12-08-01-contact.md)
+
 ## 2026-12-07
 
 - [(02) Store 검색어 — 리스팅에 ko·en 각 7개(구성도·랙·장애 영향 분석·온프레미스), 다른 제품명 제외](2026-12-07-02-store-keywords.md)

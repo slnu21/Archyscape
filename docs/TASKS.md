@@ -126,6 +126,7 @@ MCP 서버는 사용자 제안에 따라 **에이전트 매뉴얼 + CLI + 앱 �
 (8차 1–8 완료, main push·v0.3.0 GitHub 릴리스(2026-11-10).)
 - **웹판(archy.ondolworks.com)** — 2026-11-17 사용자 결정: Store 출시와 같이 진행, 웹판은 편집·분석·내보내기 무료 / 접속 실행·연결 파일·파일 연결은 데스크톱 전용. W1·W2 완료(데브로그 2026-11-17-01·02, 설정 `docs/deployment/web.md`).
   - **운영 중**(2026-11-17 라이브 확인, 데브로그 03) · 허브 catalog live. Search Console·네이버 등록 완료(사용자, 11-17). Cloudflare Web Analytics 는 켜 두고 CSP 허용(데브로그 05)
+  - 문의 창구 `archy@ondolworks.com`(Cloudflare 이메일 라우팅, 데브로그 2026-12-08-01) — 바닥글 문의/Contact 링크·개인정보 처리방침 연락처 교체. **확인 대기: main push(라이브 반영) → 바닥글 링크로 실제 메일이 도착하는지 한 통 보내 보기**
   - W2 완료(데브로그 2026-11-17-02). 검색 노출 개편 완료(2026-11-29 `seo-pages`: 검색어 모양 제목·JSON-LD·og.png·예시 8종). **확인 대기: main push(라이브 반영) → Search Console 에서 sitemap 다시 제출·새 예시 URL 색인 요청**, 2–4주 뒤 노출·검색어 확인해 예시 추가/제목 조정. 후보: 웹판 최근 파일(IndexedDB 핸들)
 - 공개 준비 완료(2026-11-10, 데브로그 08) — ~~확인 대기: 저장소 public 전환~~ **public 전환 완료(2026-12-06, 데브로그 2026-12-06-01)**. 다음 Partner Center 이름 예약 → `packaging/pack-msix.ps1 -IdentityName … -Publisher …` → 제출(`docs/deployment/microsoft-store.md`)
   - **Store 제출 준비**(2026-12-07, `develop-store-submit`) — 사용자 결정: **무료**. 리스팅에 0.4.0 계층도 반영. 패키지 안 SSH·RDP·웹 열기 확인 완료(셋 다 창 뜸). Partner Center 예약 완료(Store ID `9NW4N2G73L2X`, 값은 microsoft-store.md). 제출용 `packaging/build/Archyscape_0.4.0_x64.msix` 생성(데브로그 2026-12-07-01). **다음(사용자): Partner Center 제출** — 가격 무료·시장·속성(카테고리/개인정보 URL)·연령 설문·MSIX 업로드·리스팅(store-listing.md)·스크린샷 → 인증 결과 대기. 통과 후 README 에 Store 링크
