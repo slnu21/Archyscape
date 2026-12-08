@@ -197,6 +197,7 @@ async function main() {
     check("제목·설명·canonical·hreflang", await evaluate(`document.querySelector('meta[name=description]')?.content.length > 40 && document.querySelector('link[rel=canonical]')?.href === "https://archy.ondolworks.com/ko/" && document.querySelectorAll('link[hreflang]').length === 3`));
     check("화면 언어 = 페이지 언어(ko)", await evaluate(`document.querySelector('#bExport').textContent === "내보내기" && document.documentElement.lang === "ko"`));
     check("소개 본문은 첫 화면 아래 + 소개 ↓ 링크", await evaluate(`(() => { const a = document.querySelector('#about'); return !!document.querySelector('#bAbout[href="#about"]') && a.getBoundingClientRect().top >= innerHeight - 1 && a.querySelectorAll('.ex-cards a').length === 8; })()`));
+    check("바닥글 문의 → mailto archy@ondolworks.com, 제목 [Archyscape] 문의", await evaluate(`(() => { const a = document.querySelector('#about ~ .site-foot a.contact'); return !!a && a.textContent === "문의" && a.href.startsWith("mailto:archy@ondolworks.com?") && new URLSearchParams(a.href.split("?")[1]).get("subject") === "[Archyscape] 문의"; })()`));
     check("넓은 화면에서는 폰 안내 없음", await evaluate(`getComputedStyle(document.querySelector('.narrow-note')).display === "none"`));
     const hdr = await (await fetch(`http://127.0.0.1:${PORT}/ko/`)).headers;
     check("_headers CSP 를 실제로 받는다", (hdr.get("content-security-policy") ?? "").includes("script-src 'self'") && hdr.get("cache-control") === "no-cache");
@@ -298,6 +299,7 @@ async function main() {
     check("이 예시로 시작 → 편집기에 전산실 배치도(내 개체 3종)", await until(() => evaluate(`location.pathname === "/ko/" && !!window.__archyscape && ${S}.doc.title === "전산실(서버실) 배치도" && (${S}.doc.types ?? []).length === 3`), 15000));
     await go("/en/examples/firewall-ha/");
     check("영어 새 예시(방화벽 HA)", await until(() => evaluate(`document.querySelector('h1')?.textContent === "Firewall high availability (HA) diagram" && document.title.endsWith(" | Archyscape")`)));
+    check("바닥글 Contact → mailto archy@ondolworks.com, 제목 [Archyscape] Contact", await evaluate(`(() => { const a = document.querySelector('.site-foot a.contact'); return !!a && a.textContent === "Contact" && a.protocol === "mailto:" && a.href.startsWith("mailto:archy@ondolworks.com?") && new URLSearchParams(a.href.split("?")[1]).get("subject") === "[Archyscape] Contact"; })()`));
 
     // 7c. 폰 폭 — 예제 페이지 가로 넘침 없음, 앱 페이지는 안내
     await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });

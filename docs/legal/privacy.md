@@ -3,7 +3,7 @@
 - **제품 / Product:** Archyscape (Windows 데스크톱 앱 / Windows desktop app)
 - **시행일 / Effective date:** 2026-11-10
 - **게시자 / Publisher:** SlnU (`slnu21`)
-- **문의 / Contact:** `raltlsdn@naver.com`
+- **문의 / Contact:** `archy@ondolworks.com`
 
 > Microsoft Store 등록에 필요한 공개 개인정보 처리방침입니다. 이 저장소의 공개 URL 로 게시합니다.
 
@@ -47,7 +47,7 @@
 외부와 통신하는 기능을 넣게 되면 이 방침을 먼저 고치고 릴리스 노트·스토어 페이지에 알립니다. 변경 내역은 이 문서의 공개 저장소 기록으로 볼 수 있습니다.
 
 ### 8. 문의
-`raltlsdn@naver.com`
+`archy@ondolworks.com`
 
 ---
 
@@ -89,4 +89,4 @@ Because no personal information is collected, none is collected from anyone, inc
 If a feature that communicates externally is ever added, this policy will be updated first and announced in the release notes and on the Store page. The history of this document is visible in the public repository.
 
 ### 8. Contact
-`raltlsdn@naver.com`
+`archy@ondolworks.com`
